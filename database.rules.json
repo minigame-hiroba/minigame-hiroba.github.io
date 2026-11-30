@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "lobby": {
+      "$game": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "!newData.exists() || (newData.child('uid').val() === auth.uid && newData.child('room').isString() && newData.child('room').val().length < 40 && newData.child('t').isNumber())"
+      }
+    },
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid || !data.child('guest').exists() || data.child('over').val() === true || data.child('left').exists() || data.child('t').val() < now - 3600000)",
+        "host": { ".validate": "newData.isString()" },
+        "guest": { ".validate": "newData.isString()" },
+        "t": { ".validate": "newData.isNumber()" },
+        "over": { ".validate": "newData.isBoolean()" },
+        "left": { "$role": { ".validate": "newData.isBoolean() && ($role === 'host' || $role === 'guest')" } },
+        "moves": {
+          "$m": { ".validate": "newData.child('by').val() === auth.uid && newData.child('i').isNumber() && newData.child('i').val() >= -1 && newData.child('i').val() < 64" }
+        },
+        "stamps": {
+          "$s": { ".validate": "newData.child('by').val() === auth.uid && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() < 5" }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

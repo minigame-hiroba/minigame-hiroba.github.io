@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>大なわとび</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd8ff;font-family:"Mochiy Pop One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='triangle',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('nawaB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('nawaB',v)}catch(e){}};
+let st='title',ang,spd,cnt,jy=0,jv=0,pass=0,t=0,perfect='',pT=0;
+const reset=()=>{ang=-Math.PI/2;spd=2.6;cnt=0;jy=0;jv=0;pass=0};reset();
+const jump=()=>{try{ac=ac||new AudioContext()}catch(e){}if(st!=='play'){reset();st='play';return}if(jy<=0){jv=520;beep(400,.06,'square',.03)}};
+addEventListener('pointerdown',e=>{e.preventDefault();jump()});addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();jump()}});
+const update=dt=>{t+=dt;pT-=dt;if(st!=='play'){ang+=dt*2;return}const prev=ang;ang+=spd*dt;jv-=1600*dt;jy=Math.max(0,jy+jv*dt);if(jy===0)jv=0;
+ const k=Math.floor((prev-Math.PI/2)/(Math.PI*2)),k2=Math.floor((ang-Math.PI/2)/(Math.PI*2));
+ if(k2>k){if(jy>18){cnt++;spd=Math.min(7.5,2.6+cnt*.07+(cnt>30?Math.sin(cnt)*.6:0));beep(700+Math.min(cnt,30)*15,.08);perfect=jy>60?'ナイス！':'セーフ';pT=.5}else{st='over';if(cnt>gb())sb(cnt);beep(150,.5,'sawtooth',.06)}}};
+const draw=()=>{cx.fillStyle='#9fd8ff';cx.fillRect(0,0,W,H);cx.fillStyle='#fff';for(const[x,y]of[[.2,.15],[.7,.1]]){cx.beginPath();cx.arc(W*x,H*y,28,0,7);cx.arc(W*x+30,H*y-8,32,0,7);cx.arc(W*x+60,H*y,24,0,7);cx.fill()}
+ const gy=H*.72;cx.fillStyle='#d9b886';cx.fillRect(0,gy,W,H-gy);cx.fillStyle='#5a9a4a';cx.fillRect(0,gy-8,W,8);
+ const L=W*.15,R=W*.85,hy=gy-70,mid=W/2;
+ const kid=(x,flip)=>{cx.fillStyle='#e07b39';cx.fillRect(x-10,gy-60,20,32);cx.fillStyle='#333';cx.fillRect(x-9,gy-28,7,28);cx.fillRect(x+2,gy-28,7,28);cx.fillStyle='#f6d7b0';cx.beginPath();cx.arc(x,gy-72,13,0,7);cx.fill();cx.fillStyle='#3a2a1a';cx.beginPath();cx.arc(x,gy-76,13,Math.PI,0);cx.fill()};
+ kid(L-14,0);kid(R+14,1);
+ const ry=Math.sin(ang)*90,front=Math.cos(ang)>0;
+ const rope=()=>{cx.strokeStyle='#e53935';cx.lineWidth=5;cx.beginPath();cx.moveTo(L,hy);cx.quadraticCurveTo(mid,hy+ry*2-(-Math.sin(ang)*0)+(ry>0?0:0),R,hy);cx.stroke()};
+ if(!front)rope();
+ const jx=mid,j=gy-jy;cx.fillStyle='#1e63d6';cx.fillRect(jx-12,j-62,24,34);cx.fillStyle='#222';const lg=jy>0?6:0;cx.fillRect(jx-10,j-28,8,28-lg);cx.fillRect(jx+2,j-28,8,28-lg);cx.fillStyle='#f6d7b0';cx.beginPath();cx.arc(jx,j-76,15,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(jx,j-80,15,Math.PI,0);cx.fill();
+ cx.fillStyle='#222';cx.beginPath();cx.arc(jx-5,j-75,2,0,7);cx.arc(jx+5,j-75,2,0,7);cx.fill();
+ if(front)rope();
+ cx.textAlign='center';cx.fillStyle='#1f3a5a';cx.font=`${Math.min(60,W/7)}px "Mochiy Pop One"`;
+ if(st==='play'){cx.fillText(cnt+' 回',W/2,H*.2);if(pT>0){cx.font='22px "Mochiy Pop One"';cx.fillText(perfect,W/2,H*.27)}}
+ if(st==='title'){cx.fillText('大なわとび',W/2,H*.2);cx.font='16px "Mochiy Pop One"';cx.fillText('なわが足もとに来たらタップ／スペースでジャンプ',W/2,H*.28);cx.fillText('タップでスタート'+(gb()?`（ベスト ${gb()}回）`:''),W/2,H*.33)}
+ if(st==='over'){cx.fillText(cnt+' 回！',W/2,H*.2);cx.font='18px "Mochiy Pop One"';cx.fillText(`ひっかかった！ ベスト ${gb()}回`,W/2,H*.28);cx.fillText('タップでもう一回',W/2,H*.33)}};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

@@ -1,0 +1,2 @@
+# AdSenseの審査に通ったら、下の行の pub-XXXXXXXXXXXXXXXX を自分のIDに変えて「#」を消す
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

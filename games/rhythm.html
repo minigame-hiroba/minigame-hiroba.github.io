@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>おとタップ</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#12102a;font-family:"Dela Gothic One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+const LC=['#ff7eb6','#ffd166','#7ee0c3','#8fb3ff'],KEYS=['KeyD','KeyF','KeyJ','KeyK'],JY=GH-110,SPD=420,BPM=124,BT=60/BPM;
+const SCALE=[0,2,4,7,9,12,14,16,19,21];
+let ac,st='title',notes,t0,score,combo,maxc,judge=[],hits,flash=[0,0,0,0],song,DUR=64;
+const gb=()=>{try{return+localStorage.getItem('rhB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('rhB',v)}catch(e){}};
+const tone=(f,d,type='triangle',v=.08,at=0)=>{const n=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const now=()=>ac.currentTime-t0;
+const makeSong=()=>{const n=[];let deg=4;for(let b=4;b<DUR/BT-4;b+=.5){const bar=b/8,den=Math.min(.85,.35+bar*.06);if(b%1&&Math.random()>den*.6)continue;if(!(b%1)&&Math.random()>den)continue;
+ deg=Math.max(0,Math.min(9,deg+[-2,-1,1,2,0][Math.random()*5|0]));const lane=Math.min(3,Math.floor(deg/2.5));n.push({t:b*BT,lane,deg,hit:0});if(bar>4&&Math.random()<.12)n.push({t:b*BT,lane:(lane+2)%4,deg:Math.max(0,deg-4),hit:0})}return n};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){return}ac.resume();notes=makeSong();score=0;combo=0;maxc=0;hits={p:0,g:0,m:0};judge=[];t0=ac.currentTime+.5;st='play';
+ for(let b=0;b<DUR/BT;b++){tone(60,.15,'sine',.25,.5+b*BT);if(b%2)tone(2000,.03,'square',.015,.5+b*BT);if(b%4===0)tone([130.8,110,87.3,98][(b/4|0)%4],BT*3.8,'sine',.05,.5+b*BT)}};
+const hit=l=>{if(st!=='play'){start();return}flash[l]=.15;const tn=now();let best=null,bd=1;for(const n of notes){if(n.hit||n.lane!==l)continue;const d=Math.abs(n.t-tn);if(d<bd){bd=d;best=n}}
+ if(best&&bd<.16){best.hit=1;const p=bd<.06;score+=p?1000:500;combo++;maxc=Math.max(maxc,combo);score+=Math.min(combo,100)*10;hits[p?'p':'g']++;judge.push({l,txt:p?'PERFECT':'GOOD',t:.4});tone(261.6*Math.pow(2,SCALE[best.deg]/12),.25,'triangle',.09)}};
+addEventListener('keydown',e=>{const l=KEYS.indexOf(e.code);if(l>=0&&!e.repeat)hit(l);if(e.code==='Space'&&st!=='play'){e.preventDefault();start()}});
+addEventListener('pointerdown',e=>{const x=(e.clientX-ox)/s;hit(Math.max(0,Math.min(3,Math.floor(x/(GW/4)))))});
+const draw=dt=>{cx.fillStyle='#12102a';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ const lw=GW/4;for(let l=0;l<4;l++){cx.fillStyle=l%2?'#1b1840':'#18153a';cx.fillRect(l*lw,0,lw,GH);if(flash[l]>0){cx.fillStyle=LC[l]+'33';cx.fillRect(l*lw,0,lw,GH);flash[l]-=dt}}
+ cx.fillStyle='#ffffff22';cx.fillRect(0,JY-2,GW,4);for(let l=0;l<4;l++){cx.strokeStyle=LC[l];cx.lineWidth=3;cx.beginPath();cx.roundRect(l*lw+8,JY-12,lw-16,24,12);cx.stroke();cx.fillStyle='#fff8';cx.font='14px "Dela Gothic One"';cx.textAlign='center';cx.fillText('DFJK'[l],l*lw+lw/2,JY+46)}
+ if(st==='play'){const tn=now();for(const n of notes){if(n.hit)continue;const y=JY-(n.t-tn)*SPD;if(y<-30)continue;if(y>GH){continue}
+   if(tn-n.t>.16&&!n.miss){n.miss=1;combo=0;hits.m++;judge.push({l:n.lane,txt:'MISS',t:.4})}if(n.miss){cx.globalAlpha=.3}
+   cx.fillStyle=LC[n.lane];cx.beginPath();cx.roundRect(n.lane*lw+8,y-10,lw-16,20,10);cx.fill();cx.fillStyle='#fff7';cx.fillRect(n.lane*lw+16,y-6,lw-32,4);cx.globalAlpha=1}
+  if(tn>DUR){st='over';if(score>gb())sb(score)}}
+ for(const j of judge){j.t-=dt;cx.globalAlpha=Math.max(0,j.t*2.5);cx.fillStyle=j.txt==='MISS'?'#888':LC[j.l];cx.font='16px "Dela Gothic One"';cx.textAlign='center';cx.fillText(j.txt,j.l*lw+lw/2,JY-40-(.4-j.t)*60)}cx.globalAlpha=1;judge=judge.filter(j=>j.t>0);
+ cx.fillStyle='#fff';cx.textAlign='left';cx.font='20px "Dela Gothic One"';if(st!=='title')cx.fillText(score.toLocaleString(),12,34);cx.textAlign='right';if(combo>2)cx.fillText(combo+' COMBO',GW-12,34);
+ if(st==='play'){cx.fillStyle='#ffffff22';cx.fillRect(0,0,GW,4);cx.fillStyle='#ff7eb6';cx.fillRect(0,0,GW*Math.min(1,now()/DUR),4)}
+ cx.textAlign='center';
+ if(st==='title'){cx.fillStyle='#fff';cx.font='38px "Dela Gothic One"';cx.fillText('おとタップ',GW/2,GH*.32);cx.font='14px "Dela Gothic One"';cx.fillText('ノーツが線に重なったら叩こう',GW/2,GH*.42);cx.fillText('キーボード D F J K ／ レーンをタップ',GW/2,GH*.46);cx.fillText('叩くとメロディが鳴るよ（音を出してね）',GW/2,GH*.5);cx.fillText('タップでスタート',GW/2,GH*.6);if(gb())cx.fillText('ベスト '+gb().toLocaleString(),GW/2,GH*.65)}
+ if(st==='over'){cx.fillStyle='#12102acc';cx.fillRect(0,0,GW,GH);cx.fillStyle='#fff';cx.font='34px "Dela Gothic One"';cx.fillText('リザルト',GW/2,GH*.28);cx.font='30px "Dela Gothic One"';cx.fillStyle='#ffd166';cx.fillText(score.toLocaleString(),GW/2,GH*.38);
+  cx.font='16px "Dela Gothic One"';cx.fillStyle='#fff';cx.fillText(`PERFECT ${hits.p}　GOOD ${hits.g}　MISS ${hits.m}`,GW/2,GH*.46);cx.fillText('最大コンボ '+maxc,GW/2,GH*.51);cx.fillText(hits.m===0?'フルコンボ！':'ベスト '+gb().toLocaleString(),GW/2,GH*.56);cx.fillText('タップでもう一回（譜面は毎回変わる）',GW/2,GH*.66)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;draw(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

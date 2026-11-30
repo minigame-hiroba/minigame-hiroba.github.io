@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>金魚すくい</title>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1f3a;font-family:"Zen Maru Gothic",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H,PX,PY,PW,PH;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);PW=Math.min(W*.92,560);PH=Math.min(H*.62,PW*1.1);PX=(W-PW)/2;PY=H*.2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='sine',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('kinB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('kinB',v)}catch(e){}};
+let fish,poi={x:0,y:0,px:0,py:0,down:0,hp:100},got,pts,st='title',t=0,ripples=[],bowl=[];
+const mk=()=>{const r=Math.random();return{x:PX+Math.random()*PW,y:PY+Math.random()*PH,a:Math.random()*6.28,v:20+Math.random()*30,k:r<.06?'kuro':r<.1?'kin':'aka',s:.8+Math.random()*.5,turn:0,ph:Math.random()*6}};
+const reset=()=>{fish=[...Array(18)].map(mk);poi.hp=100;got=0;pts=0;bowl=[]};reset();
+addEventListener('pointermove',e=>{poi.x=e.clientX;poi.y=e.clientY});
+addEventListener('pointerdown',e=>{poi.x=poi.px=e.clientX;poi.y=poi.py=e.clientY;try{ac=ac||new AudioContext()}catch(x){}if(st!=='play'){reset();st='play';return}poi.down=1;ripples.push({x:poi.x,y:poi.y,t:0});beep(300,.15,'sine',.04)});
+addEventListener('pointerup',()=>{if(st!=='play'||!poi.down)return;poi.down=0;ripples.push({x:poi.x,y:poi.y,t:0});const R=42;
+ const on=fish.filter(f=>Math.hypot(f.x-poi.x,f.y-poi.y)<R*.8);if(on.length){for(const f of on){fish.splice(fish.indexOf(f),1);got++;pts+=f.k==='kin'?5:f.k==='kuro'?3:1;bowl.push(f.k);poi.hp-=8*f.s;fish.push(mk())}beep(880,.12,'triangle',.06);setTimeout(()=>beep(1100,.12,'triangle',.06),90)}
+ else poi.hp-=4;if(poi.hp<=0)end()});
+const end=()=>{st='over';if(pts>gb())sb(pts);beep(200,.4,'sawtooth',.05)};
+const update=dt=>{t+=dt;for(const f of fish){f.ph+=dt*8;f.turn-=dt;if(f.turn<=0){f.turn=.5+Math.random()*2;f.ta=f.a+(Math.random()-.5)*2}
+ if(poi.down&&Math.hypot(f.x-poi.x,f.y-poi.y)<90){const away=Math.atan2(f.y-poi.y,f.x-poi.x);f.ta=away;f.boost=1}
+ f.a+=((f.ta??f.a)-f.a)*dt*2;const sp=f.v*(f.boost?2.2:1)*(f.k==='kin'?1.4:1);f.boost=0;f.x+=Math.cos(f.a)*sp*dt;f.y+=Math.sin(f.a)*sp*dt;
+ if(f.x<PX+20||f.x>PX+PW-20)f.a=Math.PI-f.a,f.ta=f.a;if(f.y<PY+20||f.y>PY+PH-20)f.a=-f.a,f.ta=f.a;f.x=Math.max(PX+10,Math.min(PX+PW-10,f.x));f.y=Math.max(PY+10,Math.min(PY+PH-10,f.y))}
+ if(st==='play'&&poi.down){const mv=Math.hypot(poi.x-poi.px,poi.y-poi.py);poi.hp-=dt*6+mv*.06;if(poi.hp<=0)end()}poi.px=poi.x;poi.py=poi.y;
+ for(const r of ripples)r.t+=dt;ripples=ripples.filter(r=>r.t<1)};
+const COL={aka:'#ff4a2a',kin:'#ffc21a',kuro:'#1a1a22'};
+const fishD=f=>{cx.save();cx.translate(f.x,f.y);cx.rotate(f.a);cx.scale(f.s,f.s);const w=Math.sin(f.ph)*.4;cx.fillStyle=COL[f.k];
+ cx.beginPath();cx.ellipse(0,0,14,8,0,0,7);cx.fill();cx.beginPath();cx.moveTo(-10,0);cx.quadraticCurveTo(-22,-12+w*6,-28,-8+w*8);cx.quadraticCurveTo(-22,0,-28,8+w*8);cx.quadraticCurveTo(-22,12+w*6,-10,0);cx.globalAlpha=.85;cx.fill();cx.globalAlpha=1;
+ if(f.k==='aka'){cx.fillStyle='#fff';cx.beginPath();cx.ellipse(2,-2,5,3,0,0,7);cx.fill()}cx.fillStyle=f.k==='kuro'?'#fff':'#000';cx.beginPath();cx.arc(9,-3,1.6,0,7);cx.arc(9,3,1.6,0,7);cx.fill();cx.restore()};
+const draw=()=>{cx.fillStyle='#1a1f3a';cx.fillRect(0,0,W,H);
+ for(let i=0;i<7;i++){const x=W*(i+.5)/7,y=H*.06+Math.sin(t+i)*2;cx.strokeStyle='#333';cx.lineWidth=1;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,y-16);cx.stroke();cx.fillStyle='#ff6a3a';cx.shadowColor='#ffaa55';cx.shadowBlur=20;cx.beginPath();cx.ellipse(x,y,13,17,0,0,7);cx.fill();cx.shadowBlur=0;cx.fillStyle='#222';cx.fillRect(x-8,y-19,16,3);cx.fillRect(x-8,y+16,16,3)}
+ cx.fillStyle='#2b5aa8';cx.beginPath();cx.roundRect(PX-10,PY-10,PW+20,PH+20,16);cx.fill();const wg=cx.createLinearGradient(0,PY,0,PY+PH);wg.addColorStop(0,'#7fd3f0');wg.addColorStop(1,'#4aa8d8');cx.fillStyle=wg;cx.beginPath();cx.roundRect(PX,PY,PW,PH,10);cx.fill();
+ cx.save();cx.beginPath();cx.roundRect(PX,PY,PW,PH,10);cx.clip();fish.forEach(fishD);cx.strokeStyle='#ffffff55';for(const r of ripples){cx.lineWidth=2;cx.globalAlpha=1-r.t;cx.beginPath();cx.arc(r.x,r.y,10+r.t*60,0,7);cx.stroke()}cx.globalAlpha=1;
+ cx.strokeStyle='#ffffff22';cx.lineWidth=2;for(let i=0;i<6;i++){const y=PY+((t*15+i*PH/6)%PH);cx.beginPath();cx.moveTo(PX,y);cx.bezierCurveTo(PX+PW/3,y-6,PX+PW*2/3,y+6,PX+PW,y);cx.stroke()}cx.restore();
+ if(st==='play'){const R=42;cx.globalAlpha=poi.down?.75:1;cx.fillStyle='#ffffffaa';cx.beginPath();cx.arc(poi.x,poi.y,R,0,7);cx.fill();if(poi.hp<50){cx.fillStyle='#4aa8d8';cx.beginPath();cx.arc(poi.x+8,poi.y-6,R*(1-poi.hp/50)*.7,0,7);cx.fill()}
+  cx.strokeStyle='#e53935';cx.lineWidth=6;cx.beginPath();cx.arc(poi.x,poi.y,R,0,7);cx.stroke();cx.beginPath();cx.moveTo(poi.x+R*.7,poi.y+R*.7);cx.lineTo(poi.x+R*1.8,poi.y+R*1.8);cx.lineWidth=10;cx.stroke();cx.globalAlpha=1}
+ cx.fillStyle='#fff';cx.textAlign='center';cx.font=`${Math.min(30,W/14)}px "Yuji Syuku"`;cx.fillText(st==='play'?`すくった数 ${got}　得点 ${pts}`:'金魚すくい',W/2,H*.16);
+ if(st==='play'){cx.fillStyle='#fff3';cx.fillRect(W/2-80,PY+PH+24,160,10);cx.fillStyle=poi.hp>50?'#8ae68a':poi.hp>25?'#ffd23f':'#ff6a6a';cx.fillRect(W/2-80,PY+PH+24,160*Math.max(0,poi.hp)/100,10);cx.font='13px "Zen Maru Gothic"';cx.fillStyle='#fff';cx.fillText('ポイの丈夫さ',W/2,PY+PH+52)}
+ bowl.slice(-12).forEach((k,i)=>{cx.fillStyle=COL[k];cx.beginPath();cx.arc(W/2-110+i*20,PY+PH+80,6,0,7);cx.fill()});
+ if(st!=='play'){cx.fillStyle='#0008';cx.fillRect(PX,PY,PW,PH);cx.fillStyle='#fff';cx.font='16px "Zen Maru Gothic"';const L=st==='title'?['押して水に入れ、金魚の下で離すとすくえる','長く水に入れたり動かしすぎると破れるよ','赤1点・黒3点・金5点','タップではじめる'+(gb()?`（ベスト ${gb()}点）`:'')]:[`ポイが破れた！ ${got}匹・${pts}点`,`ベスト ${gb()}点`,'タップでもう一回'];L.forEach((l,i)=>cx.fillText(l,W/2,PY+PH*.4+i*28))}};
+let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

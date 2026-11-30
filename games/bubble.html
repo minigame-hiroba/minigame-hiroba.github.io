@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>あわあわシューター</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#123a5a;font-family:"Mochiy Pop One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),C=10,R=18,GW=C*R*2+R,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.06,t='sine',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('bubB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('bubB',v)}catch(e){}};
+const COL=['#ff4d6d','#4cc9f0','#ffd23f','#80ed99','#c77dff','#ff9f40'];const RH=R*1.732;
+let g,shot,cur,nxt,aim=-Math.PI/2,score,st='title',shots,pops=[],top=0,ncol;
+const pos=(r,c)=>[R+c*R*2+((r+top)%2?R:0),R+r*RH];
+const rows=()=>g.length;
+const colors=()=>{const s2=new Set();g.forEach(r=>r.forEach(v=>{if(v>=0)s2.add(v)}));return[...s2]};
+const pick=()=>{const cs=colors();return cs.length?cs[Math.random()*cs.length|0]:Math.random()*ncol|0};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}ncol=4;top=0;g=[...Array(6)].map(()=>[...Array(C)].map(()=>Math.random()*ncol|0));score=0;shots=0;cur=pick();nxt=pick();shot=null;st='play'};
+const nbs=(r,c)=>{const odd=(r+top)%2;return[[r,c-1],[r,c+1],[r-1,c+(odd?0:-1)],[r-1,c+(odd?1:0)],[r+1,c+(odd?0:-1)],[r+1,c+(odd?1:0)]].filter(([a,b])=>a>=0&&b>=0&&b<C&&a<g.length)};
+const pt=e=>[(e.clientX-ox)/s,(e.clientY-oy)/s];
+const SX=GW/2,SY=GH-50;
+addEventListener('pointermove',e=>{const[x,y]=pt(e);aim=Math.max(-Math.PI+.15,Math.min(-.15,Math.atan2(y-SY,x-SX)))});
+addEventListener('pointerup',e=>{if(st!=='play'){start();return}if(shot)return;const[x,y]=pt(e);aim=Math.max(-Math.PI+.15,Math.min(-.15,Math.atan2(y-SY,x-SX)));shot={x:SX,y:SY,vx:Math.cos(aim)*900,vy:Math.sin(aim)*900,c:cur};cur=nxt;nxt=pick();beep(500,.05,'square',.03)});
+addEventListener('keydown',e=>{if(e.code==='ArrowLeft')aim=Math.max(-Math.PI+.15,aim-.05);if(e.code==='ArrowRight')aim=Math.min(-.15,aim+.05);if(e.code==='Space'){e.preventDefault();if(st!=='play'){start();return}if(!shot){shot={x:SX,y:SY,vx:Math.cos(aim)*900,vy:Math.sin(aim)*900,c:cur};cur=nxt;nxt=pick()}}});
+const land=()=>{let best=null,bd=1e9;for(let r=0;r<=g.length;r++){for(let c=0;c<C;c++){if(r<g.length&&g[r][c]>=0)continue;if(r===g.length&&!g[r-1])continue;const[x,y]=pos(r,c);const d=Math.hypot(x-shot.x,y-shot.y);
+  const ok=r===0||nbs(r,c).some(([a,b])=>g[a]&&g[a][b]>=0)||(r===g.length&&[[r-1,c],[r-1,c-1],[r-1,c+1]].some(([a,b])=>g[a]&&g[a][b]>=0));if(ok&&d<bd){bd=d;best=[r,c]}}}
+ const[r,c]=best;if(r===g.length)g.push(Array(C).fill(-1));g[r][c]=shot.c;shot=null;shots++;
+ const same=[[r,c]],seen=new Set([r+','+c]);for(let i=0;i<same.length;i++)for(const[a,b]of nbs(...same[i]))if(!seen.has(a+','+b)&&g[a][b]===g[r][c]){seen.add(a+','+b);same.push([a,b])}
+ if(same.length>=3){for(const[a,b]of same){pops.push({x:pos(a,b)[0],y:pos(a,b)[1],c:g[a][b],t:.3});g[a][b]=-1}score+=same.length*10;beep(700+same.length*40,.12);
+  const con=new Set(),q=[];for(let c2=0;c2<C;c2++)if(g[0]&&g[0][c2]>=0){con.add('0,'+c2);q.push([0,c2])}for(let i=0;i<q.length;i++)for(const[a,b]of nbs(...q[i]))if(g[a][b]>=0&&!con.has(a+','+b)){con.add(a+','+b);q.push([a,b])}
+  let drop=0;g.forEach((row,a)=>row.forEach((v,b)=>{if(v>=0&&!con.has(a+','+b)){pops.push({x:pos(a,b)[0],y:pos(a,b)[1],c:v,t:.6,fall:1});g[a][b]=-1;drop++}}));if(drop){score+=drop*20;beep(1000,.2,'triangle')}}
+ else beep(300,.05,'triangle',.03);
+ while(g.length&&g[g.length-1].every(v=>v<0))g.pop();
+ if(!g.length||g.every(r=>r.every(v=>v<0))){score+=500;ncol=Math.min(6,ncol+1);top=0;g=[...Array(6)].map(()=>[...Array(C)].map(()=>Math.random()*ncol|0));[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square'),i*90))}
+ if(shots%6===0){g.unshift([...Array(C)].map(()=>Math.random()*ncol|0));top=(top+1)%2;beep(200,.15,'sawtooth',.04)}
+ if(g.length*RH+R>SY-40){st='over';if(score>gb())sb(score)}
+ if(!colors().includes(cur))cur=pick();if(!colors().includes(nxt))nxt=pick()};
+const update=dt=>{if(shot){const n=4;for(let i=0;i<n;i++){shot.x+=shot.vx*dt/n;shot.y+=shot.vy*dt/n;if(shot.x<R){shot.x=R;shot.vx*=-1}if(shot.x>GW-R){shot.x=GW-R;shot.vx*=-1}
+  if(shot.y<R){land();break}let hit=false;g.forEach((row,r)=>row.forEach((v,c)=>{if(v>=0&&!hit){const[x,y]=pos(r,c);if(Math.hypot(x-shot.x,y-shot.y)<R*1.75)hit=true}}));if(hit){land();break}}}
+ for(const p of pops){p.t-=dt;if(p.fall)p.y+=400*dt}pops=pops.filter(p=>p.t>0)};
+const bub=(x,y,c,sc=1)=>{const r=R*.95*sc;cx.fillStyle=COL[c];cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.fillStyle='#fff8';cx.beginPath();cx.arc(x-r*.35,y-r*.35,r*.28,0,7);cx.fill();cx.strokeStyle='#0003';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,r,0,7);cx.stroke()};
+const draw=()=>{cx.fillStyle='#123a5a';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);const bg=cx.createLinearGradient(0,0,0,GH);bg.addColorStop(0,'#4cc9f0');bg.addColorStop(1,'#1f6fa8');cx.fillStyle=bg;cx.fillRect(0,0,GW,GH);
+ cx.fillStyle='#ffffff22';for(let i=0;i<20;i++){cx.beginPath();cx.arc((i*67)%GW,(i*97+performance.now()/40)%GH,3+i%4,0,7);cx.fill()}
+ cx.strokeStyle='#ff4d6d88';cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(0,SY-40);cx.lineTo(GW,SY-40);cx.stroke();cx.setLineDash([]);
+ if(g)g.forEach((row,r)=>row.forEach((v,c)=>{if(v>=0){const[x,y]=pos(r,c);bub(x,y,v)}}));
+ for(const p of pops){cx.globalAlpha=Math.min(1,p.t*3);bub(p.x,p.y,p.c,1+(p.fall?0:(.3-p.t)*2))}cx.globalAlpha=1;
+ if(st==='play'){cx.strokeStyle='#ffffffaa';cx.lineWidth=2;cx.setLineDash([4,8]);cx.beginPath();let x=SX,y=SY,vx=Math.cos(aim),vy=Math.sin(aim);cx.moveTo(x,y);for(let k=0;k<60;k++){x+=vx*8;y+=vy*8;if(x<R||x>GW-R)vx*=-1;cx.lineTo(x,y);if(y<R)break}cx.stroke();cx.setLineDash([]);
+  cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(SX,SY+10,30,Math.PI,0);cx.fill();if(shot)bub(shot.x,shot.y,shot.c);else bub(SX,SY,cur);bub(SX+70,SY+20,nxt,.7)}
+ cx.fillStyle='#fff';cx.font='18px "Mochiy Pop One"';cx.textAlign='left';if(st!=='title')cx.fillText(score+' 点',10,GH-12);cx.textAlign='right';if(st==='play')cx.fillText(`あと${6-shots%6}発で下がる`,GW-10,GH-12);
+ cx.textAlign='center';if(st!=='play'){cx.fillStyle='#0009';cx.fillRect(20,200,GW-40,190);cx.fillStyle='#fff';cx.font='28px "Mochiy Pop One"';cx.fillText(st==='title'?'あわあわシューター':'おしまい！ '+score+'点',GW/2,250);cx.font='13px "Mochiy Pop One"';
+  (st==='title'?['ねらって指をはなすと発射','同じ色を3つ以上くっつけると割れる','ぶら下がっているあわも落ちてボーナス']:['ベスト '+gb()+'点']).forEach((l,i)=>cx.fillText(l,GW/2,285+i*22));cx.fillText('タップではじめる',GW/2,370)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

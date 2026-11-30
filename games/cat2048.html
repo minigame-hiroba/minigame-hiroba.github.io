@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>にゃん合体</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2efe2,#1b1b16);--ink:light-dark(#3a3326,#f1ecdc);--board:#b8a865;--cell:#d6cb92}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+.w{width:min(94vw,480px);margin:0 auto;padding:16px 0 30px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font:400 clamp(30px,8vw,42px)/1 "Dela Gothic One",sans-serif;margin:0}
+.sc{display:flex;gap:8px}
+.sc div{background:var(--board);color:#fff;border-radius:10px;padding:4px 14px;text-align:center;font-size:12px;min-width:76px}
+.sc b{display:block;font:400 20px "Dela Gothic One"}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:10px 0;font-size:14px;gap:10px}
+button{white-space:nowrap;font:inherit;border:0;border-radius:10px;background:#7a6a2a;color:#fff;padding:10px 16px;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid #d63c3c;outline-offset:2px}
+#bd{position:relative;aspect-ratio:1;background:var(--board);border-radius:14px;padding:2.5%;touch-action:none;user-select:none}
+.cell,.t{position:absolute;width:21.25%;height:21.25%;border-radius:10px}
+.cell{background:var(--cell);box-shadow:inset 0 0 0 2px #c4b77a}
+.t{display:grid;place-content:center;text-align:center;transition:transform .1s ease;color:#3a3326;box-shadow:0 4px 0 #0002}
+.t b{font:400 clamp(22px,7vw,38px)/1 "Dela Gothic One",sans-serif}
+.t small{font-size:clamp(10px,2.6vw,13px);margin-top:2px}
+.t.new{animation:pop .18s ease}.t.mg{animation:bump .18s ease}
+@keyframes pop{from{scale:0}}@keyframes bump{50%{scale:1.15}}
+.ov{position:absolute;inset:0;border-radius:14px;background:#f2efe2d9;display:none;place-content:center;text-align:center;color:#3a3326;z-index:10}
+.ov.on{display:grid}.ov h2{font:400 34px "Dela Gothic One";margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="top"><h1>にゃん合体</h1><div class="sc"><div>スコア<b id="s">0</b></div><div>ベスト<b id="b">0</b></div></div></div>
+<div class="bar"><span>矢印キー／スワイプで動かして、同じねこを合体！目指せ「ねこ神」。</span><button id="nw">新しく</button></div>
+<div id="bd"><div class="ov" id="ov"><div><h2 id="oh"></h2><button id="ob">もう一回</button></div></div></div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),bd=$('bd');
+const NAME={2:'こねこ',4:'ねこ',8:'ぶちねこ',16:'みけねこ',32:'くろねこ',64:'ボスねこ',128:'ねこ番長',256:'ねこ将軍',512:'ねこ大名',1024:'ねこ殿様',2048:'ねこ神',4096:'ねこ宇宙'};
+const CL={2:'#fff6e0',4:'#ffe3b3',8:'#ffc78a',16:'#ffab73',32:'#c9c3b8',64:'#ff8a65',128:'#ffd54f',256:'#aed581',512:'#4fc3f7',1024:'#ba68c8',2048:'#ff4081',4096:'#263238'};
+for(let i=0;i<16;i++){const c=document.createElement('div');c.className='cell';c.style.left=(2.5+(i%4)*23.75)+'%';c.style.top=(2.5+(i>>2)*23.75)+'%';bd.appendChild(c)}
+let g,score,won,id=0;
+const getB=()=>{try{return+localStorage.getItem('n2048')||0}catch(e){return 0}};const setB=v=>{try{localStorage.setItem('n2048',v)}catch(e){}};
+const mk=(v,r,c,cls)=>{const e=document.createElement('div');e.className='t '+(cls||'');e.innerHTML=`<b>${v}</b><small>${NAME[v]||'？？？'}</small>`;e.style.background=CL[v]||'#000';if(v>=4096)e.style.color='#fff';bd.appendChild(e);const t={v,r,c,e};pos(t);return t};
+const pos=t=>{t.e.style.left='2.5%';t.e.style.top='2.5%';t.e.style.transform=`translate(${t.c*111.76}%,${t.r*111.76}%)`};
+const add=()=>{const em=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!g[r][c])em.push([r,c]);if(!em.length)return;const[r,c]=em[Math.random()*em.length|0];g[r][c]=mk(Math.random()<.9?2:4,r,c,'new')};
+const reset=()=>{bd.querySelectorAll('.t').forEach(e=>e.remove());g=[...Array(4)].map(()=>Array(4).fill(null));score=0;won=0;$('ov').classList.remove('on');add();add();upd()};
+const upd=()=>{$('s').textContent=score;const b=Math.max(getB(),score);setB(b);$('b').textContent=b};
+const canMove=()=>{for(let r=0;r<4;r++)for(let c=0;c<4;c++){if(!g[r][c])return true;const v=g[r][c].v;if(c<3&&g[r][c+1]?.v===v)return true;if(r<3&&g[r+1][c]?.v===v)return true}return false};
+const move=dir=>{ if($('ov').classList.contains('on'))return;
+ const[dr,dc]=[[-1,0],[0,1],[1,0],[0,-1]][dir];let moved=false;const rem=[];
+ const rs=[0,1,2,3],cs=[0,1,2,3];if(dr>0)rs.reverse();if(dc>0)cs.reverse();
+ const merged=new Set();
+ for(const r of rs)for(const c of cs){const t=g[r][c];if(!t)continue;let nr=r,nc=c;
+  while(true){const r2=nr+dr,c2=nc+dc;if(r2<0||r2>3||c2<0||c2>3)break;const o=g[r2][c2];
+   if(!o){nr=r2;nc=c2;continue}
+   if(o.v===t.v&&!merged.has(o)){g[r][c]=null;t.r=r2;t.c=c2;pos(t);rem.push(t);o.v*=2;score+=o.v;merged.add(o);moved=true;nr=-1;break}
+   break}
+  if(nr>=0&&(nr!==r||nc!==c)){g[r][c]=null;g[nr][nc]=t;t.r=nr;t.c=nc;pos(t);moved=true}}
+ if(!moved)return;
+ setTimeout(()=>{rem.forEach(t=>t.e.remove());merged.forEach(o=>{const n=mk(o.v,o.r,o.c,'mg');o.e.remove();o.e=n.e;if(o.v===2048&&!won){won=1;$('oh').textContent='ねこ神 降臨！';$('ob').textContent='まだ続ける';$('ov').classList.add('on')}});add();upd();
+  if(!canMove()){$('oh').textContent='もう動けない…';$('ob').textContent='もう一回';$('ov').classList.add('on')}},100)};
+addEventListener('keydown',e=>{const k={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,KeyW:0,KeyD:1,KeyS:2,KeyA:3}[e.code];if(k!==undefined){e.preventDefault();move(k)}});
+let sx,sy;bd.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+bd.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))});
+$('nw').onclick=reset;$('ob').onclick=()=>{if(won===1&&canMove()){won=2;$('ov').classList.remove('on')}else reset()};
+reset();
+}
+</script>
+</body>
+</html>

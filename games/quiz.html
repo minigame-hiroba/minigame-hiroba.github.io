@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クイズ道場</title>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe3cc,#1a1610);--ink:light-dark(#2a1f12,#efe5d2);--card:light-dark(#fffaf0,#2a241a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+h1{font:400 34px "Yuji Syuku";margin:0}
+.cats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.cats button,.ans button,#nx{font:inherit;font-size:17px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);padding:12px 16px;min-height:52px;cursor:pointer}
+.card{width:min(94vw,520px);background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:24px 16px;text-align:center;position:relative}
+#q{font:400 clamp(26px,7vw,40px)/1.3 "Yuji Syuku";min-height:2.6em;display:grid;place-items:center}
+#sub{font-size:14px;opacity:.75}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(94vw,520px)}
+.ans button.ok{background:#6aaa64;color:#fff;border-color:#6aaa64}.ans button.ng{background:#e57373;color:#fff;border-color:#e57373}
+.hanko{position:absolute;right:12px;top:10px;width:64px;height:64px;border:4px solid #c0392b;border-radius:50%;color:#c0392b;font:400 22px "Yuji Syuku";display:grid;place-items:center;transform:rotate(-12deg)}
+#res{font:400 22px "Yuji Syuku";min-height:1.4em;text-align:center}
+</style></head><body>
+<h1>クイズ道場</h1>
+<div class="cats" id="cats"></div>
+<div class="card"><div id="sub">ジャンルを選んで10問勝負</div><div id="q">いざ、勝負</div><div id="hk"></div></div>
+<div class="ans" id="ans"></div>
+<div id="res"></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const PREF='北海道:札幌市,青森県:青森市,岩手県:盛岡市,宮城県:仙台市,秋田県:秋田市,山形県:山形市,福島県:福島市,茨城県:水戸市,栃木県:宇都宮市,群馬県:前橋市,埼玉県:さいたま市,千葉県:千葉市,東京都:新宿区,神奈川県:横浜市,新潟県:新潟市,富山県:富山市,石川県:金沢市,福井県:福井市,山梨県:甲府市,長野県:長野市,岐阜県:岐阜市,静岡県:静岡市,愛知県:名古屋市,三重県:津市,滋賀県:大津市,京都府:京都市,大阪府:大阪市,兵庫県:神戸市,奈良県:奈良市,和歌山県:和歌山市,鳥取県:鳥取市,島根県:松江市,岡山県:岡山市,広島県:広島市,山口県:山口市,徳島県:徳島市,香川県:高松市,愛媛県:松山市,高知県:高知市,福岡県:福岡市,佐賀県:佐賀市,長崎県:長崎市,熊本県:熊本市,大分県:大分市,宮崎県:宮崎市,鹿児島県:鹿児島市,沖縄県:那覇市'.split(',').map(s=>s.split(':'));
+const KOTO=[['猫に○○','小判'],['豚に○○','真珠'],['猿も木から○○','落ちる'],['石の上にも○○','三年'],['急がば○○','回れ'],['花より○○','団子'],['犬も歩けば○○に当たる','棒'],['塵も積もれば○○となる','山'],['○○の耳に念仏','馬'],['七転び○○起き','八'],['○○は口ほどに物を言う','目'],['仏の顔も○○度','三'],['早起きは○○の徳','三文'],['二兎を追う者は○○をも得ず','一兎'],['弘法にも○○の誤り','筆'],['井の中の○○大海を知らず','蛙'],['腐っても○○','鯛'],['雨降って○○固まる','地'],['笑う門には○○来る','福'],['好きこそ物の○○なれ','上手'],['良薬は口に○○し','苦'],['覆水○○に返らず','盆'],['能ある鷹は○○を隠す','爪'],['○○の甲より年の功','亀'],['案ずるより○○が易し','産む'],['鬼に○○','金棒'],['泣きっ面に○○','蜂'],['○○は熱いうちに打て','鉄'],['百聞は一○○にしかず','見'],['知らぬが○○','仏']];
+const KANJI=[['紫陽花','あじさい'],['向日葵','ひまわり'],['蒲公英','たんぽぽ'],['海月','くらげ'],['海老','えび'],['土竜','もぐら'],['蝸牛','かたつむり'],['秋刀魚','さんま'],['河豚','ふぐ'],['烏賊','いか'],['蛸','たこ'],['雲雀','ひばり'],['欠伸','あくび'],['胡座','あぐら'],['土産','みやげ'],['五月雨','さみだれ'],['時雨','しぐれ'],['田舎','いなか'],['素人','しろうと'],['玄人','くろうと'],['団扇','うちわ'],['蝋燭','ろうそく'],['硝子','がらす'],['煙草','たばこ'],['案山子','かかし'],['雪崩','なだれ'],['山葵','わさび'],['生姜','しょうが'],['牛蒡','ごぼう'],['南瓜','かぼちゃ'],['西瓜','すいか'],['胡瓜','きゅうり'],['玉蜀黍','とうもろこし'],['蜜柑','みかん'],['鮪','まぐろ'],['鰯','いわし'],['蜻蛉','とんぼ'],['蟋蟀','こおろぎ'],['紅葉','もみじ'],['百足','むかで']];
+const CATS={'県庁所在地':PREF.map(([p,c])=>[p+'の県庁所在地は？',c,PREF.map(x=>x[1])]),'ことわざ':KOTO.map(([q,a])=>[q,a,KOTO.map(x=>x[1])]),'漢字の読み':KANJI.map(([q,a])=>[q,a,KANJI.map(x=>x[1])])};
+let ac;const beep=(f,d=.1,t='triangle',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const best=k=>{try{return+localStorage.getItem('qz'+k)||0}catch(e){return 0}},setBest=(k,v)=>{try{localStorage.setItem('qz'+k,v)}catch(e){}};
+let cat,qs,qi,score,lock;
+const cats=()=>$('cats').innerHTML=Object.keys(CATS).map(k=>`<button data-k="${k}">${k}${best(k)?`（最高${best(k)}点）`:''}</button>`).join('');cats();
+const start=k=>{try{ac=ac||new AudioContext()}catch(e){}cat=k;qs=CATS[k].slice().sort(()=>Math.random()-.5).slice(0,10);qi=0;score=0;$('res').textContent='';show()};
+const show=()=>{lock=0;$('hk').innerHTML='';const[q,a,pool]=qs[qi];$('sub').textContent=`${cat}　第${qi+1}問 / 10`;$('q').textContent=q;
+ const opts=new Set([a]);while(opts.size<4)opts.add(pool[Math.random()*pool.length|0]);$('ans').innerHTML=[...opts].sort(()=>Math.random()-.5).map(o=>`<button>${o}</button>`).join('')};
+$('cats').onclick=e=>{const b=e.target.closest('button');if(b)start(b.dataset.k)};
+$('ans').onclick=e=>{const b=e.target.closest('button');if(!b||lock)return;lock=1;const a=qs[qi][1];if(b.textContent===a){b.classList.add('ok');score++;$('hk').innerHTML='<div class="hanko">正解</div>';beep(880);setTimeout(()=>beep(1100),90)}else{b.classList.add('ng');[...$('ans').children].find(x=>x.textContent===a).classList.add('ok');beep(200,.3,'sawtooth')}
+ setTimeout(()=>{qi++;if(qi<10)show();else{const b2=best(cat);if(score>b2)setBest(cat,score);$('q').textContent=`${score} / 10 問正解`;$('sub').textContent=cat+'　結果';$('ans').innerHTML='';$('hk').innerHTML=score>=8?'<div class="hanko">免許<br></div>':'';$('res').textContent=score===10?'満点！ 師範代の腕前':score>=8?'お見事！ 免許皆伝':score>=5?'なかなかの腕前':'修行あるのみ！';cats()}},1100)};
+}
+</script></body></html>

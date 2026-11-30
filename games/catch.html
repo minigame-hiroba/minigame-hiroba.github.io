@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>フルーツキャッチ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font-family:"Mochiy Pop One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=400,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='sine',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('fcB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('fcB',v)}catch(e){}};
+const F=[{c:'#e8323c',p:1,r:14,n:'りんご'},{c:'#ff9f1c',p:1,r:15,n:'みかん'},{c:'#7b3fa0',p:2,r:13,n:'ぶどう'},{c:'#ffd23f',p:5,r:15,n:'金のりんご',gold:1},{c:'#333',p:0,r:15,bomb:1}];
+let st='title',bx=GW/2,tx=GW/2,items,score,life,t,spawnT,fx,combo,keys={};
+const reset=()=>{items=[];score=0;life=3;t=0;spawnT=0;fx=[];combo=0};reset();
+addEventListener('pointermove',e=>tx=(e.clientX-ox)/s);addEventListener('pointerdown',e=>{tx=(e.clientX-ox)/s;try{ac=ac||new AudioContext()}catch(x){}if(st!=='play'){reset();st='play'}});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play'){reset();st='play'}});addEventListener('keyup',e=>keys[e.code]=0);
+const update=dt=>{t+=dt;if(keys.ArrowLeft)tx-=400*dt;if(keys.ArrowRight)tx+=400*dt;tx=Math.max(40,Math.min(GW-40,tx));bx+=(tx-bx)*Math.min(1,dt*18);
+ spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.28,.9-t*.012);const r=Math.random(),k=r<.04?3:r<.2+Math.min(.15,t*.003)?4:r<.4?2:r<.7?1:0;items.push({...F[k],x:30+Math.random()*(GW-60),y:150,vy:120+Math.random()*60+t*3,rot:0})}
+ for(const it of items){it.vy+=120*dt;it.y+=it.vy*dt;it.rot+=dt*2;
+  if(it.y>GH-110&&it.y<GH-80&&Math.abs(it.x-bx)<44){it.got=1;if(it.bomb){life--;combo=0;beep(120,.4,'sawtooth',.08);for(let i=0;i<20;i++)fx.push({x:it.x,y:it.y,vx:(Math.random()-.5)*300,vy:-Math.random()*300,t:.6,c:'#555'});if(life<=0){st='over';if(score>gb())sb(score)}}
+   else{combo++;const p=it.p*(1+Math.floor(combo/10));score+=p;beep(600+Math.min(combo,20)*30);fx.push({x:it.x,y:it.y-20,txt:'+'+p,t:.7})}}
+  if(it.y>GH&&!it.got&&!it.bomb){it.got=1;combo=0}}
+ items=items.filter(i=>!i.got&&i.y<GH+30);for(const f of fx){f.t-=dt;if(f.vx!=null){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=600*dt}else f.y-=40*dt}fx=fx.filter(f=>f.t>0)};
+const fruit=it=>{cx.save();cx.translate(it.x,it.y);cx.rotate(Math.sin(it.rot)*.3);
+ if(it.bomb){cx.fillStyle='#222';cx.beginPath();cx.arc(0,0,it.r,0,7);cx.fill();cx.strokeStyle='#8a5a2b';cx.lineWidth=3;cx.beginPath();cx.moveTo(0,-it.r);cx.quadraticCurveTo(6,-it.r-8,10,-it.r-6);cx.stroke();cx.fillStyle=Math.random()<.5?'#ffd23f':'#ff5a00';cx.beginPath();cx.arc(10,-it.r-6,3,0,7);cx.fill()}
+ else if(it.n==='ぶどう'){cx.fillStyle=it.c;for(const[a,b]of[[-6,-6],[6,-6],[0,-6],[-3,2],[3,2],[0,9],[-9,0],[9,0]]){cx.beginPath();cx.arc(a,b,6,0,7);cx.fill()}}
+ else{cx.fillStyle=it.c;cx.beginPath();cx.arc(0,0,it.r,0,7);cx.fill();cx.fillStyle='#fff6';cx.beginPath();cx.arc(-5,-5,4,0,7);cx.fill();cx.fillStyle='#4e8a1f';cx.beginPath();cx.ellipse(5,-it.r,6,3,-.5,0,7);cx.fill();if(it.gold){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,it.r+4+Math.sin(t*10)*2,0,7);cx.stroke()}}
+ cx.restore()};
+const draw=()=>{cx.fillStyle='#8fd3ff';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#bfe8ff';cx.fillRect(0,0,GW,GH);cx.fillStyle='#fff';for(const[x,y]of[[60,200],[300,260]]){cx.beginPath();cx.arc(x,y,22,0,7);cx.arc(x+24,y-8,26,0,7);cx.arc(x+50,y,20,0,7);cx.fill()}
+ cx.fillStyle='#3f8f2f';cx.beginPath();for(let i=0;i<9;i++)cx.arc(i*55-10,70+Math.sin(i*2)*20,70,0,7);cx.fill();cx.fillStyle='#57a63f';cx.beginPath();for(let i=0;i<9;i++)cx.arc(i*55+15,55+Math.cos(i*2)*15,48,0,7);cx.fill();
+ cx.fillStyle='#7cc85a';cx.fillRect(0,GH-60,GW,60);cx.fillStyle='#6ab547';cx.fillRect(0,GH-60,GW,8);
+ if(st==='play')items.forEach(fruit);
+ // くまとかご
+ const y=GH-70;cx.fillStyle='#a0703f';cx.beginPath();cx.arc(bx,y-48,22,0,7);cx.arc(bx-17,y-66,8,0,7);cx.arc(bx+17,y-66,8,0,7);cx.fill();cx.fillStyle='#f3d2a8';cx.beginPath();cx.ellipse(bx,y-42,10,7,0,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(bx-8,y-52,2.5,0,7);cx.arc(bx+8,y-52,2.5,0,7);cx.arc(bx,y-45,3,0,7);cx.fill();
+ cx.fillStyle='#c98a3f';cx.beginPath();cx.moveTo(bx-46,y-30);cx.lineTo(bx+46,y-30);cx.lineTo(bx+36,y+6);cx.lineTo(bx-36,y+6);cx.fill();cx.strokeStyle='#8a5a2b';cx.lineWidth=2;for(let i=-3;i<=3;i++){cx.beginPath();cx.moveTo(bx+i*12,y-30);cx.lineTo(bx+i*10,y+6);cx.stroke()}
+ for(const f of fx){cx.globalAlpha=Math.min(1,f.t*2);if(f.txt){cx.fillStyle='#e8323c';cx.font='20px "Mochiy Pop One"';cx.textAlign='center';cx.fillText(f.txt,f.x,f.y)}else{cx.fillStyle=f.c;cx.fillRect(f.x,f.y,4,4)}}cx.globalAlpha=1;
+ cx.textAlign='left';cx.fillStyle='#fff';cx.font='22px "Mochiy Pop One"';cx.strokeStyle='#2a5a1f';cx.lineWidth=4;const T=(x,y,str,a='left',z=22)=>{cx.textAlign=a;cx.font=z+'px "Mochiy Pop One"';cx.strokeText(str,x,y);cx.fillText(str,x,y)};
+ if(st!=='title'){T(14,36,score+' 点');T(GW-14,36,'♥'.repeat(Math.max(0,life)),'right');if(combo>=5)T(GW/2,36,combo+' コンボ','center',18)}
+ if(st==='title'){T(GW/2,GH*.4,'フルーツキャッチ','center',32);T(GW/2,GH*.5,'指／マウス／←→でかごを動かす','center',15);T(GW/2,GH*.55,'金のりんごは5点、爆弾はダメ！','center',15);T(GW/2,GH*.63,'タップでスタート','center',18);if(gb())T(GW/2,GH*.69,'ベスト '+gb(),'center',16)}
+ if(st==='over'){T(GW/2,GH*.4,'おしまい！','center',34);T(GW/2,GH*.5,score+' 点　ベスト '+gb(),'center',20);T(GW/2,GH*.58,'タップでもう一回','center',18)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

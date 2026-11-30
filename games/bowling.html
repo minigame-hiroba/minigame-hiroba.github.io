@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ボウリング</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d1a2e;font-family:"Dela Gothic One",sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.1,t='triangle',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('bowlB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('bowlB',v)}catch(e){}};
+const LX=90,LW=180,PIN0=[[0,0],[-1,1],[1,1],[-2,2],[0,2],[2,2],[-3,3],[-1,3],[1,3],[3,3]];
+let pins,ball,phase,aimX,aimT=0,pw,pwT=0,rolls=[],frame,tries,standing,msg='',msgT=0,t=0;
+const rack=()=>pins=PIN0.map(([a,b])=>({x:GW/2+a*14,y:150-b*22,vx:0,vy:0,up:1,alive:1}));
+const newGame=()=>{rolls=[];rack();standing=10;phase='aim';ball=null;msgT=0};newGame();phase='title';
+const frames=()=>{const f=[];let i=0;for(let k=0;k<10&&i<rolls.length;k++){if(k<9){if(rolls[i]===10){f.push([10]);i++}else{f.push(rolls.slice(i,i+2));i+=2}}else f.push(rolls.slice(i))}return f};
+const scoreAt=()=>{const r=rolls,out=[];let i=0,tot=0;for(let k=0;k<10;k++){if(i>=r.length)break;if(r[i]===10){if(r[i+2]==null){break}tot+=10+r[i+1]+r[i+2];i++}else if(r[i+1]==null)break;else if(r[i]+r[i+1]===10){if(r[i+2]==null)break;tot+=10+r[i+2];i+=2}else{tot+=r[i]+r[i+1];i+=2}out.push(tot)}return out};
+const curFrame=()=>{let i=0,k=0;while(k<9&&i<rolls.length){if(rolls[i]===10)i++;else{if(rolls[i+1]==null)return{k,first:false};i+=2}k++}if(k<9)return{k,first:true};const t=rolls.slice(i);return{k:9,t}};
+const tenthDone=t=>t.length===3||(t.length===2&&t[0]+t[1]<10);
+const press=()=>{try{ac=ac||new AudioContext()}catch(e){}
+ if(phase==='title'||phase==='over'){newGame();return}
+ if(phase==='aim'){phase='power';pwT=0;beep(500,.05)}else if(phase==='power'){phase='roll';const spd=380+pw*420,curve=(Math.random()-.5)*40;ball={x:aimX,y:GH-60,vx:curve,vy:-spd,spin:(aimX-GW/2)*-.4};beep(200,.4,'sine',.08)}};
+addEventListener('pointerdown',e=>{e.preventDefault();press()});addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}});
+const update=dt=>{t+=dt;
+ if(phase==='aim'){aimT+=dt;aimX=GW/2+Math.sin(aimT*2.2)*(LW/2-14)}
+ if(phase==='power'){pwT+=dt;pw=Math.abs(Math.sin(pwT*2.6))}
+ if(phase==='roll'||phase==='settle'){if(ball){ball.vx+=ball.spin*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.x<LX+10||ball.x>LX+LW-10){ball.x=Math.max(LX+4,Math.min(LX+LW-4,ball.x));ball.vx=0;ball.spin=0;ball.gutter=1}
+   for(const p of pins){if(!p.alive)continue;const dx=p.x-ball.x,dy=p.y-ball.y,d=Math.hypot(dx,dy);if(d<16&&!ball.gutter){const nx=dx/d,ny=dy/d,sp=Math.hypot(ball.vx,ball.vy);p.vx+=nx*sp*.9;p.vy+=ny*sp*.9;ball.vx*=.92;ball.vy*=.92;p.up=0;beep(900+Math.random()*300,.05,'square',.04)}}
+   if(ball.y<20){ball=null;phase='settle';t=0}}
+  for(const p of pins){if(!p.alive)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-2*dt;p.vy*=1-2*dt;if(Math.hypot(p.vx,p.vy)>30)p.up=0;if(p.x<LX||p.x>LX+LW||p.y<20)p.alive=0;
+   for(const q of pins){if(q===p||!q.alive)continue;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d<10&&d>0){const sp=Math.hypot(p.vx,p.vy);if(sp>20){q.vx+=dx/d*sp*.7;q.vy+=dy/d*sp*.7;q.up=0;p.vx*=.6;p.vy*=.6}}}}
+  if(phase==='settle'&&t>1.2){const n=pins.filter(p=>!p.up||!p.alive).length,all=n===standing;rolls.push(n);
+   const f=curFrame();let reset;
+   if(f.t){const tt=f.t;if(tenthDone(tt)){phase='over';const sc=scoreAt(),tot=sc[sc.length-1]||0;if(tot>gb())sb(tot);msg='ゲーム終了 '+tot+'点';msgT=99;return}
+    reset=tt.length===0||(tt.length===1&&tt[0]===10)||(tt.length===2&&(tt[0]===10?tt[1]===10:tt[0]+tt[1]===10))}
+   else reset=f.first;
+   msg=all&&standing===10?'ストライク！':all?'スペア！':n===0?'ガター…':n+' 本';msgT=1.2;if(all)[523,659,784].forEach((x,i)=>setTimeout(()=>beep(x,.15,'square',.05),i*90));
+   if(reset||all)rack();else pins=pins.filter(p=>p.up&&p.alive);standing=pins.length;phase='aim';aimT=Math.random()*3}}
+ msgT-=dt};
+standing=10;
+const pin=(x,y,up)=>{if(!up){cx.fillStyle='#ddd';cx.beginPath();cx.ellipse(x,y,9,4,.8,0,7);cx.fill();return}cx.fillStyle='#0003';cx.beginPath();cx.arc(x+2,y+2,6,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,6,0,7);cx.fill();cx.strokeStyle='#e53935';cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,3.5,0,7);cx.stroke()};
+const draw=()=>{cx.fillStyle='#1d1a2e';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#6b6f80';cx.fillRect(LX-14,0,LW+28,GH);const g=cx.createLinearGradient(LX,0,LX+LW,0);g.addColorStop(0,'#d9a463');g.addColorStop(.5,'#f0c98a');g.addColorStop(1,'#d9a463');cx.fillStyle=g;cx.fillRect(LX,0,LW,GH);
+ cx.strokeStyle='#c08850';cx.lineWidth=1;for(let x=LX;x<LX+LW;x+=9){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,GH);cx.stroke()}
+ cx.fillStyle='#7a3a8a';for(let i=0;i<7;i++){const x=LX+LW/2+(i-3)*22;cx.beginPath();cx.moveTo(x,GH-200);cx.lineTo(x-5,GH-188);cx.lineTo(x+5,GH-188);cx.fill()}
+ for(const p of pins)if(p.alive)pin(p.x,p.y,p.up);
+ if(phase==='aim'||phase==='power'){cx.strokeStyle='#ffffff88';cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(aimX,GH-60);cx.lineTo(aimX,150);cx.stroke();cx.setLineDash([]);cx.fillStyle='#2a3a9a';cx.beginPath();cx.arc(aimX,GH-60,11,0,7);cx.fill()}
+ if(phase==='power'){cx.fillStyle='#0006';cx.fillRect(GW-40,GH-260,20,200);cx.fillStyle=`hsl(${120-pw*120},90%,50%)`;cx.fillRect(GW-40,GH-60-pw*200,20,pw*200)}
+ if(ball){cx.fillStyle='#2a3a9a';cx.beginPath();cx.arc(ball.x,ball.y,11,0,7);cx.fill();cx.fillStyle='#fff5';cx.beginPath();cx.arc(ball.x-3,ball.y-3,3,0,7);cx.fill()}
+ // スコア表
+ const fr=frames(),sc=scoreAt();cx.font='9px "Dela Gothic One"';cx.textAlign='center';for(let k=0;k<10;k++){const x=4+k*35.2,w=34;cx.fillStyle='#fff';cx.fillRect(x,GH-46,w,42);cx.fillStyle='#222';cx.fillText(k+1,x+w/2,GH-36);
+  const f=fr[k]||[];const sym=f.map((v,j)=>v===10&&(k===9||j===0)&&!(k===9&&j>0&&f[j-1]!==10&&f[j-1]+v===10)?'X':(j>0&&f[j-1]!==10&&f[j-1]+v===10?'/':v===0?'-':v));cx.fillText(sym.join(' '),x+w/2,GH-24);if(sc[k]!=null){cx.font='12px "Dela Gothic One"';cx.fillText(sc[k],x+w/2,GH-9);cx.font='9px "Dela Gothic One"'}}
+ cx.fillStyle='#fff';cx.font='15px "Dela Gothic One"';cx.textAlign='left';cx.fillText('ベスト '+gb(),8,22);
+ cx.textAlign='center';if(msgT>0){cx.font='30px "Dela Gothic One"';cx.fillStyle='#fff';cx.strokeStyle='#1d1a2e';cx.lineWidth=6;cx.strokeText(msg,GW/2,GH/2);cx.fillText(msg,GW/2,GH/2)}
+ cx.font='15px "Dela Gothic One"';cx.fillStyle='#fff';
+ if(phase==='aim')cx.fillText('タップで狙いを決める',GW/2,GH-70+0*20-140);if(phase==='power')cx.fillText('タップで強さを決める',GW/2,GH-210);
+ if(phase==='title'){cx.font='34px "Dela Gothic One"';cx.fillText('ボウリング',GW/2,GH*.45);cx.font='15px "Dela Gothic One"';cx.fillText('タップ2回で投げる（狙い→強さ）',GW/2,GH*.52);cx.fillText('タップでスタート',GW/2,GH*.58)}
+ if(phase==='over')cx.fillText('タップでもう一回',GW/2,GH/2+36);
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

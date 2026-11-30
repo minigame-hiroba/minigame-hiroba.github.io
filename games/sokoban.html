@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>にもつはこび</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#3a3d44;color:#fff;font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;user-select:none;touch-action:none}
+h1{font:400 26px "Dela Gothic One";margin:0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+button{font:inherit;border:0;border-radius:10px;background:#5a5f6b;color:#fff;padding:10px 14px;min-height:44px;cursor:pointer}
+#cv{width:min(94vw,560px);aspect-ratio:1}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px}
+.pad button{height:56px;font-size:22px}
+#m{font:400 20px "Dela Gothic One";min-height:1.3em;color:#ffd23f}
+</style></head><body>
+<h1>にもつはこび</h1>
+<div class="bar"><button id="pv">◀</button><span id="lv"></span><button id="nx">▶</button><span id="mv">0 手</span><button id="ud">戻す</button><button id="rs">やり直す</button></div>
+<canvas id="cv"></canvas><div id="m"></div>
+<div class="pad"><span></span><button data-d="0,-1">↑</button><span></span><button data-d="-1,0">←</button><button data-d="0,1">↓</button><button data-d="1,0">→</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d'),LV=["#####\n#@$.#\n#####", "######\n#    #\n#@$$.#\n#   .#\n######", "#######\n#     #\n# $#$ #\n# .@. #\n#  #  #\n#######", "#######\n#  .  #\n# $$$ #\n#.#@#.#\n#     #\n#######", "########\n#   #  #\n# $  $ #\n#  ##  #\n#.@  . #\n########", "  #####\n###   #\n#.@$  #\n### $.#\n#.##$ #\n# # . ##\n#$ *$$.#\n#   .  #\n########", "#######\n#.    #\n#.$$  #\n#. $@ #\n#     #\n#######", "########\n#..    #\n#..$$  #\n###  $ #\n  # $@ #\n  #    #\n  ######"];let S;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width;draw()};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.05,t='triangle',v=.05)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gc=()=>{try{return JSON.parse(localStorage.getItem('sokoC'))||{}}catch(e){return{}}};
+let li=0,walls,goals,boxes,p,hist,mv,W,H,done;
+const load=()=>{const g=LV[li].split('\n');H=g.length;W=Math.max(...g.map(r=>r.length));walls=new Set();goals=new Set();boxes=new Set();hist=[];mv=0;done=0;
+ g.forEach((r,y)=>[...r].forEach((c,x)=>{const k=x+','+y;if(c==='#')walls.add(k);if('.*+'.includes(c))goals.add(k);if('$*'.includes(c))boxes.add(k);if('@+'.includes(c))p=[x,y]}));
+ const cl=gc();$('lv').textContent=`ステージ ${li+1}/${LV.length}${cl[li]?'（クリア '+cl[li]+'手）':''}`;$('mv').textContent='0 手';$('m').textContent='';draw()};
+const move=(dx,dy)=>{if(done)return;const n=[p[0]+dx,p[1]+dy],k=n.join();if(walls.has(k))return;let pushed=false;
+ if(boxes.has(k)){const m=[n[0]+dx,n[1]+dy].join();if(walls.has(m)||boxes.has(m))return;hist.push([p.slice(),new Set(boxes)]);boxes.delete(k);boxes.add(m);pushed=true;beep(goals.has(m)?880:300)}else hist.push([p.slice(),new Set(boxes)]);
+ p=n;mv++;$('mv').textContent=mv+' 手';draw();
+ if([...boxes].every(b=>goals.has(b))){done=1;const cl=gc();if(!cl[li]||mv<cl[li])cl[li]=mv;try{localStorage.setItem('sokoC',JSON.stringify(cl))}catch(e){}$('m').textContent=li<LV.length-1?`クリア！ ${mv}手　▶で次へ`:'全ステージクリア！';[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square'),i*90))}};
+const draw=()=>{if(!S||!walls)return;const c=Math.floor(S/Math.max(W,H)),ox=(S-c*W)/2,oy=(S-c*H)/2;cx.clearRect(0,0,S,S);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=x+','+y,X=ox+x*c,Y=oy+y*c;if(walls.has(k)){cx.fillStyle='#8a4a3a';cx.fillRect(X,Y,c,c);cx.strokeStyle='#6a3428';cx.lineWidth=2;cx.strokeRect(X+1,Y+1,c-2,c/2-1);cx.strokeRect(X+1,Y+c/2,c-2,c/2-1)}}
+ const inside=new Set(),st=[p.join()];while(st.length){const k=st.pop();if(inside.has(k)||walls.has(k))continue;inside.add(k);const[x,y]=k.split(',').map(Number);if(x<0||y<0||x>=W||y>=H)continue;st.push((x+1)+','+y,(x-1)+','+y,x+','+(y+1),x+','+(y-1))}
+ for(const k of inside){const[x,y]=k.split(',').map(Number);if(x<0||y<0||x>=W||y>=H)continue;cx.fillStyle=(x+y)%2?'#b9bcc4':'#c4c7ce';cx.fillRect(ox+x*c,oy+y*c,c,c)}
+ for(const k of goals){const[x,y]=k.split(',').map(Number);cx.strokeStyle='#e53935';cx.lineWidth=c*.08;cx.beginPath();cx.arc(ox+(x+.5)*c,oy+(y+.5)*c,c*.22,0,7);cx.stroke()}
+ for(const k of boxes){const[x,y]=k.split(',').map(Number),X=ox+x*c,Y=oy+y*c,on=goals.has(k);cx.fillStyle=on?'#d9a441':'#a66b33';cx.fillRect(X+c*.08,Y+c*.08,c*.84,c*.84);cx.strokeStyle=on?'#8a6420':'#6b4420';cx.lineWidth=c*.06;cx.strokeRect(X+c*.12,Y+c*.12,c*.76,c*.76);cx.beginPath();cx.moveTo(X+c*.12,Y+c*.12);cx.lineTo(X+c*.88,Y+c*.88);cx.moveTo(X+c*.88,Y+c*.12);cx.lineTo(X+c*.12,Y+c*.88);cx.stroke()}
+ const X=ox+(p[0]+.5)*c,Y=oy+(p[1]+.5)*c;cx.fillStyle='#1e63d6';cx.beginPath();cx.arc(X,Y+c*.12,c*.26,0,7);cx.fill();cx.fillStyle='#f6d7b0';cx.beginPath();cx.arc(X,Y-c*.14,c*.18,0,7);cx.fill();cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(X,Y-c*.2,c*.19,Math.PI,0);cx.fill();cx.fillStyle='#222';cx.fillRect(X-c*.08,Y-c*.14,c*.04,c*.04);cx.fillRect(X+c*.04,Y-c*.14,c*.04,c*.04)};
+addEventListener('keydown',e=>{const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];if(d){e.preventDefault();move(...d)}if(e.code==='KeyZ'||e.code==='Backspace')undo();if(e.code==='KeyR')load()});
+document.querySelector('.pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)move(...b.dataset.d.split(',').map(Number))});
+let sp=null;cv.addEventListener('pointerdown',e=>{sp=[e.clientX,e.clientY]});cv.addEventListener('pointerup',e=>{if(!sp)return;const dx=e.clientX-sp[0],dy=e.clientY-sp[1];sp=null;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;Math.abs(dx)>Math.abs(dy)?move(Math.sign(dx),0):move(0,Math.sign(dy))});
+const undo=()=>{const h=hist.pop();if(!h)return;[p,boxes]=h;mv--;done=0;$('m').textContent='';$('mv').textContent=mv+' 手';draw()};
+$('ud').onclick=undo;$('rs').onclick=load;$('pv').onclick=()=>{li=(li+LV.length-1)%LV.length;load()};$('nx').onclick=()=>{li=(li+1)%LV.length;load()};
+{const cl=gc();li=0;while(cl[li]&&li<LV.length-1)li++}load();
+}
+</script></body></html>

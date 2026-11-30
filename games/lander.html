@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>月面着陸</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#7f7;font-family:"DotGothic16",monospace;overflow:hidden;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.pad{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px}
+.pad button{width:76px;height:76px;border-radius:50%;border:2px solid #7f7a;background:#0008;color:#7f7;font:inherit;font-size:16px;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<div class="pad"><div><button data-k="L">↺</button> <button data-k="R">↻</button></div><button data-k="T">噴射</button></div>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};addEventListener('resize',rs);rs();
+let ac,eng;const beep=(f,d=.2,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+let S,ground,pad,st='title',keys={},lv=1,score=0,parts=[],stars=[...Array(100)].map(()=>[Math.random(),Math.random()]);
+const build=()=>{ground=[];const n=40;const pi=5+Math.random()*(n-12)|0,pw=Math.max(2,5-Math.floor(lv/2));let y=.75;for(let i=0;i<=n;i++){if(i>pi&&i<=pi+pw){}else y=Math.max(.55,Math.min(.92,y+(Math.random()-.5)*.12));ground.push(y)}pad=[pi/n,(pi+pw)/n,ground[pi]];for(let i=pi;i<=pi+pw;i++)ground[i]=pad[2]};
+const gy=x=>{const n=ground.length-1,f=x/W*n,i=Math.max(0,Math.min(n-1,Math.floor(f)));return(ground[i]+(ground[i+1]-ground[i])*(f-i))*H};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}build();S={x:W*(.15+Math.random()*.7),y:60,vx:(Math.random()-.5)*60,vy:0,a:0,fuel:100};st='play'};
+const key=(k,v)=>{if(v&&st!=='play'){if(st==='crash'){lv=1;score=0}else if(st==='land')lv++;start();return}keys[k]=v};
+addEventListener('keydown',e=>{const k={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'T',Space:'T',KeyA:'L',KeyD:'R',KeyW:'T'}[e.code];if(k){e.preventDefault();if(!e.repeat)key(k,1)}});addEventListener('keyup',e=>{const k={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'T',Space:'T',KeyA:'L',KeyD:'R',KeyW:'T'}[e.code];if(k)keys[k]=0});
+const pd=document.querySelector('.pad');pd.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){b.setPointerCapture(e.pointerId);key(b.dataset.k,1)}});pd.addEventListener('pointerup',e=>{const b=e.target.closest('button');if(b)keys[b.dataset.k]=0});cv.addEventListener('pointerdown',()=>{if(st!=='play')key('T',1)});
+const update=dt=>{if(keys.L)S.a-=2*dt;if(keys.R)S.a+=2*dt;S.a=Math.max(-1.4,Math.min(1.4,S.a));const g=28+lv*3;S.vy+=g*dt;
+ if(keys.T&&S.fuel>0){S.vx+=Math.sin(S.a)*70*dt;S.vy-=Math.cos(S.a)*70*dt;S.fuel-=dt*(10+lv);for(let i=0;i<2;i++)parts.push({x:S.x-Math.sin(S.a)*14,y:S.y+Math.cos(S.a)*14,vx:-Math.sin(S.a)*80+(Math.random()-.5)*30,vy:Math.cos(S.a)*80,t:.4,c:'#ff9f1c'})}
+ S.x+=S.vx*dt;S.y+=S.vy*dt;if(S.x<0)S.x=W;if(S.x>W)S.x=0;
+ if(S.y+12>=gy(S.x)){const onPad=S.x>pad[0]*W&&S.x<pad[1]*W,soft=S.vy<40&&Math.abs(S.vx)<20&&Math.abs(S.a)<.25;if(onPad&&soft){st='land';const p=Math.round(50+S.fuel*2+(40-S.vy));score+=p;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*90))}else{st='crash';beep(80,.8,'sawtooth',.08);for(let i=0;i<40;i++)parts.push({x:S.x,y:S.y,vx:(Math.random()-.5)*200,vy:-Math.random()*150,t:1.2,c:i%2?'#ff5a1a':'#ccc'})}S.y=gy(S.x)-12}};
+const draw=dt=>{cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.fillStyle='#fff';for(const[x,y]of stars)cx.fillRect(x*W,y*H*.7,1.5,1.5);cx.fillStyle='#3a6ad8';cx.beginPath();cx.arc(W*.85,H*.15,Math.min(W,H)*.06,0,7);cx.fill();
+ if(ground){cx.fillStyle='#bbb';cx.beginPath();cx.moveTo(0,H);ground.forEach((y,i)=>cx.lineTo(i/(ground.length-1)*W,y*H));cx.lineTo(W,H);cx.fill();cx.fillStyle='#7f7';cx.fillRect(pad[0]*W,pad[2]*H-3,(pad[1]-pad[0])*W,5);cx.font='12px DotGothic16';cx.textAlign='center';cx.fillText('ここ',(pad[0]+pad[1])/2*W,pad[2]*H+18)}
+ for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=40*dt;cx.globalAlpha=Math.max(0,p.t*2);cx.fillStyle=p.c;cx.fillRect(p.x,p.y,3,3)}cx.globalAlpha=1;parts=parts.filter(p=>p.t>0);
+ if(S&&st!=='crash'){cx.save();cx.translate(S.x,S.y);cx.rotate(S.a);cx.fillStyle='#ddd';cx.beginPath();cx.arc(0,-4,9,Math.PI,0);cx.fill();cx.fillStyle='#ffd23f';cx.fillRect(-10,-4,20,10);cx.strokeStyle='#ddd';cx.lineWidth=2;cx.beginPath();cx.moveTo(-8,6);cx.lineTo(-13,13);cx.moveTo(8,6);cx.lineTo(13,13);cx.stroke();cx.fillStyle='#3a6ad8';cx.fillRect(-3,-9,6,4);cx.restore()}
+ cx.fillStyle='#7f7';cx.font='15px DotGothic16';cx.textAlign='left';if(S){const alt=Math.max(0,Math.round(gy(S.x)-S.y-12));[`レベル ${lv}　得点 ${score}`,`燃料 ${Math.max(0,Math.round(S.fuel))}`,`高度 ${alt}`,`落下 ${Math.round(S.vy)}${S.vy>40?' 速すぎ!':''}`,`横 ${Math.round(S.vx)}${Math.abs(S.vx)>20?' 速すぎ!':''}`,`かたむき ${Math.abs(S.a)<.25?'OK':'!'}`].forEach((l,i)=>{cx.fillStyle=l.includes('!')?'#ff6a5a':'#7f7';cx.fillText(l,12,24+i*20)})}
+ cx.textAlign='center';cx.fillStyle='#fff';if(st==='title'){cx.font='34px DotGothic16';cx.fillText('月面着陸',W/2,H*.35);cx.font='15px DotGothic16';cx.fillText('噴射で減速。緑の着陸地点に、ゆっくり・まっすぐ降りよう',W/2,H*.42);cx.fillText('←→で向き　↑/スペースで噴射。タップでスタート',W/2,H*.46)}
+ if(st==='land'){cx.font='28px DotGothic16';cx.fillStyle='#7f7';cx.fillText('着陸成功！',W/2,H*.35);cx.font='15px DotGothic16';cx.fillText('タップで次のレベル（重力が強くなる）',W/2,H*.41)}
+ if(st==='crash'){cx.font='28px DotGothic16';cx.fillStyle='#ff6a5a';cx.fillText('墜落…',W/2,H*.35);cx.font='15px DotGothic16';cx.fillText(`得点 ${score}　タップで最初から`,W/2,H*.41)}};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

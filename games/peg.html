@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ペグソリティア</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#efe2c8;color:#3a2a12;font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px}
+h1{font:400 26px "Dela Gothic One";margin:0}
+#b{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:min(92vw,440px);aspect-ratio:1;background:#8a5a2b;padding:14px;border-radius:50%}
+.h{border-radius:50%;border:0;background:#5a3a1a;box-shadow:inset 0 3px 4px #0006;padding:0;cursor:pointer}.h.x{visibility:hidden}
+.h.p{background:radial-gradient(circle at 35% 30%,#9fd8ff,#1f5fa8 70%);box-shadow:0 3px 3px #0006}.h.s{background:radial-gradient(circle at 35% 30%,#fff3a0,#e8a020 70%)}.h.t{box-shadow:inset 0 0 0 3px #ffd23f}
+#m{font:400 20px "Dela Gothic One";min-height:1.3em;text-align:center}
+button.x{font:inherit;border:0;border-radius:10px;background:#3a2a12;color:#fff;padding:10px 16px;cursor:pointer}
+p{font-size:13px;opacity:.8;margin:0;text-align:center}
+</style></head><body>
+<h1>ペグソリティア</h1><div id="info"></div><div id="b"></div><div id="m"></div>
+<div style="display:flex;gap:8px"><button class="x" id="ud">戻す</button><button class="x" id="rs">最初から</button></div>
+<p>玉を選び、となりの玉を飛びこえて2つ先の空き穴へ。飛ばれた玉は取れる。最後に1つ（できれば真ん中）を残そう。</p>
+<script>
+{
+const $=i=>document.getElementById(i),N=7;let g,sel,hist;
+const valid=i=>{const x=i%N,y=i/N|0;return!((x<2||x>4)&&(y<2||y>4))};
+const moves=i=>{const r=[];if(g[i]!==1)return r;const x=i%N,y=i/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx*2,Y=y+dy*2,j=Y*N+X,m=(y+dy)*N+x+dx;if(X>=0&&Y>=0&&X<N&&Y<N&&valid(j)&&g[j]===0&&g[m]===1)r.push([j,m])}return r};
+const any=()=>g.some((v,i)=>moves(i).length);
+const init=()=>{g=Array.from({length:N*N},(_,i)=>valid(i)?(i===24?0:1):-1);sel=null;hist=[];draw()};
+const draw=()=>{const tg=sel!=null?moves(sel).map(m=>m[0]):[];$('b').innerHTML=g.map((v,i)=>`<button class="h ${v<0?'x':''} ${v===1?'p':''} ${i===sel?'s':''} ${tg.includes(i)?'t':''}" data-i="${i}" aria-label="穴"></button>`).join('');
+ const n=g.filter(v=>v===1).length;$('info').textContent=`残り ${n} 個`;$('m').textContent=n===1?(g[24]===1?'完全クリア！ 真ん中に1つ残った':'クリア！ 1つだけ残った'):!any()?`もう動かせない…（残り${n}個）`:''};
+$('b').onclick=e=>{const b=e.target.closest('.h');if(!b)return;const i=+b.dataset.i;if(sel!=null){const m=moves(sel).find(m=>m[0]===i);if(m){hist.push(g.slice());g[sel]=0;g[m[1]]=0;g[i]=1;sel=null;draw();return}}sel=g[i]===1?i:null;draw()};
+$('ud').onclick=()=>{const h=hist.pop();if(h){g=h;sel=null;draw()}};$('rs').onclick=init;init();
+}
+</script></body></html>

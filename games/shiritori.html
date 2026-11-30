@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>しりとりバトル</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;background:#fff7e6;color:#3a2a12;font-family:"Zen Maru Gothic",sans-serif;display:flex;flex-direction:column;align-items:center}
+h1{font:400 22px "Mochiy Pop One";margin:10px 0 4px}
+#st{font-size:14px}
+#log{flex:1;width:min(100%,520px);overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.b{max-width:75%;padding:10px 14px;border-radius:16px;font:400 20px "Mochiy Pop One"}.me{align-self:flex-end;background:#ff9f40;color:#fff;border-bottom-right-radius:4px}.cpu{align-self:flex-start;background:#bfe9ff;border-bottom-left-radius:4px}.sys{align-self:center;font:700 14px "Zen Maru Gothic";color:#c0392b}
+form{display:flex;gap:8px;width:min(100%,520px);padding:10px}input{flex:1;font:400 20px "Mochiy Pop One";padding:10px;border:3px solid #3a2a12;border-radius:12px}button{font:400 18px "Mochiy Pop One";border:0;border-radius:12px;background:#3a2a12;color:#fff;padding:0 18px;cursor:pointer}
+#nx{font:400 16px "Mochiy Pop One";color:#c0392b;min-height:1.3em}
+</style></head><body>
+<h1>しりとりバトル</h1><div id="st"></div><div id="nx"></div>
+<div id="log"></div>
+<form id="f"><input id="in" placeholder="ひらがなで入力" autocomplete="off"><button>出す</button></form>
+<script>
+{
+const $=i=>document.getElementById(i);
+const DICT='りんご ごりら らっぱ ぱんだ だちょう うさぎ ぎんこう うし しまうま まくら らくだ だんご ごま まり りす すいか かめ めだか かえる るすばん ばなな なす すずめ すし しか かき きつね ねこ こあら らいおん いぬ ぬいぐるみ みかん かさ さる るびー びーだま まど どんぐり りぼん ぼうし しんごう うみ みず ずぼん ぼーる るーる るす すな なみ みみ みち ちず ずかん かに にわとり りか かば ばす すいか からす すずり りょこう うどん どーなつ つくえ えんぴつ つき きりん にんじん じかん かぜ ぜりー りっぱ はさみ みそ そら らーめん めがね ねずみ みつばち ちくわ わに にじ じしゃく くも もも もぐら らんどせる るーぺ ぺんぎん たまご ごはん はと とけい いちご ごぼう うちわ わさび びわ わたあめ めろん とまと ときょうそう いか かいだん たこ こま まつり りんどう うなぎ ぎゅうにゅう うきわ わなげ げた たいこ こけし しお おにぎり りょうり りくじょう うんどう うま まめ めじろ ろうそく くつ つばめ めんこ こたつ つる るりいろ ろけっと とり りゅう うぐいす すいせん せんす すみれ れもん もみじ じてんしゃ やかん やさい いちょう うめ めいし しっぽ ぽすと とんぼ ぼたん たぬき きって てがみ みどり りんか かぶ ぶた たいやき きのこ こい いのしし しろ ろば ばら らっこ こおり りそう うさぎ ぎたー たんぽぽ ぽんず ずこう うた たけのこ こうえん えき きく くま まぐろ ろうか かがみ みかづき きもの のり りす すきー きゃべつ つみき きゅうり りんぐ ぐみ みのむし しゃしん'.split(' ');
+const small={'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','ゃ':'や','ゅ':'ゆ','ょ':'よ','っ':'つ','ゎ':'わ'};
+const toH=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).trim();
+const tail=w=>{let c=w[w.length-1];if(c==='ー')c=w[w.length-2];return small[c]||c};
+let used,need,score,over;try{var best=+localStorage.getItem('shiriB')||0}catch(e){var best=0}
+const say=(t,c)=>{const d=document.createElement('div');d.className='b '+c;d.textContent=t;$('log').appendChild(d);$('log').scrollTop=1e9};
+const init=()=>{$('log').innerHTML='';used=new Set();score=0;over=0;const w='しりとり';used.add(w);say(w,'cpu');need=tail(w);$('nx').textContent=`「${need}」から始まる言葉`;$('st').textContent=`続いた数 0　最高 ${best}`};
+const end=m=>{over=1;say(m,'sys');try{if(score>best){best=score;localStorage.setItem('shiriB',best)}}catch(e){}$('st').textContent=`続いた数 ${score}　最高 ${best}`;$('nx').textContent='もう一度遊ぶには何か入力して「出す」'};
+$('f').onsubmit=e=>{e.preventDefault();if(over){init();$('in').value='';return}const w=toH($('in').value);$('in').value='';if(!w)return;
+ if(!/^[ぁ-んー]+$/.test(w)){say('ひらがな（かカタカナ）で入れてね','sys');return}if(w.length<2){say('2文字以上の言葉にしてね','sys');return}
+ if(w[0]!==need){say(`「${need}」から始めてね`,'sys');return}say(w,'me');if(used.has(w))return end('その言葉はもう出たよ！ あなたの負け');if(tail(w)==='ん')return end('「ん」で終わった！ あなたの負け');
+ used.add(w);score++;$('st').textContent=`続いた数 ${score}　最高 ${best}`;const t=tail(w);
+ setTimeout(()=>{const c=DICT.filter(x=>x[0]===t&&!used.has(x));const safe=c.filter(x=>tail(x)!=='ん');let pick=safe.length?safe[Math.random()*safe.length|0]:c[0];
+  if(!pick||(Math.random()<Math.min(.25,score*.01)&&c.some(x=>tail(x)==='ん'))){if(!pick){end('CPU「うーん…思いつかない」　あなたの勝ち！');return}pick=c.find(x=>tail(x)==='ん')||pick}
+  used.add(pick);say(pick,'cpu');if(tail(pick)==='ん')return end('CPUが「ん」で終わった！ あなたの勝ち！');need=tail(pick);$('nx').textContent=`「${need}」から始まる言葉`},600)};
+init();
+}
+</script></body></html>

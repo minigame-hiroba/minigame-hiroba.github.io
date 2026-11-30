@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>たる海賊ドッキリ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#1f6fa8;color:#fff;font-family:"Mochiy Pop One",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;user-select:none}
+#cv{width:min(94vw,420px);aspect-ratio:1;touch-action:manipulation}
+#m{font-size:20px;min-height:1.4em;text-align:center}
+select,button{font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:pointer}
+</style></head><body>
+<h2 style="margin:0">たる海賊ドッキリ</h2><div><select id="np"><option value="2">2人</option><option value="3" selected>3人</option><option value="4">4人</option></select> <button id="nw">はじめる</button></div>
+<canvas id="cv"></canvas><div id="m">穴をタップして剣を刺そう。海賊が飛び出したら負け！</div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let S;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.1,t='triangle',v=.06)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const PC=['#e53935','#1e63d6','#2e9e45','#f5b400'],NM=['あか','あお','みどり','きいろ'];
+let holes,bad,turn,np,pop=0,popT=0,done;
+const init=()=>{np=+$('np').value;holes=[];for(let r=0;r<2;r++)for(let i=0;i<12;i++)holes.push({a:i/12*6.283+r*.26,r,s:-1});bad=Math.random()*holes.length|0;turn=0;pop=0;done=0;$('m').textContent=`${NM[0]}の番`};
+const tap=e=>{if(done||!holes)return;const rc=cv.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width*S,y=(e.clientY-rc.top)/rc.width*S;
+ const k=holes.findIndex(h=>{const[hx,hy]=hp(h);return Math.hypot(hx-x,hy-y)<S*.045});if(k<0||holes[k].s>=0)return;holes[k].s=turn;beep(400+Math.random()*200,.08,'square',.04);
+ if(k===bad){done=1;pop=1;popT=0;$('m').textContent=`ポーン！ ${NM[turn]}の負け！`;beep(200,.1);setTimeout(()=>beep(900,.4,'sawtooth',.06),80)}else{turn=(turn+1)%np;$('m').textContent=`セーフ！ 次は${NM[turn]}の番`}};
+const hp=h=>{const ry=h.r?.62:.5;return[S/2+Math.cos(h.a)*S*.3,S*ry+Math.sin(h.a)*S*.06]};
+cv.addEventListener('pointerdown',tap);
+const draw=()=>{if(!S||!holes){requestAnimationFrame(draw);return}cx.clearRect(0,0,S,S);popT+=1/60;
+ const bx=S/2,top=S*.38,bot=S*.85,w=S*.32;cx.fillStyle='#8a5a2b';cx.beginPath();cx.moveTo(bx-w,top);cx.quadraticCurveTo(bx-w*1.15,(top+bot)/2,bx-w,bot);cx.lineTo(bx+w,bot);cx.quadraticCurveTo(bx+w*1.15,(top+bot)/2,bx+w,top);cx.fill();
+ cx.strokeStyle='#5a3a1a';cx.lineWidth=6;for(const yy of[top+12,bot-12,(top+bot)/2]){cx.beginPath();cx.ellipse(bx,yy,w*1.05,S*.04,0,0,Math.PI);cx.stroke()}
+ cx.fillStyle='#6b4420';cx.beginPath();cx.ellipse(bx,top,w,S*.05,0,0,7);cx.fill();
+ const py=pop?top-Math.min(S*.5,popT*S*2)+Math.max(0,popT-.25)*popT*S*2:top-S*.06,rot=pop?popT*8:0;cx.save();cx.translate(bx,py);cx.rotate(rot);
+ cx.fillStyle='#f6d7b0';cx.beginPath();cx.arc(0,0,S*.08,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.moveTo(-S*.1,-S*.03);cx.lineTo(S*.1,-S*.03);cx.lineTo(S*.06,-S*.12);cx.lineTo(-S*.06,-S*.12);cx.fill();cx.fillStyle='#fff';cx.font=`${S*.04}px sans-serif`;cx.textAlign='center';cx.fillText('☠',0,-S*.055);
+ cx.fillStyle='#222';cx.fillRect(-S*.05,-S*.01,S*.04,S*.025);cx.beginPath();cx.arc(S*.03,0,S*.012,0,7);cx.fill();cx.fillStyle='#3a2414';cx.beginPath();cx.ellipse(0,S*.05,S*.05,S*.025,0,0,7);cx.fill();cx.restore();
+ for(const h of holes){const[x,y]=hp(h),front=Math.sin(h.a)>-.2;if(!front)continue;cx.fillStyle='#2a1a0a';cx.beginPath();cx.arc(x,y,S*.022,0,7);cx.fill();if(h.s>=0){cx.fillStyle='#ccd';cx.fillRect(x-S*.06*Math.cos(h.a)-2,y-2,S*.06,4);cx.fillStyle=PC[h.s];cx.fillRect(x+Math.cos(h.a)*S*.02-S*.012,y-S*.015,S*.024,S*.03)}}
+ requestAnimationFrame(draw)};
+$('nw').onclick=init;init();requestAnimationFrame(draw);
+}
+</script></body></html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ことばさがし</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6e9,#17150f);--ink:light-dark(#2a2418,#efe8d8);--cell:light-dark(#fffdf6,#211e16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;user-select:none}
+h1{font:400 26px "Mochiy Pop One";margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+select,button{font:inherit;border:0;border-radius:10px;background:#e07b39;color:#fff;padding:10px 14px;min-height:44px;cursor:pointer}
+.wrap{position:relative;width:min(94vw,500px);aspect-ratio:1}
+#g{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);background:var(--cell);border:3px solid var(--ink);border-radius:10px;touch-action:none}
+#g div{display:grid;place-items:center;font-size:clamp(16px,5vw,26px);z-index:1}
+#hl{position:absolute;inset:0;pointer-events:none}
+#ws{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:500px}
+#ws span{background:var(--cell);border:2px solid var(--ink);border-radius:99px;padding:4px 12px}
+#ws span.ok{text-decoration:line-through;opacity:.45}
+#m{font:400 20px "Mochiy Pop One";min-height:1.4em;color:#2e7d32}
+</style></head><body>
+<h1>ことばさがし</h1>
+<div class="bar"><select id="th"></select><button id="nw">新しく</button><span id="tm"></span></div>
+<div class="wrap"><svg id="hl"></svg><div id="g"></div></div>
+<div id="ws"></div><div id="m"></div>
+<script>
+{
+const $=i=>document.getElementById(i),N=10;
+const TH={'どうぶつ':['きりん','らいおん','ぱんだ','うさぎ','たぬき','きつね','ごりら','かめ','ひつじ','らくだ','こあら','しまうま','かば','ねずみ','いのしし'],'たべもの':['すし','らーめん','おにぎり','てんぷら','うどん','そば','からあげ','かれー','ぎょうざ','たこやき','おでん','やきとり','みそしる','ぱすた','ぴざ'],'くだもの':['りんご','みかん','ぶどう','いちご','めろん','すいか','ばなな','もも','なし','かき','れもん','きうい','さくらんぼ','まんごー','びわ'],'のりもの':['でんしゃ','ばす','ひこうき','ふね','じてんしゃ','たくしー','ろけっと','しんかんせん','ばいく','とらっく','よっと','ぱとかー'],'がっこう':['こくご','さんすう','りか','しゃかい','たいいく','おんがく','ずこう','きゅうしょく','そうじ','えんぴつ','けしごむ','こくばん']};
+$('th').innerHTML=Object.keys(TH).map(k=>`<option>${k}</option>`).join('');
+const KANA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだでどばびぶべぼぱぴぷぺぽゃゅょっー';
+const D=[[1,0],[0,1],[1,1],[1,-1]];let g,words,found,t0,tk;
+const gen=()=>{for(let tries=0;tries<50;tries++){g=Array(N*N).fill('');words=[];const pool=TH[$('th').value].slice().sort(()=>Math.random()-.5);
+ for(const w of pool){if(words.length>=8)break;const ch=[...w];if(ch.length>N)continue;let placed=false;for(let k=0;k<100&&!placed;k++){const[dx,dy]=D[Math.random()*4|0],x=Math.random()*N|0,y=Math.random()*N|0,ex=x+dx*(ch.length-1),ey=y+dy*(ch.length-1);
+  if(ex<0||ex>=N||ey<0||ey>=N)continue;if(ch.every((c,i)=>{const v=g[(y+dy*i)*N+x+dx*i];return!v||v===c})){ch.forEach((c,i)=>g[(y+dy*i)*N+x+dx*i]=c);words.push({w,cells:ch.map((_,i)=>(y+dy*i)*N+x+dx*i)});placed=true}}}
+ if(words.length>=6)break}
+ g=g.map(v=>v||KANA[Math.random()*KANA.length|0]);found=[];$('g').innerHTML=g.map((c,i)=>`<div data-i="${i}">${c}</div>`).join('');$('m').textContent='';t0=Date.now();clearInterval(tk);tk=setInterval(()=>$('tm').textContent=Math.floor((Date.now()-t0)/1000)+' 秒',500);draw()};
+const C=['#ffe066','#9be7a8','#a6d8ff','#ffb3c7','#d7b8ff','#ffcf99','#b5f0e8','#f3f59a'];
+const line=(a,b,c,w=.8)=>{const ax=a%N+.5,ay=(a/N|0)+.5,bx=b%N+.5,by=(b/N|0)+.5;return`<line x1="${ax*10}%" y1="${ay*10}%" x2="${bx*10}%" y2="${by*10}%" stroke="${c}" stroke-width="${w*10}%" stroke-linecap="round" opacity=".8"/>`};
+let sel=null;
+const draw=()=>{$('hl').innerHTML=found.map((f,k)=>line(f.cells[0],f.cells[f.cells.length-1],C[k%8])).join('')+(sel&&sel.cur!=null?line(sel.a,sel.cur,'#e07b3999'):'');
+ $('ws').innerHTML=words.map(w=>`<span class="${found.includes(w)?'ok':''}">${w.w}</span>`).join('')};
+const idx=e=>{const r=$('g').getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*N),y=Math.floor((e.clientY-r.top)/r.height*N);return x>=0&&y>=0&&x<N&&y<N?y*N+x:null};
+const path=(a,b)=>{const ax=a%N,ay=a/N|0,bx=b%N,by=b/N|0,dx=Math.sign(bx-ax),dy=Math.sign(by-ay),n=Math.max(Math.abs(bx-ax),Math.abs(by-ay));if(!(ax===bx||ay===by||Math.abs(bx-ax)===Math.abs(by-ay)))return null;return[...Array(n+1)].map((_,i)=>(ay+dy*i)*N+ax+dx*i)};
+$('g').addEventListener('pointerdown',e=>{const i=idx(e);if(i==null)return;sel={a:i,cur:i};$('g').setPointerCapture(e.pointerId);draw()});
+$('g').addEventListener('pointermove',e=>{if(!sel)return;const i=idx(e);if(i!=null&&path(sel.a,i)){sel.cur=i;draw()}});
+$('g').addEventListener('pointerup',()=>{if(!sel)return;const p=path(sel.a,sel.cur);sel=null;if(p){const k=p.join(),kr=p.slice().reverse().join();const w=words.find(w=>!found.includes(w)&&(w.cells.join()===k||w.cells.join()===kr));if(w){found.push(w);if(found.length===words.length){clearInterval(tk);$('m').textContent=`ぜんぶ見つけた！ ${Math.floor((Date.now()-t0)/1000)}秒`}}}draw()});
+$('nw').onclick=gen;$('th').onchange=gen;gen();
+}
+</script></body></html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ピンボール</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0c0a1f;font-family:"Dela Gothic One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.06,t='square',v=.04)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('pinB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('pinB',v)}catch(e){}};
+const R=9,SEG=[[20,630,20,120],[20,120,60,50],[60,50,180,22],[180,22,300,50],[300,50,340,120],[340,120,340,630],[20,470,112,555],[340,470,248,555],[60,330,60,410],[60,410,100,440],[300,330,300,410],[300,410,260,440],[150,120,210,120]];
+const BUMP=[[120,200,22,'#ff5d8f'],[240,200,22,'#ffd23f'],[180,280,22,'#4cc9f0'],[180,160,14,'#80ed99']];
+const FL=[{px:112,py:555,len:58,rest:.5,up:-.5,a:.5,dir:1,av:0},{px:248,py:555,len:58,rest:Math.PI-.5,up:Math.PI+.5,a:Math.PI-.5,dir:-1,av:0}];
+let st='title',ball,balls,score,keys={L:0,R:0},lights=[0,0,0,0],flash=0,mult=1;
+const serve=()=>{ball={x:180,y:70,vx:(Math.random()-.5)*160,vy:30}};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}score=0;balls=3;mult=1;lights=[0,0,0,0];serve();st='play'};
+const press=(side,v)=>{if(v&&st!=='play'){start();return}keys[side]=v;if(v)beep(180,.04,'square',.03)};
+addEventListener('keydown',e=>{if(e.repeat)return;if(['ArrowLeft','KeyZ','KeyA'].includes(e.code))press('L',1);if(['ArrowRight','KeyM','KeyD','Slash'].includes(e.code))press('R',1);if(e.code==='Space'){e.preventDefault();press('L',1);press('R',1)}});
+addEventListener('keyup',e=>{if(['ArrowLeft','KeyZ','KeyA'].includes(e.code))keys.L=0;if(['ArrowRight','KeyM','KeyD','Slash'].includes(e.code))keys.R=0;if(e.code==='Space'){keys.L=keys.R=0}});
+const tp=new Map();addEventListener('pointerdown',e=>{const side=e.clientX<W/2?'L':'R';tp.set(e.pointerId,side);press(side,1)});
+const pu=e=>{const s2=tp.get(e.pointerId);if(s2){keys[s2]=0;tp.delete(e.pointerId)}};addEventListener('pointerup',pu);addEventListener('pointercancel',pu);
+const segHit=(x1,y1,x2,y2,vx2=0,vy2=0,rest=.6)=>{const dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy,k=Math.max(0,Math.min(1,((ball.x-x1)*dx+(ball.y-y1)*dy)/l2)),px=x1+dx*k,py=y1+dy*k,ex=ball.x-px,ey=ball.y-py,d=Math.hypot(ex,ey);
+ if(d<R&&d>0){const nx=ex/d,ny=ey/d;ball.x=px+nx*R;ball.y=py+ny*R;const rvx=ball.vx-vx2,rvy=ball.vy-vy2,dot=rvx*nx+rvy*ny;if(dot<0){ball.vx-=(1+rest)*dot*nx;ball.vy-=(1+rest)*dot*ny}return true}return false};
+const update=dt=>{for(const f of FL){const on=f===FL[0]?keys.L:keys.R,tg=on?f.up:f.rest,old=f.a,sp=on?22:10;f.a+=Math.sign(tg-f.a)*Math.min(Math.abs(tg-f.a),sp*dt);f.av=(f.a-old)/dt}
+ if(st!=='play')return;const n=8;for(let i=0;i<n;i++){const h=dt/n;ball.vy+=700*h;ball.x+=ball.vx*h;ball.y+=ball.vy*h;
+  for(const[a,b,c,d]of SEG)segHit(a,b,c,d);
+  for(const f of FL){const tx=f.px+Math.cos(f.a)*f.len,ty=f.py+Math.sin(f.a)*f.len,dx=ball.x-f.px,dy=ball.y-f.py,dist=Math.hypot(dx,dy),vx=-f.av*dy,vy=f.av*dx;if(dist<f.len+R)segHit(f.px,f.py,tx,ty,vx*Math.min(1,dist/f.len),vy*Math.min(1,dist/f.len),.3)}
+  for(const[bx,by,br,c]of BUMP){const dx=ball.x-bx,dy=ball.y-by,d=Math.hypot(dx,dy);if(d<br+R){const nx=dx/d,ny=dy/d;ball.x=bx+nx*(br+R);ball.y=by+ny*(br+R);const dot=ball.vx*nx+ball.vy*ny;ball.vx-=2*dot*nx;ball.vy-=2*dot*ny;ball.vx+=nx*260;ball.vy+=ny*260;score+=100*mult;flash=.1;beep(700+br*10,.06,'square',.05);
+   const k=BUMP.findIndex(q=>q[0]===bx&&q[1]===by);lights[k]=1;if(lights.every(v=>v)){lights=[0,0,0,0];mult=Math.min(5,mult+1);beep(1200,.3,'triangle',.06)}}}
+  if(ball.y>150&&ball.y<130+20&&ball.x>150&&ball.x<210){}
+  const sp=Math.hypot(ball.vx,ball.vy);if(sp>1100){ball.vx*=1100/sp;ball.vy*=1100/sp}}
+ if(ball.y>GH+20){balls--;beep(150,.5,'sawtooth',.05);if(balls<=0){st='over';if(score>gb())sb(score)}else{serve();mult=1}}};
+const draw=()=>{cx.fillStyle='#0c0a1f';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ const g=cx.createLinearGradient(0,0,0,GH);g.addColorStop(0,'#1b1646');g.addColorStop(1,'#2a1a4a');cx.fillStyle=g;cx.beginPath();cx.moveTo(20,630);cx.lineTo(20,120);cx.lineTo(60,50);cx.lineTo(180,22);cx.lineTo(300,50);cx.lineTo(340,120);cx.lineTo(340,630);cx.fill();
+ cx.fillStyle='#ffffff22';for(let i=0;i<40;i++)cx.fillRect((i*83)%300+30,(i*131)%560+40,2,2);
+ cx.strokeStyle='#b8c0ff';cx.lineWidth=4;cx.lineCap='round';for(const[a,b,c,d]of SEG){cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.stroke()}
+ BUMP.forEach(([x,y,r,c],i)=>{cx.fillStyle=c;cx.globalAlpha=lights[i]?1:.55;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.globalAlpha=1;cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,r*.45,0,7);cx.fill();if(lights[i]){cx.strokeStyle=c;cx.lineWidth=3;cx.beginPath();cx.arc(x,y,r+5,0,7);cx.stroke()}});
+ cx.strokeStyle='#ff7a1a';cx.lineWidth=12;for(const f of FL){cx.beginPath();cx.moveTo(f.px,f.py);cx.lineTo(f.px+Math.cos(f.a)*f.len,f.py+Math.sin(f.a)*f.len);cx.stroke()}
+ if(st==='play'){const bg=cx.createRadialGradient(ball.x-3,ball.y-3,1,ball.x,ball.y,R);bg.addColorStop(0,'#fff');bg.addColorStop(1,'#8a8fa8');cx.fillStyle=bg;cx.beginPath();cx.arc(ball.x,ball.y,R,0,7);cx.fill()}
+ if(flash>0){flash-=1/60;cx.fillStyle='#ffffff10';cx.fillRect(0,0,GW,GH)}
+ cx.fillStyle='#fff';cx.textAlign='center';cx.font='22px "Dela Gothic One"';if(st!=='title')cx.fillText(score.toLocaleString(),GW/2,370);cx.font='12px "Dela Gothic One"';if(st==='play')cx.fillText(`ボール ${balls}　×${mult}`,GW/2,392);
+ if(st==='title'){cx.font='34px "Dela Gothic One"';cx.fillText('ピンボール',GW/2,370);cx.font='13px "Dela Gothic One"';cx.fillText('画面の左右を押す／← → キーでフリッパー',GW/2,400);cx.fillText('4つのバンパーを全部光らせると倍率アップ',GW/2,420);cx.fillText('タップでスタート',GW/2,446);if(gb())cx.fillText('ベスト '+gb().toLocaleString(),GW/2,466)}
+ if(st==='over'){cx.font='28px "Dela Gothic One"';cx.fillText('ゲームオーバー',GW/2,410);cx.font='14px "Dela Gothic One"';cx.fillText('ベスト '+gb().toLocaleString()+'　タップでもう一回',GW/2,436)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.025,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

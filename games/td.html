@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>おしろ防衛</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#24361f;color:#fff;font-family:"Zen Kaku Gothic New",sans-serif;overflow:hidden;user-select:none}
+.w{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
+.hud{display:flex;gap:16px;font:400 17px "Dela Gothic One";flex-wrap:wrap;justify-content:center}
+#cv{width:min(96vw,calc((100dvh - 170px)*1.5),900px);aspect-ratio:3/2;border-radius:10px;touch-action:none}
+.sh{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sh button{font:inherit;border:3px solid transparent;border-radius:12px;background:#3a5530;color:#fff;padding:8px 12px;min-height:48px;cursor:pointer;text-align:left;line-height:1.2}
+.sh button.on{border-color:#ffd23f}.sh button small{display:block;font-size:11px;opacity:.8}
+.sh .go{background:#c0392b}
+</style></head><body><div class="w">
+<div class="hud"><span id="hp">城 20</span><span id="gd">金 100</span><span id="wv">ウェーブ 0/20</span></div>
+<canvas id="cv"></canvas>
+<div class="sh" id="sh"></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d'),GW=600,GH=400;let s;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.height*d;s=r.width/GW;cx.setTransform(d*s,0,0,d*s,0,0)};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.05,t='square',v=.02)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const PATH=[[-20,80],[150,80],[150,300],[320,300],[320,100],[470,100],[470,320],[560,320]];
+const TT=[{k:'yumi',n:'弓やぐら',c:50,r:95,cd:.5,d:10,col:'#c98a3f',d2:'速射'},{k:'taiho',n:'大砲',c:90,r:85,cd:1.6,d:34,sp:42,col:'#555',d2:'範囲攻撃'},{k:'kori',n:'氷の塔',c:70,r:80,cd:1,d:4,slow:1,col:'#4fc3f7',d2:'足止め'},{k:'kaminari',n:'雷の塔',c:150,r:130,cd:2.2,d:90,col:'#ffd23f',d2:'強力な一撃'}];
+let tw,en,sh,fx,gold,hp,wave,spawnQ,sel=0,st='build',t=0,best;try{best=+localStorage.getItem('tdB')||0}catch(e){best=0}
+const seg=[];let total=0;for(let i=1;i<PATH.length;i++){const[a,b]=[PATH[i-1],PATH[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push({a,b,l,s:total});total+=l}
+const posAt=d=>{for(const g of seg)if(d<=g.s+g.l){const k=(d-g.s)/g.l;return[g.a[0]+(g.b[0]-g.a[0])*k,g.a[1]+(g.b[1]-g.a[1])*k]}return PATH[PATH.length-1]};
+const nearPath=(x,y)=>seg.some(g=>{const{a,b}=g,dx=b[0]-a[0],dy=b[1]-a[1],k=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-dx*k,y-a[1]-dy*k)<30});
+const reset=()=>{tw=[];en=[];sh=[];fx=[];gold=120;hp=20;wave=0;spawnQ=[];st='build';ui()};
+const ui=()=>{$('hp').textContent='城 '+hp;$('gd').textContent='金 '+gold;$('wv').textContent=`ウェーブ ${wave}/20`;
+ $('sh').innerHTML=TT.map((T,i)=>`<button class="${i===sel?'on':''}" data-i="${i}">${T.n} ${T.c}金<small>${T.d2}</small></button>`).join('')+`<button class="go" id="go">${st==='over'||st==='win'?'もう一回':st==='wave'?'たたかい中…':'次のウェーブ ▶'}</button>`};
+$('sh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{ac=ac||new AudioContext()}catch(x){}if(b.id==='go'){if(st==='over'||st==='win'){reset();return}if(st==='build')startWave();return}sel=+b.dataset.i;ui()});
+const startWave=()=>{wave++;st='wave';const n=6+wave*2,boss=wave%5===0;for(let i=0;i<n;i++)spawnQ.push({t:i*Math.max(.35,1-wave*.03),k:i%4===3&&wave>3?'fast':'norm'});if(boss)spawnQ.push({t:n*.6,k:'boss'});t=0;ui()};
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/s,y=(e.clientY-r.top)/s;
+ const ex=tw.find(T=>Math.hypot(T.x-x,T.y-y)<18);if(ex){const c=Math.round(TT[ex.t].c*.8*ex.lv);if(gold>=c&&ex.lv<3){gold-=c;ex.lv++;beep(900,.1,'triangle',.05);ui()}return}
+ const T=TT[sel];if(gold<T.c||nearPath(x,y)||tw.some(o=>Math.hypot(o.x-x,o.y-y)<34)||y<20||y>GH-20||x>530)return;gold-=T.c;tw.push({x,y,t:sel,cd:0,lv:1});beep(500,.08,'triangle',.05);ui()});
+const update=dt=>{if(st!=='wave')return;t+=dt;
+ while(spawnQ.length&&spawnQ[0].t<=t){const q=spawnQ.shift(),m=1+wave*.28+wave*wave*.012;en.push(q.k==='boss'?{d:0,hp:260*m,mhp:260*m,sp:28,r:16,g:60,boss:1}:q.k==='fast'?{d:0,hp:26*m,mhp:26*m,sp:85,r:8,g:6}:{d:0,hp:40*m,mhp:40*m,sp:48,r:10,g:5})}
+ for(const e of en){e.slow=Math.max(0,(e.slow||0)-dt);e.d+=e.sp*(e.slow>0?.45:1)*dt;[e.x,e.y]=posAt(e.d);if(e.d>=total){e.dead=1;hp-=e.boss?5:1;beep(120,.2,'sawtooth',.05);ui()}}
+ for(const T of tw){const D=TT[T.t];T.cd-=dt;if(T.cd>0)continue;let tg=null,bd=0;for(const e of en){if(e.dead)continue;if(Math.hypot(e.x-T.x,e.y-T.y)<D.r*(1+.15*(T.lv-1))&&e.d>bd){bd=e.d;tg=e}}
+  if(tg){T.cd=D.cd;sh.push({x:T.x,y:T.y,tg,t:T.t,dmg:D.d*(1+.6*(T.lv-1)),sp:D.t===3?2000:320});if(T.t===0)beep(1200,.02);if(T.t===1)beep(150,.08,'square',.04);if(T.t===3){beep(1600,.1,'sawtooth',.03);fx.push({x:tg.x,y:tg.y,bolt:1,fx0:T.x,fy0:T.y,t:.15})}}}
+ for(const b of sh){const e=b.tg;const dx=e.x-b.x,dy=e.y-b.y,d=Math.hypot(dx,dy);if(d<8||e.dead){b.hit=1;if(e.dead&&b.t!==1)continue;
+   if(b.t===1){for(const o of en)if(Math.hypot(o.x-e.x,o.y-e.y)<TT[1].sp){o.hp-=b.dmg}fx.push({x:e.x,y:e.y,r:TT[1].sp,t:.25})}else{e.hp-=b.dmg;if(b.t===2)e.slow=1.5}}else{b.x+=dx/d*b.sp*dt*1.5;b.y+=dy/d*b.sp*dt*1.5}}
+ sh=sh.filter(b=>!b.hit);for(const e of en)if(e.hp<=0&&!e.dead){e.dead=1;gold+=e.g;ui()}en=en.filter(e=>!e.dead);for(const f of fx)f.t-=dt;fx=fx.filter(f=>f.t>0);
+ if(hp<=0){st='over';if(wave-1>best){best=wave-1;try{localStorage.setItem('tdB',best)}catch(x){}}ui()}
+ else if(!spawnQ.length&&!en.length){gold+=20+wave*3;if(wave>=20){st='win';try{localStorage.setItem('tdB',20)}catch(x){}}else st='build';ui()}};
+const draw=()=>{if(!s)return;cx.fillStyle='#7fbf5a';cx.fillRect(0,0,GW,GH);cx.fillStyle='#74b350';for(let i=0;i<60;i++){cx.fillRect((i*97)%GW,(i*57)%GH,4,8)}
+ cx.strokeStyle='#c9a46a';cx.lineWidth=40;cx.lineJoin='round';cx.beginPath();PATH.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke();cx.strokeStyle='#d8b57e';cx.lineWidth=30;cx.stroke();
+ cx.fillStyle='#e8e2d0';cx.fillRect(540,280,56,60);cx.fillStyle='#3a3a4a';cx.beginPath();cx.moveTo(532,284);cx.lineTo(568,252);cx.lineTo(604,284);cx.fill();cx.fillStyle='#3a3a4a';cx.fillRect(560,310,14,30);
+ for(const T of tw){const D=TT[T.t];cx.fillStyle='#0003';cx.beginPath();cx.ellipse(T.x,T.y+12,16,6,0,0,7);cx.fill();cx.fillStyle=D.col;cx.fillRect(T.x-12,T.y-12,24,24);cx.fillStyle='#3a2a1a';cx.beginPath();cx.moveTo(T.x-16,T.y-10);cx.lineTo(T.x,T.y-24);cx.lineTo(T.x+16,T.y-10);cx.fill();
+  cx.fillStyle='#fff';cx.font='10px "Dela Gothic One"';cx.textAlign='center';cx.fillText('★'.repeat(T.lv),T.x,T.y+5)}
+ for(const e of en){cx.fillStyle=e.boss?'#6b2a7a':e.sp>60?'#e07b39':'#c0392b';cx.beginPath();cx.arc(e.x,e.y,e.r,0,7);cx.fill();if(e.slow>0){cx.strokeStyle='#4fc3f7';cx.lineWidth=2;cx.stroke()}
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(e.x-e.r*.35,e.y-2,e.r*.25,0,7);cx.arc(e.x+e.r*.35,e.y-2,e.r*.25,0,7);cx.fill();cx.fillStyle='#000';cx.fillRect(e.x-e.r,e.y-e.r-7,e.r*2,3);cx.fillStyle='#5bd16b';cx.fillRect(e.x-e.r,e.y-e.r-7,e.r*2*e.hp/e.mhp,3)}
+ for(const b of sh){if(b.t===3)continue;cx.fillStyle=b.t===1?'#222':b.t===2?'#bfefff':'#5a3a1a';cx.beginPath();cx.arc(b.x,b.y,b.t===1?5:3,0,7);cx.fill()}
+ for(const f of fx){if(f.bolt){cx.strokeStyle='#fff6a0';cx.lineWidth=3;cx.beginPath();cx.moveTo(f.fx0,f.fy0-20);cx.lineTo((f.fx0+f.x)/2+10,(f.fy0+f.y)/2);cx.lineTo(f.x,f.y);cx.stroke()}else{cx.fillStyle=`rgba(255,160,40,${f.t*2})`;cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}}
+ cx.textAlign='center';cx.font='22px "Dela Gothic One"';cx.fillStyle='#fff';cx.strokeStyle='#24361f';cx.lineWidth=5;const T2=(str,y)=>{cx.strokeText(str,GW/2,y);cx.fillText(str,GW/2,y)};
+ if(st==='build'&&wave===0){T2('草地をタップしてやぐらを建てよう',40);cx.font='14px "Dela Gothic One"';T2('建てたやぐらをタップで強化（★3まで）'+(best?`　最高 ${best}ウェーブ`:''),62)}
+ if(st==='over'){T2('城が落とされた…',GH/2);cx.font='16px "Dela Gothic One"';T2(`ウェーブ ${wave-1} まで防いだ`,GH/2+28)}if(st==='win')T2('20ウェーブ防衛成功！',GH/2)};
+reset();const loop=n=>{const dt=Math.min(.05,(n-(loop.l||n))/1000);loop.l=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

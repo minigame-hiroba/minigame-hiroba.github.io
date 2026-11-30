@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>3Dめいろ</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0a0a10;color:#fff;font-family:"DotGothic16",monospace;overflow:hidden;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.pad{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,64px);gap:6px}
+.pad button{height:56px;border:2px solid #fff6;border-radius:12px;background:#0006;color:#fff;font-size:24px;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<div class="pad"><span></span><button data-k="F">▲</button><span></span><button data-k="L">↺</button><button data-k="B">▼</button><button data-k="R">↻</button></div>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H;
+const rs=()=>{const d=Math.min(1.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='triangle',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+let lv=1,M,N,P,keys={},t0,done=0,seen,steps=0;
+const gen=()=>{const n=Math.min(4+lv*2,16);N=n*2+1;M=[...Array(N)].map(()=>Array(N).fill(1));const st=[[1,1]];M[1][1]=0;
+ while(st.length){const[x,y]=st[st.length-1],o=[[2,0],[-2,0],[0,2],[0,-2]].filter(([a,b])=>{const X=x+a,Y=y+b;return X>0&&Y>0&&X<N-1&&Y<N-1&&M[Y][X]}).sort(()=>Math.random()-.5);if(!o.length){st.pop();continue}const[a,b]=o[0];M[y+b/2][x+a/2]=0;M[y+b][x+a]=0;st.push([x+a,y+b])}
+ M[N-2][N-2]=2;P={x:1.5,y:1.5,a:Math.PI/4};seen=new Set();t0=performance.now();done=0;steps=0};
+const solid=(x,y)=>{const v=(M[Math.floor(y)]||[])[Math.floor(x)];return v===1||v===undefined};
+const press=(k,v)=>{try{ac=ac||new AudioContext()}catch(e){}keys[k]=v;if(v&&done){lv++;gen()}};
+addEventListener('keydown',e=>{const k={ArrowUp:'F',KeyW:'F',ArrowDown:'B',KeyS:'B',ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R'}[e.code];if(k){e.preventDefault();press(k,1)}});
+addEventListener('keyup',e=>{const k={ArrowUp:'F',KeyW:'F',ArrowDown:'B',KeyS:'B',ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R'}[e.code];if(k)keys[k]=0});
+const pad=document.querySelector('.pad');pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){b.setPointerCapture(e.pointerId);press(b.dataset.k,1)}});pad.addEventListener('pointerup',e=>{const b=e.target.closest('button');if(b)keys[b.dataset.k]=0});
+const update=dt=>{if(done)return;if(keys.L)P.a-=2.4*dt;if(keys.R)P.a+=2.4*dt;const sp=(keys.F?2.6:0)-(keys.B?1.6:0);if(sp){const nx=P.x+Math.cos(P.a)*sp*dt,ny=P.y+Math.sin(P.a)*sp*dt,r=.2;
+  if(!solid(nx+Math.sign(nx-P.x)*r,P.y))P.x=nx;if(!solid(P.x,ny+Math.sign(ny-P.y)*r))P.y=ny;steps+=dt;if(Math.floor(steps*3)!==Math.floor((steps-dt)*3))beep(120,.03,'square',.02)}
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)seen.add((Math.floor(P.x)+dx)+','+(Math.floor(P.y)+dy));
+ if(M[Math.floor(P.y)][Math.floor(P.x)]===2){done=1;[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square'),i*90))}};
+const draw=()=>{const hz=H/2;let g=cx.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#0a0a14');g.addColorStop(1,'#2a2a3a');cx.fillStyle=g;cx.fillRect(0,0,W,hz);g=cx.createLinearGradient(0,hz,0,H);g.addColorStop(0,'#2a2118');g.addColorStop(1,'#5a4630');cx.fillStyle=g;cx.fillRect(0,hz,W,hz);
+ const FOV=1.05,cols=Math.min(320,Math.floor(W/2)),cw=W/cols;
+ for(let i=0;i<cols;i++){const ra=P.a+(i/cols-.5)*FOV,dx=Math.cos(ra),dy=Math.sin(ra);let mx=Math.floor(P.x),my=Math.floor(P.y);const ddx=Math.abs(1/dx),ddy=Math.abs(1/dy);let sx,sy,sdx,sdy;
+  if(dx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}if(dy<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}let side=0,hit=0,k=0;
+  while(!hit&&k++<64){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}const v=(M[my]||[])[mx];if(v===1||v===undefined)hit=1}
+  const dist=(side?sdy-ddy:sdx-ddx)*Math.cos(ra-P.a),h=Math.min(H*4,H/dist),sh=Math.max(.15,1-dist/9)*(side?.75:1),hitx=side?P.x+dist/Math.cos(ra-P.a)*dx:P.y+dist/Math.cos(ra-P.a)*dy,brick=(Math.floor(hitx*4)%2===0)?1:.9;
+  cx.fillStyle=`rgb(${110*sh*brick|0},${120*sh*brick|0},${150*sh*brick|0})`;cx.fillRect(i*cw,hz-h/2,cw+1,h);if(h>40){cx.fillStyle=`rgba(0,0,0,${.25*sh})`;for(let r=1;r<4;r++)cx.fillRect(i*cw,hz-h/2+h*r/4,cw+1,1)}}
+ // 出口の光（見えていれば）
+ const ex=N-1.5,ey=N-1.5,ea=Math.atan2(ey-P.y,ex-P.x)-P.a,na=Math.atan2(Math.sin(ea),Math.cos(ea)),ed=Math.hypot(ex-P.x,ey-P.y);
+ if(Math.abs(na)<FOV/2){let vis=true;for(let s2=.2;s2<ed;s2+=.2)if(solid(P.x+(ex-P.x)*s2/ed,P.y+(ey-P.y)*s2/ed)){vis=false;break}if(vis){const x=W/2+na/FOV*W,r=Math.min(H/2,H/ed*.35);const rg=cx.createRadialGradient(x,hz,0,x,hz,r);rg.addColorStop(0,'#fff6c0');rg.addColorStop(1,'#ffd23f00');cx.fillStyle=rg;cx.fillRect(x-r,hz-r,r*2,r*2)}}
+ const ms=Math.min(W,H)*.28/N,mx0=W-ms*N-10,my0=10;cx.fillStyle='#000a';cx.fillRect(mx0-4,my0-4,ms*N+8,ms*N+8);
+ for(const k of seen){const[x,y]=k.split(',').map(Number);if(x<0||y<0||x>=N||y>=N)continue;cx.fillStyle=M[y][x]===1?'#6a7290':M[y][x]===2?'#ffd23f':'#2a2a3a';cx.fillRect(mx0+x*ms,my0+y*ms,ms,ms)}
+ cx.fillStyle='#ff5d5d';cx.beginPath();cx.arc(mx0+P.x*ms,my0+P.y*ms,ms*.4,0,7);cx.fill();cx.strokeStyle='#ff5d5d';cx.beginPath();cx.moveTo(mx0+P.x*ms,my0+P.y*ms);cx.lineTo(mx0+(P.x+Math.cos(P.a))*ms,my0+(P.y+Math.sin(P.a))*ms);cx.stroke();
+ cx.fillStyle='#fff';cx.font='18px DotGothic16';cx.textAlign='left';cx.fillText(`ちか ${lv}かい　${((performance.now()-t0)/1000).toFixed(0)}秒`,12,28);cx.font='13px DotGothic16';cx.fillText('金色の光が出口',12,48);
+ if(done){cx.fillStyle='#000a';cx.fillRect(0,0,W,H);cx.textAlign='center';cx.fillStyle='#ffd23f';cx.font='36px DotGothic16';cx.fillText('脱出成功！',W/2,H/2-10);cx.fillStyle='#fff';cx.font='16px DotGothic16';cx.fillText('どれか押すと次の階へ（迷路が広くなる）',W/2,H/2+24)}};
+gen();let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>フリースロー</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#3a2a1a;font-family:"Dela Gothic One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='triangle',v=.07)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('hoopB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('hoopB',v)}catch(e){}};
+let st='title',ball,score,time,combo,drag=null,hoop={x:180,y:170,v:0},msg='',msgT=0;
+const R=16,RIM=34;
+const newBall=()=>{ball={x:100+Math.random()*160,y:540,vx:0,vy:0,fly:0,scored:0,passTop:0,sc:1}};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}score=0;time=60;combo=0;hoop={x:180,y:170,v:0};newBall();st='play'};
+const pt=e=>[(e.clientX-ox)/s,(e.clientY-oy)/s];
+addEventListener('pointerdown',e=>{if(st!=='play'){start();return}if(ball.fly)return;const[x,y]=pt(e);drag={x,y,t:performance.now()}});
+addEventListener('pointerup',e=>{if(!drag)return;const[x,y]=pt(e),dt=Math.max(60,performance.now()-drag.t)/1000,dx=x-drag.x,dy=y-drag.y;drag=null;if(dy>-30)return;
+ ball.vx=Math.max(-300,Math.min(300,dx/dt*.35));ball.vy=Math.max(-1150,Math.min(-700,dy/dt*.9));ball.fly=1;beep(250,.06,'square',.04)});
+const update=dt=>{time-=dt;msgT-=dt;if(time<=0){st='over';if(score>gb())sb(score);return}
+ if(score>=10){hoop.v=hoop.v||60;hoop.x+=hoop.v*dt;if(hoop.x<90||hoop.x>270)hoop.v*=-1}
+ if(!ball.fly)return;const py=ball.y;ball.vy+=1500*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.sc=Math.max(.62,ball.sc-dt*.35);const r=R*ball.sc;
+ if(ball.vy>0){for(const ex of[hoop.x-RIM,hoop.x+RIM]){const d=Math.hypot(ball.x-ex,ball.y-hoop.y);if(d<r+3){const nx=(ball.x-ex)/d,ny=(ball.y-hoop.y)/d,dot=ball.vx*nx+ball.vy*ny;if(dot<0){ball.vx-=1.6*dot*nx;ball.vy-=1.6*dot*ny;beep(180,.05,'square',.04)}}}
+  if(py<hoop.y&&ball.y>=hoop.y&&Math.abs(ball.x-hoop.x)<RIM-r*.6&&!ball.scored){ball.scored=1;combo++;const p=combo>=3?3:2;score+=p;time=Math.min(60,time+1);msg=combo>=3?`${combo}連続！ +${p}`:'ナイスシュート！';msgT=.9;[660,880].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*80))}}
+ if(ball.y>GH+40||ball.x<-40||ball.x>GW+40){if(!ball.scored)combo=0;newBall()}};
+const draw=()=>{cx.fillStyle='#3a2a1a';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#d9e4ea';cx.fillRect(0,0,GW,360);cx.fillStyle='#c4d0d8';for(let x=0;x<GW;x+=30)cx.fillRect(x,0,2,360);
+ for(let i=0;i<10;i++){cx.fillStyle=i%2?'#d9a463':'#e3b06e';cx.fillRect(0,360+i*28,GW,28)}cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(180,640,120,Math.PI,0);cx.stroke();
+ const hx=hoop.x,hy=hoop.y;cx.fillStyle='#fff';cx.fillRect(hx-60,hy-90,120,80);cx.strokeStyle='#e53935';cx.lineWidth=4;cx.strokeRect(hx-60,hy-90,120,80);cx.strokeRect(hx-22,hy-50,44,34);cx.fillStyle='#888';cx.fillRect(hx-4,hy-10,8,10);
+ const behind=ball&&ball.fly&&ball.vy>0&&ball.y<hy+40;
+ const drawBall=()=>{const r=R*ball.sc;cx.fillStyle='#ff8a1e';cx.beginPath();cx.arc(ball.x,ball.y,r,0,7);cx.fill();cx.strokeStyle='#5a2a0a';cx.lineWidth=1.5;cx.beginPath();cx.arc(ball.x,ball.y,r,0,7);cx.moveTo(ball.x-r,ball.y);cx.lineTo(ball.x+r,ball.y);cx.moveTo(ball.x,ball.y-r);cx.lineTo(ball.x,ball.y+r);cx.stroke()};
+ if(behind&&st==='play')drawBall();
+ cx.strokeStyle='#fff';cx.lineWidth=1.5;for(let i=0;i<=6;i++){const x=hx-RIM+i*RIM/3;cx.beginPath();cx.moveTo(x,hy);cx.lineTo(hx-RIM*.6+i*RIM*.2,hy+40);cx.stroke()}
+ cx.strokeStyle='#e53935';cx.lineWidth=5;cx.beginPath();cx.ellipse(hx,hy,RIM,6,0,0,7);cx.stroke();
+ if(!behind&&st==='play')drawBall();
+ cx.fillStyle='#222';cx.font='20px "Dela Gothic One"';cx.textAlign='left';if(st!=='title')cx.fillText(`${score} 点`,12,30);cx.textAlign='right';if(st==='play')cx.fillText(`${Math.ceil(time)} 秒`,GW-12,30);
+ cx.textAlign='center';if(msgT>0){cx.fillStyle='#e53935';cx.font='26px "Dela Gothic One"';cx.fillText(msg,GW/2,320)}
+ if(st==='play'&&!ball.fly&&score===0&&!drag){cx.fillStyle='#222';cx.font='14px "Dela Gothic One"';cx.fillText('ボールから上へ向かってはじく！',GW/2,600)}
+ if(st!=='play'){cx.fillStyle='#000a';cx.fillRect(30,220,GW-60,200);cx.fillStyle='#fff';cx.font='32px "Dela Gothic One"';cx.fillText(st==='title'?'フリースロー':`${score} 点！`,GW/2,275);cx.font='14px "Dela Gothic One"';
+  (st==='title'?['上にはじいてシュート。速さと向きで飛び方が変わる','3連続から3点。決めると+1秒','10点からリングが動く']:[`ベスト ${gb()} 点`]).forEach((l,i)=>cx.fillText(l,GW/2,310+i*22));cx.fillText('タップではじめる',GW/2,395)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>サンセットドライブ</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1240;font-family:"Dela Gothic One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H;
+const rs=()=>{const d=Math.min(1.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};addEventListener('resize',rs);rs();
+let ac,eng;const beep=(f,d=.1,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('drvB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('drvB',v)}catch(e){}};
+const SEG=200,RW=2000,CAM=1000,DEPTH=1/Math.tan(50*Math.PI/360),DRAW=180;
+let road=[],pos,px,speed,time,st='title',cars,dist,cp,keys={},touch=0,msg='',msgT=0;
+const build=()=>{road=[];let c=0,h=0;const add=(n,curve,hill)=>{for(let i=0;i<n;i++){road.push({curve:curve*Math.sin(i/n*Math.PI),y:h});h+=hill*Math.sin(i/n*Math.PI*2)*0+hill}};
+ for(let k=0;k<60;k++){const r=Math.random();add(50+Math.random()*80,r<.3?0:(Math.random()-.5)*8,(Math.random()-.5)*30)}
+ road.forEach((s,i)=>{s.y=Math.sin(i*.02)*500+Math.sin(i*.007)*900;s.i=i;s.z=i*SEG;s.c=Math.floor(i/3)%2;s.palm=Math.random()<.08?(Math.random()<.5?-1:1):0})};
+const start=()=>{try{ac=ac||new AudioContext();if(!eng){eng=ac.createOscillator();const g=ac.createGain();g.gain.value=.02;eng.type='sawtooth';eng.connect(g).connect(ac.destination);eng.start()}}catch(e){}build();pos=0;px=0;speed=0;time=40;dist=0;cp=1;cars=[...Array(40)].map(()=>({z:Math.random()*road.length*SEG,x:(Math.random()*1.6-.8),sp:2000+Math.random()*3000,c:['#4f7dff','#ffd23f','#5bd16b','#fff'][Math.random()*4|0]}));st='play'};
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play'){e.preventDefault();start()}});addEventListener('keyup',e=>keys[e.code]=0);
+addEventListener('pointerdown',e=>{if(st!=='play'){start();return}touch=e.clientX<W/2?-1:1});addEventListener('pointermove',e=>{if(touch)touch=e.clientX<W/2?-1:1});addEventListener('pointerup',()=>touch=0);
+const MAX=12000;
+const update=dt=>{const L=road.length*SEG;const seg=road[Math.floor(pos/SEG)%road.length];const steer=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0)||touch;
+ const accel=keys.ArrowDown||keys.KeyS?-1:1;speed+=accel>0?MAX*.35*dt:-MAX*dt;px+=steer*dt*2.2*(speed/MAX);px-=dt*(speed/MAX)*seg.curve*.12*(speed/MAX);
+ if(Math.abs(px)>1.1){speed-=MAX*.9*dt}speed=Math.max(0,Math.min(MAX,speed));px=Math.max(-2.5,Math.min(2.5,px));
+ pos=(pos+speed*dt)%L;dist+=speed*dt;time-=dt;
+ for(const c of cars){c.z=(c.z+c.sp*dt)%L;const dz=(c.z-pos+L)%L;if(dz<SEG*1.2&&Math.abs(c.x-px)<.35&&speed>c.sp){speed=c.sp*.6;beep(120,.2,'sawtooth',.06)}}
+ if(dist>cp*SEG*600){cp++;time+=Math.max(14,25-cp*2);msg='チェックポイント！ 時間延長';msgT=2;[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*80))}
+ if(eng)eng.frequency.value=60+speed/MAX*180;
+ if(time<=0){time=0;st='over';const km=Math.floor(dist/10000);if(km>gb())sb(km);if(eng)eng.frequency.value=0.01}};
+const proj=(p,cxp,cy,cz)=>{const s=DEPTH/((p.z-cz)||1);return{x:W/2+s*(p.x-cxp)*W/2,y:H/2-s*(p.y-cy)*H/2,w:s*RW*W/2}};
+const poly=(x1,y1,w1,x2,y2,w2,c)=>{cx.fillStyle=c;cx.beginPath();cx.moveTo(x1-w1,y1);cx.lineTo(x2-w2,y2);cx.lineTo(x2+w2,y2);cx.lineTo(x1+w1,y1);cx.fill()};
+const draw=()=>{let g=cx.createLinearGradient(0,0,0,H*.55);g.addColorStop(0,'#2a1240');g.addColorStop(.6,'#c2407a');g.addColorStop(1,'#ffb36a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#ffe08a';cx.beginPath();cx.arc(W/2,H*.5,Math.min(W,H)*.18,Math.PI,0);cx.fill();cx.fillStyle='#c2407a';for(let i=0;i<5;i++)cx.fillRect(W/2-Math.min(W,H)*.2,H*.5-i*12-6,Math.min(W,H)*.4,3+i*.5);
+ cx.fillStyle='#4a1a5a';cx.beginPath();cx.moveTo(0,H*.52);for(let x=0;x<=W;x+=W/12)cx.lineTo(x,H*.5-Math.abs(Math.sin(x*.01+1))*40);cx.lineTo(W,H*.52);cx.fill();
+ if(!road.length)build();const L=road.length*SEG,base=Math.floor((pos||0)/SEG),camY=CAM+(road[base%road.length].y||0);let dx=0,x=0,maxy=H,sprites=[];
+ for(let n=0;n<DRAW;n++){const s=road[(base+n)%road.length],nx=road[(base+n+1)%road.length],loop=(base+n)>=road.length?L:0;
+  const p1=proj({x:x,y:s.y,z:s.z+loop},(px||0)*RW,camY,pos||0),p2=proj({x:x+dx,y:nx.y,z:s.z+SEG+loop},(px||0)*RW,camY,pos||0);x+=dx;dx+=s.curve*3;
+  if(p1.y<=p2.y||p2.y>=maxy){if(s.palm||1)sprites.push([n,s,p1]);continue}const f=Math.max(.3,1-n/DRAW);
+  cx.fillStyle=s.c?`rgb(${230*f|0},${180*f|0},${120*f|0})`:`rgb(${215*f|0},${165*f|0},${110*f|0})`;cx.fillRect(0,p2.y,W,p1.y-p2.y+1);
+  poly(p1.x,p1.y,p1.w*1.15,p2.x,p2.y,p2.w*1.15,s.c?'#e53935':'#fff');poly(p1.x,p1.y,p1.w,p2.x,p2.y,p2.w,s.c?'#5a5a66':'#55555f');if(s.c)poly(p1.x,p1.y,p1.w*.03,p2.x,p2.y,p2.w*.03,'#fff');maxy=p2.y;sprites.push([n,s,p1])}
+ for(let k=sprites.length-1;k>=0;k--){const[n,s,p]=sprites[k];if(s.palm&&p.y<H&&p.w>2){const sx=p.x+s.palm*p.w*1.6,h=p.w*1.4;cx.fillStyle='#3a1a2a';cx.fillRect(sx-h*.04,p.y-h,h*.08,h);cx.fillStyle='#2a5a3a';for(let a=0;a<5;a++){cx.beginPath();cx.ellipse(sx+Math.cos(a*1.26)*h*.18,p.y-h+Math.sin(a*1.26)*h*.06,h*.22,h*.05,a*1.26,0,7);cx.fill()}}
+  if(st==='play')for(const c of cars){const dz=(c.z-pos+L)%L;if(Math.floor(dz/SEG)===n&&n>0&&p.w>1){const cw=p.w*.35,ch=cw*.55,cxp=p.x+c.x*p.w;cx.fillStyle=c.c;cx.fillRect(cxp-cw/2,p.y-ch,cw,ch);cx.fillStyle='#222';cx.fillRect(cxp-cw*.4,p.y-ch*.75,cw*.8,ch*.35);cx.fillStyle='#ff3b3b';cx.fillRect(cxp-cw/2,p.y-ch*.35,cw*.15,ch*.15);cx.fillRect(cxp+cw*.35,p.y-ch*.35,cw*.15,ch*.15)}}}
+ const cw=Math.min(W*.3,180),ch=cw*.45,cxp=W/2,cyp=H-ch-20,tilt=((keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0)||touch)*6;
+ cx.save();cx.translate(cxp,cyp+ch/2);cx.fillStyle='#0004';cx.fillRect(-cw/2,ch*.35,cw,ch*.2);cx.fillStyle='#d62828';cx.beginPath();cx.moveTo(-cw/2,ch*.4);cx.lineTo(-cw*.42+tilt,-ch*.3);cx.lineTo(cw*.42+tilt,-ch*.3);cx.lineTo(cw/2,ch*.4);cx.fill();
+ cx.fillStyle='#1a1a2a';cx.fillRect(-cw*.3+tilt,-ch*.5,cw*.6,ch*.28);cx.fillStyle='#ff5d5d';cx.fillRect(-cw*.45,ch*.05,cw*.14,ch*.12);cx.fillRect(cw*.31,ch*.05,cw*.14,ch*.12);cx.fillStyle='#111';cx.fillRect(-cw*.48,ch*.3,cw*.16,ch*.2);cx.fillRect(cw*.32,ch*.3,cw*.16,ch*.2);cx.restore();
+ cx.fillStyle='#fff';cx.strokeStyle='#2a1240';cx.lineWidth=5;cx.textAlign='left';const T=(s2,x2,y2,z,a='left')=>{cx.textAlign=a;cx.font=z+'px "Dela Gothic One"';cx.strokeText(s2,x2,y2);cx.fillText(s2,x2,y2)};
+ if(st==='play'){T(`TIME ${Math.ceil(time)}`,14,40,28);T(`${Math.round(speed/MAX*240)} km/h`,W-14,40,22,'right');T(`${(dist/10000).toFixed(1)} km`,W-14,68,16,'right');if(msgT>0){msgT-=1/60;T(msg,W/2,H*.3,24,'center')}}
+ if(st==='title'){T('サンセットドライブ',W/2,H*.25,Math.min(44,W/10),'center');T('←→キー／画面の左右を押してハンドル',W/2,H*.33,16,'center');T('時間切れまでにチェックポイントを目指せ',W/2,H*.37,16,'center');T('タップでスタート'+(gb()?`（最高 ${gb()}km）`:''),W/2,H*.43,18,'center')}
+ if(st==='over'){T('TIME UP',W/2,H*.28,44,'center');T(`走行 ${(dist/10000).toFixed(1)} km　最高 ${gb()} km`,W/2,H*.35,18,'center');T('タップでもう一回',W/2,H*.41,18,'center')}};
+let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};pos=0;px=0;speed=0;requestAnimationFrame(loop);
+}
+</script></body></html>

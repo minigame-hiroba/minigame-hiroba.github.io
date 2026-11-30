@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ばくだんめいろ</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1f3a1f;color:#fff;font-family:"DotGothic16",monospace;overflow:hidden;user-select:none;touch-action:none}
+.w{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px}
+#cv{width:min(96vw,calc((100dvh - 150px)*15/13),600px);aspect-ratio:15/13}
+.pad{display:flex;gap:30px;align-items:center}.dp{display:grid;grid-template-columns:repeat(3,52px);gap:4px}
+.pad button{height:52px;border:2px solid #fff6;border-radius:10px;background:#0004;color:#fff;font:inherit;font-size:20px;touch-action:none}
+#bm{width:80px;height:80px;border-radius:50%;background:#e53935}
+</style></head><body><div class="w"><canvas id="cv"></canvas>
+<div class="pad"><div class="dp"><span></span><button data-k="U">▲</button><span></span><button data-k="L">◀</button><button data-k="D">▼</button><button data-k="R">▶</button></div><button id="bm">爆弾</button></div></div>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),C=15,R=13;let S;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d,0,0,d,0,0);S=r.width/C};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.1,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+let M,P,bombs,fire,mons,exit,lv=1,st='title',keys={},power,maxB,msg='',lives=3,items;
+const load=()=>{M=[];for(let y=0;y<R;y++){M.push([]);for(let x=0;x<C;x++){let v=0;if(x===0||y===0||x===C-1||y===R-1||(x%2===0&&y%2===0))v=1;else if(!(x<3&&y<3)&&Math.random()<.45)v=2;M[y].push(v)}}
+ const bricks=[];M.forEach((r,y)=>r.forEach((v,x)=>{if(v===2)bricks.push([x,y])}));exit=bricks[Math.random()*bricks.length|0];items=new Map();for(let k=0;k<3;k++){const b=bricks[Math.random()*bricks.length|0];if(b!==exit)items.set(b.join(),k%2?'火':'弾')}
+ P={x:1,y:1,rx:1,ry:1,cd:0};bombs=[];fire=[];power=power||2;maxB=maxB||1;mons=[];const n=2+lv;let k=0;while(k<n){const x=1+Math.random()*(C-2)|0,y=1+Math.random()*(R-2)|0;if(M[y][x]===0&&x+y>6){mons.push({x,y,rx:x,ry:y,d:[1,0],t:0,sp:.45-Math.min(.2,lv*.02)});k++}}st='play'};
+const free=(x,y,ign)=>M[y]&&M[y][x]===0&&!bombs.some(b=>b.x===x&&b.y===y&&b!==ign);
+const key=(k,v)=>{try{ac=ac||new AudioContext()}catch(e){}if(v&&st!=='play'){if(st==='over'){lv=1;lives=3;power=2;maxB=1}if(st==='clear')lv++;load();return}keys[k]=v};
+const drop=()=>{if(st!=='play')return key('X',1);if(bombs.length<maxB&&!bombs.some(b=>b.x===P.x&&b.y===P.y)){bombs.push({x:P.x,y:P.y,t:2.2});beep(200,.05)}};
+addEventListener('keydown',e=>{const k={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',KeyW:'U',KeyS:'D',KeyA:'L',KeyD:'R'}[e.code];if(k){e.preventDefault();key(k,1)}if(e.code==='Space'){e.preventDefault();if(!e.repeat)drop()}});
+addEventListener('keyup',e=>{const k={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',KeyW:'U',KeyS:'D',KeyA:'L',KeyD:'R'}[e.code];if(k)keys[k]=0});
+const dp=document.querySelector('.dp');dp.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){b.setPointerCapture(e.pointerId);key(b.dataset.k,1)}});dp.addEventListener('pointerup',e=>{const b=e.target.closest('button');if(b)keys[b.dataset.k]=0});
+document.getElementById('bm').addEventListener('pointerdown',e=>{e.preventDefault();drop()});cv.addEventListener('pointerdown',()=>{if(st!=='play')key('X',1)});
+const boom=b=>{bombs.splice(bombs.indexOf(b),1);beep(80,.4,'sawtooth',.08);const cells=[[b.x,b.y]];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])for(let k=1;k<=power;k++){const x=b.x+dx*k,y=b.y+dy*k,v=M[y][x];if(v===1)break;cells.push([x,y]);if(v===2){M[y][x]=0;break}}
+ for(const[x,y]of cells){fire.push({x,y,t:.5});const o=bombs.find(q=>q.x===x&&q.y===y);if(o)o.t=Math.min(o.t,.05)}};
+const die=()=>{lives--;beep(150,.6,'sawtooth',.06);if(lives<=0){st='over';msg='ゲームオーバー'}else{msg='やられた！';P.x=P.y=P.rx=P.ry=1;bombs=[];fire=[]}};
+const update=dt=>{P.cd-=dt;if(P.cd<=0){const d=keys.U?[0,-1]:keys.D?[0,1]:keys.L?[-1,0]:keys.R?[1,0]:null;if(d&&free(P.x+d[0],P.y+d[1],bombs.find(b=>b.x===P.x&&b.y===P.y))){P.x+=d[0];P.y+=d[1];P.cd=.15;const it=items.get(P.x+','+P.y);if(it&&M[P.y][P.x]===0){items.delete(P.x+','+P.y);if(it==='火')power++;else maxB++;beep(1200,.2,'triangle')}}}
+ P.rx+=(P.x-P.rx)*.4;P.ry+=(P.y-P.ry)*.4;
+ for(const b of bombs.slice()){b.t-=dt;if(b.t<=0)boom(b)}for(const f of fire)f.t-=dt;fire=fire.filter(f=>f.t>0);
+ for(const m of mons){m.t-=dt;if(m.t<=0){m.t=m.sp;const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>free(m.x+dx,m.y+dy));if(!free(m.x+m.d[0],m.y+m.d[1])||Math.random()<.25)m.d=opts.length?opts[Math.random()*opts.length|0]:[0,0];if(free(m.x+m.d[0],m.y+m.d[1])){m.x+=m.d[0];m.y+=m.d[1]}}m.rx+=(m.x-m.rx)*.25;m.ry+=(m.y-m.ry)*.25;
+  if(fire.some(f=>f.x===m.x&&f.y===m.y)){m.dead=1;beep(900,.2,'triangle')}if(!m.dead&&Math.abs(m.rx-P.rx)<.6&&Math.abs(m.ry-P.ry)<.6)return die()}
+ mons=mons.filter(m=>!m.dead);if(fire.some(f=>f.x===P.x&&f.y===P.y))return die();
+ if(!mons.length&&P.x===exit[0]&&P.y===exit[1]&&M[P.y][P.x]===0){st='clear';msg=`ステージ${lv}クリア！`;[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*90))}};
+const draw=()=>{if(!S){requestAnimationFrame(draw);return}cx.fillStyle='#3f8a3a';cx.fillRect(0,0,S*C,S*R);
+ if(M){M.forEach((r,y)=>r.forEach((v,x)=>{const X=x*S,Y=y*S;if(v===1){cx.fillStyle='#777';cx.fillRect(X,Y,S,S);cx.fillStyle='#999';cx.fillRect(X+2,Y+2,S-4,S*.3)}else if(v===2){cx.fillStyle='#a0703f';cx.fillRect(X+1,Y+1,S-2,S-2);cx.strokeStyle='#6b4420';cx.strokeRect(X+3,Y+3,S-6,S/2-3);cx.strokeRect(X+3,Y+S/2,S-6,S/2-3)}
+  else{if((x+y)%2){cx.fillStyle='#4a9a44';cx.fillRect(X,Y,S,S)}if(exit&&x===exit[0]&&y===exit[1]){cx.fillStyle=mons.length?'#555':'#ffd23f';cx.fillRect(X+S*.15,Y+S*.15,S*.7,S*.7);cx.fillStyle='#000';cx.font=`${S*.5}px DotGothic16`;cx.textAlign='center';cx.fillText('出',X+S/2,Y+S*.68)}const it=items.get(x+','+y);if(it){cx.fillStyle=it==='火'?'#ff7a1a':'#4f7dff';cx.fillRect(X+S*.2,Y+S*.2,S*.6,S*.6);cx.fillStyle='#fff';cx.font=`${S*.45}px DotGothic16`;cx.textAlign='center';cx.fillText(it,X+S/2,Y+S*.66)}}}));
+ for(const b of bombs){const s2=1+Math.sin(b.t*20)*.08;cx.fillStyle='#222';cx.beginPath();cx.arc((b.x+.5)*S,(b.y+.55)*S,S*.36*s2,0,7);cx.fill();cx.fillStyle='#ff7a1a';cx.beginPath();cx.arc((b.x+.7)*S,(b.y+.15)*S,S*.08,0,7);cx.fill()}
+ for(const f of fire){cx.fillStyle=`rgba(255,${140+Math.random()*80|0},40,${f.t*2})`;cx.fillRect(f.x*S,f.y*S,S,S)}
+ for(const m of mons){const X=(m.rx+.5)*S,Y=(m.ry+.5)*S;cx.fillStyle='#c77dff';cx.beginPath();cx.arc(X,Y,S*.38,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(X-S*.12,Y-S*.05,S*.1,0,7);cx.arc(X+S*.12,Y-S*.05,S*.1,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(X-S*.12,Y-S*.03,S*.05,0,7);cx.arc(X+S*.12,Y-S*.03,S*.05,0,7);cx.fill()}
+ if(P){const X=(P.rx+.5)*S,Y=(P.ry+.5)*S;cx.fillStyle='#fff';cx.beginPath();cx.arc(X,Y,S*.36,0,7);cx.fill();cx.fillStyle='#ff5d8f';cx.fillRect(X-S*.36,Y-S*.1,S*.72,S*.12);cx.fillStyle='#222';cx.fillRect(X-S*.14,Y-S*.05,S*.06,S*.12);cx.fillRect(X+S*.08,Y-S*.05,S*.06,S*.12)}}
+ cx.fillStyle='#fff';cx.font=`${S*.55}px DotGothic16`;cx.textAlign='left';if(st!=='title')cx.fillText(`ステージ${lv}　残り${lives}　火力${power}　爆弾${maxB}　敵${mons?mons.length:0}`,S*.2,S*.7);
+ cx.textAlign='center';if(st!=='play'){cx.fillStyle='#000b';cx.fillRect(S*2,S*4,S*11,S*5);cx.fillStyle='#ffd23f';cx.font=`${S}px DotGothic16`;cx.fillText(st==='title'?'ばくだんめいろ':msg,S*7.5,S*5.8);cx.fillStyle='#fff';cx.font=`${S*.5}px DotGothic16`;
+  (st==='title'?['爆弾でブロックとモンスターを倒そう','敵を全部倒して「出」へ。火＝火力UP 弾＝爆弾UP','タップ／キーでスタート']:[st==='clear'?'タップで次のステージ':'タップで最初から']).forEach((l,i)=>cx.fillText(l,S*7.5,S*6.8+i*S*.7))}
+ requestAnimationFrame(draw)};
+let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(st==='play')update(dt);requestAnimationFrame(loop)};load();st='title';requestAnimationFrame(loop);requestAnimationFrame(draw);
+}
+</script></body></html>

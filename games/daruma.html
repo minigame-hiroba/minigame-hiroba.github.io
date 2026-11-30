@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>だるまさんがころんだ</title>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Maru+Gothic:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#f2a65a;font-family:"Zen Maru Gothic",sans-serif;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#go{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);width:min(70vw,300px);height:80px;border:0;border-radius:40px;background:#c0392b;color:#fff;font:400 30px "Yuji Syuku";box-shadow:0 6px 0 #7a1f16;touch-action:none}
+#go.on{transform:translate(-50%,4px);box-shadow:0 2px 0 #7a1f16}
+</style></head><body><canvas id="cv"></canvas><button id="go">おして すすむ</button>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),btn=document.getElementById('go');let W,H;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};addEventListener('resize',rs);rs();
+let ac;const tone=(f,d=.15,t='triangle',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('darB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('darB',v)}catch(e){}};
+const PH='だるまさんがころんだ';let st='title',lv=1,pos,hold=0,oni,idx,timer,look,msg='',msgT=0,t=0,walk=0,grace;
+const reset=()=>{pos=0;oni='chant';idx=0;timer=.5;look=0;grace=0};
+const press=v=>{hold=v;btn.classList.toggle('on',!!v);if(v){try{ac=ac||new AudioContext()}catch(e){}if(st!=='play'){if(st==='over')lv=1;reset();st='play';hold=0}}};
+btn.addEventListener('pointerdown',e=>{e.preventDefault();press(1)});addEventListener('pointerup',()=>press(0));addEventListener('pointercancel',()=>press(0));
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();press(1)}});addEventListener('keyup',e=>{if(e.code==='Space')press(0)});
+const update=dt=>{t+=dt;msgT-=dt;if(st!=='play')return;const spd=.09;
+ if(hold&&oni!=='look'){pos+=spd*dt;walk+=dt*10}if(hold&&oni==='look'){if(grace>0)grace-=dt;else{st='over';msg='うごいた！ みーつけた！';tone(200,.5,'sawtooth',.06);if(lv-1>gb())sb(lv-1);return}}
+ if(pos>=1){st='clear';msg=`タッチ！ レベル${lv}クリア`;[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.15,'square',.05),i*90));lv++;if(lv-1>gb())sb(lv-1);return}
+ timer-=dt;if(timer>0)return;
+ if(oni==='chant'){idx++;const sp=Math.max(.06,.32-lv*.025)*(.4+Math.random()*1.4);timer=idx<PH.length?sp:.01;tone(330+idx*20,.1,'triangle',.04);if(idx>PH.length){oni='look';look=0;timer=1+Math.random()*1.5;grace=.12+Math.max(0,.15-lv*.02);tone(600,.2,'square',.05)}}
+ else if(oni==='look'){oni='chant';idx=0;timer=.4+Math.random()*.8}};
+const draw=()=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f28a4a');g.addColorStop(.45,'#f7c27a');g.addColorStop(.46,'#d9b886');g.addColorStop(1,'#c9a06a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#fff3c4';cx.beginPath();cx.arc(W*.8,H*.25,50,0,7);cx.fill();cx.fillStyle='#6b4a8a';cx.fillRect(0,H*.32,W,H*.14);cx.fillStyle='#8a6aa0';for(let i=0;i<8;i++)cx.fillRect(W*i/8+10,H*.34,W/10,H*.05);
+ const tx=W/2,ty=H*.42;cx.fillStyle='#5a3a1a';cx.fillRect(tx-14,ty-40,28,70);cx.fillStyle='#3a6a2a';cx.beginPath();cx.arc(tx,ty-70,60,0,7);cx.arc(tx-40,ty-40,40,0,7);cx.arc(tx+40,ty-40,40,0,7);cx.fill();
+ const ox=tx,oyy=ty+20,face=oni==='look';cx.fillStyle='#c0392b';cx.beginPath();cx.ellipse(ox,oyy,26,30,0,0,7);cx.fill();cx.beginPath();cx.arc(ox,oyy-34,20,0,7);cx.fill();
+ if(face){cx.fillStyle='#fff3e0';cx.beginPath();cx.arc(ox,oyy-34,14,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(ox-5,oyy-36,3,0,7);cx.arc(ox+5,oyy-36,3,0,7);cx.fill();cx.strokeStyle='#000';cx.lineWidth=2;cx.beginPath();cx.moveTo(ox-10,oyy-44);cx.lineTo(ox-2,oyy-41);cx.moveTo(ox+10,oyy-44);cx.lineTo(ox+2,oyy-41);cx.stroke()}
+ else{cx.fillStyle='#ffd23f';cx.font='18px "Yuji Syuku"';cx.textAlign='center';cx.fillText('福',ox,oyy+6)}
+ const by=H*.88-(H*.88-(ty+60))*Math.min(1,pos||0),sc=1-(pos||0)*.5,bx=W/2+40*(1-(pos||0)),bob=hold&&oni!=='look'?Math.abs(Math.sin(walk))*6:0;
+ cx.save();cx.translate(bx,by-bob);cx.scale(sc,sc);cx.fillStyle='#0003';cx.beginPath();cx.ellipse(0,bob/sc,22,6,0,0,7);cx.fill();cx.fillStyle='#1e63d6';cx.fillRect(-14,-60,28,38);cx.fillStyle='#333';const lg=hold&&oni!=='look'?Math.sin(walk)*8:0;cx.fillRect(-12,-24,9,24+lg*.5);cx.fillRect(3,-24,9,24-lg*.5);cx.fillStyle='#f6d7b0';cx.beginPath();cx.arc(0,-74,16,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(0,-80,17,Math.PI,0);cx.fill();cx.fillStyle='#ffd23f';cx.fillRect(-18,-82,36,6);cx.restore();
+ cx.textAlign='center';cx.font=`${Math.min(44,W/11)}px "Yuji Syuku"`;cx.fillStyle='#3a1a0a';
+ if(st==='play'){cx.fillText(oni==='look'?'……':PH.slice(0,idx),W/2,H*.15);cx.font='16px "Zen Maru Gothic"';cx.fillText(`レベル ${lv}`,W/2,H*.2);cx.fillStyle='#3a1a0a55';cx.fillRect(W*.1,H*.22,W*.8,6);cx.fillStyle='#c0392b';cx.fillRect(W*.1,H*.22,W*.8*Math.min(1,pos),6)}
+ else{cx.fillText(st==='title'?'だるまさんがころんだ':msg,W/2,H*.15);cx.font='16px "Zen Maru Gothic"';cx.fillText(st==='title'?'ボタン（スペース）を押している間すすむ。鬼がふり向いたら手をはなす！':'ボタンを押して'+(st==='clear'?'次のレベルへ':'もう一回'),W/2,H*.21);cx.fillText(`ベスト レベル${gb()}`,W/2,H*.25)}};
+let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

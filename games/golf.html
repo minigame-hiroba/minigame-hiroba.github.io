@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>パターゴルフ</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2d5a27;font-family:"Dela Gothic One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=600;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.06,t='triangle',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+// [開始x,y, カップx,y, パー, 壁[x,y,w,h]..., 砂[x,y,r]]
+const HOLES=[
+ {s:[180,520],h:[180,100],par:2,w:[],sand:[]},
+ {s:[80,520],h:[280,100],par:3,w:[[0,280,240,24]],sand:[]},
+ {s:[180,530],h:[180,90],par:3,w:[[100,300,160,24]],sand:[[180,200,40]]},
+ {s:[60,530],h:[300,80],par:3,w:[[120,150,24,450],[216,0,24,420]],sand:[]},
+ {s:[180,530],h:[180,80],par:3,w:[[60,220,90,20],[210,220,90,20],[150,380,60,20]],sand:[[90,450,36],[270,450,36]]},
+ {s:[300,540],h:[60,70],par:4,w:[[0,160,250,22],[110,330,250,22]],sand:[[300,250,34]],mv:[60,450,80,18,120]},
+ {s:[180,540],h:[180,70],par:3,w:[[40,300,120,22],[200,300,120,22]],sand:[],mv:[130,180,100,18,140]},
+ {s:[60,540],h:[300,540],par:4,w:[[160,120,40,480]],sand:[[80,200,30],[280,200,30]]},
+ {s:[180,550],h:[180,60],par:4,w:[[0,150,140,20],[220,150,140,20],[80,300,200,20],[0,440,130,20],[230,440,130,20]],sand:[[180,230,30]],mv:[60,380,70,16,160]},
+];
+let hi=0,ball,strokes,card=[],aim=null,st='play',msgT=0,t=0;
+const load=()=>{const H0=HOLES[hi];ball={x:H0.s[0],y:H0.s[1],vx:0,vy:0,in:0};strokes=0};load();
+const walls=()=>{const H0=HOLES[hi]||HOLES[0],w=H0.w.slice();if(H0.mv){const[x,y,ww,hh,sp]=H0.mv;w.push([(GW-ww)/2+Math.sin(t*sp/150)*((GW-ww)/2-6),y,ww,hh])}return w};
+const pt=e=>[(e.clientX-ox)/s,(e.clientY-oy)/s];
+addEventListener('pointerdown',e=>{try{ac=ac||new AudioContext()}catch(x){}if(st==='done'){hi=0;card=[];st='play';load();return}if(Math.hypot(ball.vx,ball.vy)>5||ball.in)return;const[x,y]=pt(e);aim={sx:x,sy:y,x,y}});
+addEventListener('pointermove',e=>{if(aim){const[x,y]=pt(e);aim.x=x;aim.y=y}});
+addEventListener('pointerup',()=>{if(!aim)return;const dx=aim.sx-aim.x,dy=aim.sy-aim.y,p=Math.min(160,Math.hypot(dx,dy));if(p>6){const a=Math.atan2(dy,dx);ball.vx=Math.cos(a)*p*5.2;ball.vy=Math.sin(a)*p*5.2;strokes++;beep(300,.08)}aim=null});
+const update=dt=>{t+=dt;if(ball.in){msgT-=dt;if(msgT<=0){card.push(strokes);hi++;if(hi>=HOLES.length){st='done'}else load()}return}
+ const H0=HOLES[hi],n=6;for(let k=0;k<n;k++){ball.x+=ball.vx*dt/n;ball.y+=ball.vy*dt/n;
+  for(const[x,y,w,h]of[...walls(),[-20,0,20,GH],[GW,0,20,GH],[0,-20,GW,20],[0,GH,GW,20]]){const nx=Math.max(x,Math.min(ball.x,x+w)),ny=Math.max(y,Math.min(ball.y,y+h)),dx=ball.x-nx,dy=ball.y-ny,d=Math.hypot(dx,dy);
+   if(d<6){if(d===0){ball.vy*=-1;continue}const ux=dx/d,uy=dy/d,dot=ball.vx*ux+ball.vy*uy;if(dot<0){ball.vx-=2*dot*ux*.85;ball.vy-=2*dot*uy*.85;beep(180,.03,'square',.03)}ball.x=nx+ux*6;ball.y=ny+uy*6}}}
+ let fr=.9;for(const[x,y,r]of H0.sand)if(Math.hypot(ball.x-x,ball.y-y)<r)fr=3.5;const sp=Math.hypot(ball.vx,ball.vy),ns=Math.max(0,sp-(60+sp*fr)*dt);if(sp>0){ball.vx*=ns/sp;ball.vy*=ns/sp}
+ const dh=Math.hypot(ball.x-H0.h[0],ball.y-H0.h[1]);if(dh<9&&sp<380){ball.in=1;msgT=1.6;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square',.05),i*90))}else if(dh<16&&sp<120){ball.vx+=(H0.h[0]-ball.x)*2*dt*10;ball.vy+=(H0.h[1]-ball.y)*2*dt*10}};
+const name=d=>d<=-2?'イーグル！':d===-1?'バーディー！':d===0?'パー':d===1?'ボギー':d+' オーバー';
+const draw=()=>{cx.fillStyle='#2d5a27';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#8a5a2b';cx.fillRect(-10,-10,GW+20,GH+20);for(let y=0;y<GH;y+=30){cx.fillStyle=(y/30)%2?'#5cb84a':'#66c454';cx.fillRect(0,y,GW,30)}
+ const H0=HOLES[hi]||HOLES[0];for(const[x,y,r]of H0.sand){cx.fillStyle='#e8d39a';cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+ for(const[x,y,w,h]of walls()){cx.fillStyle='#8a5a2b';cx.fillRect(x,y,w,h);cx.fillStyle='#a8743d';cx.fillRect(x,y,w,4)}
+ cx.fillStyle='#1a2a12';cx.beginPath();cx.arc(H0.h[0],H0.h[1],9,0,7);cx.fill();cx.strokeStyle='#eee';cx.lineWidth=2;cx.beginPath();cx.moveTo(H0.h[0],H0.h[1]);cx.lineTo(H0.h[0],H0.h[1]-40);cx.stroke();cx.fillStyle='#e53935';cx.beginPath();cx.moveTo(H0.h[0],H0.h[1]-40);cx.lineTo(H0.h[0]+20,H0.h[1]-33);cx.lineTo(H0.h[0],H0.h[1]-26);cx.fill();
+ if(aim){const dx=aim.sx-aim.x,dy=aim.sy-aim.y,p=Math.min(160,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);cx.strokeStyle=`hsl(${120-p*.75},90%,45%)`;cx.lineWidth=4;cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(ball.x,ball.y);cx.lineTo(ball.x+Math.cos(a)*p,ball.y+Math.sin(a)*p);cx.stroke();cx.setLineDash([])}
+ if(!ball.in){cx.fillStyle='#0003';cx.beginPath();cx.arc(ball.x+2,ball.y+2,6,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(ball.x,ball.y,6,0,7);cx.fill()}
+ cx.fillStyle='#fff';cx.strokeStyle='#1a3a12';cx.lineWidth=4;const T=(str,x,y,z,a='left')=>{cx.font=z+'px "Dela Gothic One"';cx.textAlign=a;cx.strokeText(str,x,y);cx.fillText(str,x,y)};
+ if(st==='play'){T(`ホール ${hi+1}/9  パー${H0.par}`,10,26,16);T(`${strokes} 打`,GW-10,26,16,'right');const tot=card.reduce((a,b)=>a+b,0)-HOLES.slice(0,card.length).reduce((a,h)=>a+h.par,0);T(`合計 ${tot>0?'+':''}${tot}`,GW-10,48,13,'right');
+  if(ball.in)T(strokes===1?'ホールインワン！':name(strokes-H0.par),GW/2,GH/2,32,'center');if(hi===0&&!strokes&&!aim)T('ボールから引っぱって離すと打てる',GW/2,GH-20,13,'center')}
+ if(st==='done'){cx.fillStyle='#000a';cx.fillRect(0,0,GW,GH);const tot=card.reduce((a,b)=>a+b,0),par=HOLES.reduce((a,h)=>a+h.par,0);T('ラウンド終了',GW/2,GH*.3,30,'center');T(`${tot} 打（パー${par}）`,GW/2,GH*.4,22,'center');T(tot-par<=0?'すばらしい！':'おつかれさま',GW/2,GH*.47,18,'center');
+  card.forEach((c,i)=>T(`${i+1}:${c}`,40+(i%5)*70,GH*.58+Math.floor(i/5)*28,15));T('タップでもう一回',GW/2,GH*.75,16,'center')}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

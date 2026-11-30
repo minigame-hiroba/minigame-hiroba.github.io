@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>エアホッケー</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2a;font-family:"Dela Gothic One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=600;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH)*.96;ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.04,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const GOAL=110,PR=14,MR=24;let me,cp,pk,sc=[0,0],st='title',lvl=1,msgT=0,msg='';
+const reset=dir=>{me={x:GW/2,y:GH-70,px:GW/2,py:GH-70};cp={x:GW/2,y:70,px:GW/2,py:70};pk={x:GW/2,y:GH/2+(dir||1)*60,vx:0,vy:0}};reset();
+let tx=GW/2,ty=GH-70;
+addEventListener('pointermove',e=>{tx=(e.clientX-ox)/s;ty=(e.clientY-oy)/s});
+addEventListener('pointerdown',e=>{tx=(e.clientX-ox)/s;ty=(e.clientY-oy)/s;try{ac=ac||new AudioContext()}catch(x){}if(st!=='play'){sc=[0,0];reset(1);st='play'}});
+const hitM=(m,dt)=>{const dx=pk.x-m.x,dy=pk.y-m.y,d=Math.hypot(dx,dy);if(d<PR+MR&&d>0){const nx=dx/d,ny=dy/d;pk.x=m.x+nx*(PR+MR);pk.y=m.y+ny*(PR+MR);
+ const mvx=(m.x-m.px)/dt,mvy=(m.y-m.py)/dt,rv=(pk.vx-mvx)*nx+(pk.vy-mvy)*ny;if(rv<0){pk.vx-=1.9*rv*nx;pk.vy-=1.9*rv*ny;beep(300,.03,'triangle',.08)}const sp=Math.hypot(pk.vx,pk.vy);if(sp>1100){pk.vx*=1100/sp;pk.vy*=1100/sp}}};
+const update=dt=>{if(msgT>0){msgT-=dt;return}
+ me.px=me.x;me.py=me.y;const cl=(v,a,b)=>Math.max(a,Math.min(b,v));me.x=cl(tx,MR,GW-MR);me.y=cl(ty,GH/2+MR,GH-MR);
+ cp.px=cp.x;cp.py=cp.y;const spd=(280+lvl*60)*dt;let gx,gy;
+ if(pk.y<GH/2&&pk.vy<200){gx=pk.x;gy=pk.y-8}else{gx=GW/2+(pk.x-GW/2)*.5;gy=60}
+ const dx=gx-cp.x,dy=gy-cp.y,dd=Math.hypot(dx,dy);if(dd>1){cp.x+=dx/dd*Math.min(spd,dd);cp.y+=dy/dd*Math.min(spd,dd)}cp.x=cl(cp.x,MR,GW-MR);cp.y=cl(cp.y,MR,GH/2-MR);
+ const n=4;for(let i=0;i<n;i++){pk.x+=pk.vx*dt/n;pk.y+=pk.vy*dt/n;hitM(me,dt);hitM(cp,dt);
+  if(pk.x<PR){pk.x=PR;pk.vx=Math.abs(pk.vx)*.9;beep(200)}if(pk.x>GW-PR){pk.x=GW-PR;pk.vx=-Math.abs(pk.vx)*.9;beep(200)}
+  const inG=Math.abs(pk.x-GW/2)<GOAL/2;
+  if(pk.y<PR){if(inG&&pk.y<-PR){goal(0);return}if(!inG){pk.y=PR;pk.vy=Math.abs(pk.vy)*.9;beep(200)}}
+  if(pk.y>GH-PR){if(inG&&pk.y>GH+PR){goal(1);return}if(!inG){pk.y=GH-PR;pk.vy=-Math.abs(pk.vy)*.9;beep(200)}}}
+ pk.vx*=1-.25*dt;pk.vy*=1-.25*dt};
+const goal=w=>{sc[w]++;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(w?220-i*40:f,.15,'square',.06),i*100));msg=w?'CPUのゴール…':'ゴール！';msgT=1.2;
+ if(sc[w]>=7){st='over';msg=w?'CPUの勝ち…':'あなたの勝ち！';if(!w)lvl++;msgT=0}reset(w?1:-1)};
+const draw=()=>{cx.fillStyle='#0d1b2a';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#eaf6ff';cx.beginPath();cx.roundRect(-10,-10,GW+20,GH+20,30);cx.fill();cx.fillStyle='#f8fcff';cx.fillRect(0,0,GW,GH);
+ cx.fillStyle='#cfe6f5';for(let y=12;y<GH;y+=24)for(let x=12;x<GW;x+=24)cx.fillRect(x,y,2,2);
+ cx.strokeStyle='#4fb3e8';cx.lineWidth=3;cx.beginPath();cx.moveTo(0,GH/2);cx.lineTo(GW,GH/2);cx.stroke();cx.beginPath();cx.arc(GW/2,GH/2,50,0,7);cx.stroke();
+ cx.strokeStyle='#ff6b6b';cx.beginPath();cx.arc(GW/2,GH,70,Math.PI,0);cx.stroke();cx.strokeStyle='#4f7dff';cx.beginPath();cx.arc(GW/2,0,70,0,Math.PI);cx.stroke();
+ cx.fillStyle='#1b263b';cx.fillRect(GW/2-GOAL/2,-10,GOAL,10);cx.fillRect(GW/2-GOAL/2,GH,GOAL,10);
+ cx.font='64px "Dela Gothic One"';cx.textAlign='center';cx.fillStyle='#4f7dff33';cx.fillText(sc[1],GW/2,GH/2-60);cx.fillStyle='#ff6b6b33';cx.fillText(sc[0],GW/2,GH/2+110);
+ const mal=(m,c)=>{cx.fillStyle='#0002';cx.beginPath();cx.arc(m.x+3,m.y+4,MR,0,7);cx.fill();cx.fillStyle=c;cx.beginPath();cx.arc(m.x,m.y,MR,0,7);cx.fill();cx.fillStyle='#fff4';cx.beginPath();cx.arc(m.x,m.y,MR*.55,0,7);cx.fill();cx.fillStyle=c;cx.beginPath();cx.arc(m.x,m.y,MR*.4,0,7);cx.fill()};
+ cx.fillStyle='#0003';cx.beginPath();cx.arc(pk.x+2,pk.y+3,PR,0,7);cx.fill();cx.fillStyle='#1b263b';cx.beginPath();cx.arc(pk.x,pk.y,PR,0,7);cx.fill();cx.strokeStyle='#ffd23f';cx.lineWidth=2;cx.beginPath();cx.arc(pk.x,pk.y,PR-4,0,7);cx.stroke();
+ mal(cp,'#4f7dff');mal(me,'#ff5a5f');
+ cx.fillStyle='#1b263b';cx.font='28px "Dela Gothic One"';
+ if(msgT>0||st==='over')cx.fillText(msg,GW/2,GH/2+10);
+ if(st==='title'){cx.fillText('エアホッケー',GW/2,GH/2-10);cx.font='15px "Dela Gothic One"';cx.fillText('指／マウスで赤いマレットを動かす',GW/2,GH/2+30);cx.fillText('7点先取！タップでスタート',GW/2,GH/2+56)}
+ if(st==='over'){cx.font='15px "Dela Gothic One"';cx.fillText('タップでもう一回（CPUレベル '+lvl+'）',GW/2,GH/2+44)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000)||.016;last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

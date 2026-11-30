@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>七並べ</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#1d5e3a;color:#fff;font-family:"Zen Maru Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px}
+.op{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px}.op div{background:#0003;border-radius:10px;padding:6px 10px;text-align:center}.op .turn{background:#ffd23f;color:#3a2a0a}
+#bd{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;width:min(98vw,640px)}
+.s{aspect-ratio:.7;border-radius:4px;background:#0002;font:400 clamp(9px,2.6vw,15px) "Mochiy Pop One";display:grid;place-items:center;color:#fff4}
+.s.on{background:#fff;color:#222}.s.on.r{color:#d32f2f}
+#log{font:400 16px "Mochiy Pop One";min-height:2.6em;text-align:center}
+#me{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:680px}
+.c{width:46px;height:66px;border-radius:6px;background:#fff;color:#222;border:3px solid transparent;font:400 16px "Mochiy Pop One";padding:2px;cursor:pointer;position:relative}
+.c.r{color:#d32f2f}.c b{position:absolute;right:3px;bottom:1px;font-size:18px}.c.ok{border-color:#ffd23f;transform:translateY(-6px)}.c:disabled{opacity:.6;cursor:default}
+.row{display:flex;gap:8px}.row button.x{font:400 16px "Mochiy Pop One";border:0;border-radius:99px;background:#ffd23f;color:#3a2a0a;padding:10px 22px;cursor:pointer}
+.row button.x:disabled{opacity:.4}
+</style></head><body>
+<div class="op" id="op"></div>
+<div id="bd"></div>
+<div id="log">7のカードは最初に場に出ているよ。となりに続く数字を出そう</div>
+<div id="me"></div>
+<div class="row"><button class="x" id="ps">パス</button><button class="x" id="go">配る</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],NM=['あなた','うさぎ','くま','きつね'];
+let ac;const beep=(f,d=.06,t='triangle',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+let H,B,turn,pass,rank,out,busy;
+const can=c=>!B[c.s][c.r]&&((c.r<13&&B[c.s][c.r+1])||(c.r>1&&B[c.s][c.r-1]));
+const deal=()=>{try{ac=ac||new AudioContext()}catch(e){}const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r});d.sort(()=>Math.random()-.5);H=[[],[],[],[]];d.forEach((c,i)=>H[i%4].push(c));
+ B=[...Array(4)].map(()=>Array(14).fill(0));for(let p=0;p<4;p++)H[p]=H[p].filter(c=>{if(c.r===7){B[c.s][7]=1;return false}return true});H.forEach(h=>h.sort((a,b)=>a.s-b.s||a.r-b.r));
+ pass=[0,0,0,0];rank=[];out=new Set();turn=0;busy=0;$('go').hidden=true;$('log').textContent='あなたの番。光っているカードが出せるよ';render()};
+const render=()=>{$('op').innerHTML=[1,2,3].map(i=>`<div class="${turn===i?'turn':''}">${NM[i]}<br>${out.has(i)?(H[i].length?'脱落':'あがり'):H[i].length+'枚'}　パス${pass[i]}/3</div>`).join('');
+ $('bd').innerHTML=[0,1,2,3].map(s=>[...Array(13)].map((_,k)=>{const r=k+1,on=B[s][r];return`<div class="s ${on?'on':''} ${s===1||s===2?'r':''}">${on?SU[s]+RK[r]:''}</div>`}).join('')).join('');
+ const my=turn===0&&!busy&&!out.has(0);$('me').innerHTML=H[0].map((c,k)=>`<button class="c ${c.s===1||c.s===2?'r':''} ${my&&can(c)?'ok':''}" data-k="${k}" ${my&&can(c)?'':'disabled'}>${RK[c.r]}<b>${SU[c.s]}</b></button>`).join('');
+ $('ps').disabled=!my;$('ps').textContent=`パス（残り${3-pass[0]}回）`};
+const play=(p,c)=>{B[c.s][c.r]=1;H[p].splice(H[p].indexOf(c),1);beep(500+c.r*30);if(!H[p].length){out.add(p);rank.push(p)}return`${NM[p]}：${SU[c.s]}${RK[c.r]}を出した`+(!H[p].length?`　${NM[p]}があがった！`:'')};
+const doPass=p=>{pass[p]++;if(pass[p]>3){out.add(p);for(const c of H[p])B[c.s][c.r]=1;const t=`${NM[p]}：パスしすぎで脱落…（手札は場に出た）`;H[p]=[];return t}return`${NM[p]}：パス（${pass[p]}回目）`};
+const next=()=>{const left=[0,1,2,3].filter(i=>!out.has(i));if(left.length<=1||out.has(0)){left.forEach(i=>{if(!rank.includes(i))rank.push(i)});const me=rank.indexOf(0);$('log').textContent=out.has(0)&&!H[0].length&&pass[0]<=3?`あなたは${me+1}位！`:pass[0]>3?'あなたは脱落…':`あなたは${me+1}位`;turn=-1;$('go').hidden=false;$('go').textContent='もう一回';render();return}
+ do turn=(turn+1)%4;while(out.has(turn));if(turn===0){busy=0;render();return}busy=1;render();
+ setTimeout(()=>{const ok=H[turn].filter(can);let t;if(ok.length){ok.sort((a,b)=>{const far=c=>{const dir=c.r>7?1:-1;return H[turn].filter(x=>x.s===c.s&&(x.r-c.r)*dir>0).length};return far(b)-far(a)});t=play(turn,ok[0])}else t=doPass(turn);$('log').textContent=t;render();setTimeout(next,600)},700)};
+$('me').onclick=e=>{const b=e.target.closest('.c');if(!b||b.disabled)return;const c=H[0][+b.dataset.k];$('log').textContent=play(0,c);busy=1;render();setTimeout(next,500)};
+$('ps').onclick=()=>{if(turn!==0||busy)return;if(H[0].some(can)&&pass[0]>=3){$('log').textContent='もうパスできない！ 出せるカードを出そう';return}$('log').textContent=doPass(0);busy=1;render();setTimeout(next,500)};
+$('go').onclick=deal;H=[[],[],[],[]];B=[...Array(4)].map(()=>Array(14).fill(0));pass=[0,0,0,0];out=new Set();turn=-1;render();
+}
+</script></body></html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ダンジョン10階</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#1a1716;color:#fff;font-family:"DotGothic16",monospace;display:flex;justify-content:center}
+.w{width:min(100%,560px);padding:10px;display:flex;flex-direction:column;gap:10px}
+.win{background:#000;border:3px solid #fff;border-radius:8px;padding:10px 14px}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:15px}
+.bar{height:8px;background:#333;border-radius:4px;overflow:hidden;margin-top:2px}.bar i{display:block;height:100%}
+#sc{height:min(40vh,280px);border-radius:8px;background:linear-gradient(#3a3330,#2a2523);position:relative;overflow:hidden;display:grid;place-items:center;border:3px solid #fff}
+#sc::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 38px,#0003 38px 40px),repeating-linear-gradient(90deg,transparent 0 78px,#0002 78px 80px)}
+.mon{position:relative;display:grid;place-items:center;transition:transform .1s}
+.mon .b{width:var(--s);height:var(--s);border-radius:46% 46% 40% 40%;background:var(--c);display:grid;place-items:center;font-size:calc(var(--s)*.45);color:#000a;box-shadow:inset -10px -10px 0 #0003}
+.mon.hit{animation:sh .3s}@keyframes sh{25%{transform:translateX(-10px);filter:brightness(3)}75%{transform:translateX(10px)}}
+.hp{position:absolute;bottom:-18px;width:100%;height:6px;background:#300;border-radius:3px}.hp i{display:block;height:100%;background:#f44}
+.torch{position:absolute;top:30%;width:10px;height:30px;background:#6b4a2b}.torch::before{content:"";position:absolute;top:-18px;left:-6px;width:22px;height:22px;border-radius:50% 50% 40% 40%;background:radial-gradient(#ffe066,#ff7a1a);animation:fl .3s infinite alternate}@keyframes fl{to{transform:scale(1.1,.9)}}
+#log{min-height:96px;font-size:16px;line-height:1.6;white-space:pre-line}
+#cmd{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cmd button{font:inherit;font-size:17px;background:#000;color:#fff;border:2px solid #fff;border-radius:6px;padding:12px;cursor:pointer;text-align:left}
+#cmd button:hover,#cmd button:focus-visible{background:#fff;color:#000}
+#cmd button:disabled{opacity:.35}
+.door{display:flex;gap:16px}.door div{width:70px;height:100px;background:#6b4a2b;border:4px solid #3b2a1a;border-radius:35px 35px 0 0;display:grid;place-items:center;font-size:28px;color:#ffd23f}
+</style></head><body><div class="w">
+<div class="win st" id="st"></div>
+<div id="sc"></div>
+<div class="win" id="log"></div>
+<div id="cmd"></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+let ac;const beep=(f,d=.08,t='square',v=.04)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const MON=[['スライム','#6fd16b','液',18,5,1,6],['こうもり','#8a6bd1','翼',14,7,0,7],['ゴブリン','#9bbf4a','鬼',26,8,2,10],['がいこつ','#e8e2d0','骨',32,10,3,13],['オーク','#7a9a5a','豚',45,12,4,18],['まどうし','#5a6be0','魔',38,15,2,20],['ゴーレム','#9a8a7a','岩',70,14,8,28],['ミノタウロス','#a0603a','牛',85,18,6,35],['ドラゴン','#d63c3c','竜',260,24,10,0]];
+let P,floor,en,mode,best;try{best=+localStorage.getItem('rpgB')||0}catch(e){best=0}
+const st=()=>{$('st').innerHTML=`<div>Lv ${P.lv}</div><div>${floor}F</div><div>金 ${P.g}</div><div>薬 ${P.pot}</div>
+ <div style="grid-column:span 2">HP ${P.hp}/${P.mhp}<div class="bar"><i style="width:${P.hp/P.mhp*100}%;background:#5bd16b"></i></div></div><div style="grid-column:span 2">MP ${P.mp}/${P.mmp}<div class="bar"><i style="width:${P.mp/P.mmp*100}%;background:#4f9dff"></i></div></div>
+ <div>攻 ${P.atk}</div><div>守 ${P.def}</div><div style="grid-column:span 2">次Lvまで ${P.next-P.xp}</div>`};
+const log=t=>$('log').textContent=t;
+const cmd=list=>{$('cmd').innerHTML=list.map((c,i)=>`<button data-i="${i}" ${c[2]?'disabled':''}>${c[0]}</button>`).join('');$('cmd').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){beep(700,.03);list[+b.dataset.i][1]()}}};
+const scene=h=>$('sc').innerHTML=`<i class="torch" style="left:12%"></i><i class="torch" style="right:12%"></i>${h}`;
+const newGame=()=>{P={lv:1,hp:40,mhp:40,mp:10,mmp:10,atk:9,def:3,xp:0,next:12,g:20,pot:2};floor=1;st();scene('<div style="font-size:30px;text-align:center;line-height:1.4">ダンジョン10階<br><small style="font-size:16px">地下10階のドラゴンを倒せ</small></div>');log('三つの扉から道を選び、地下へ進もう。\n途中で力をつけないとドラゴンには勝てない。'+(best?`\n最高到達：${best}F`:''));cmd([['冒険をはじめる',rooms]])};
+const rooms=()=>{st();if(floor===10){fight(8);return}
+ const pool=['戦','戦','戦','宝','泉','店'],ds=[0,1,2].map(()=>pool[Math.random()*pool.length|0]);
+ scene(`<div class="door">${ds.map(d=>`<div>${Math.random()<.35&&d!=='戦'?'？':d==='戦'?'！':'？'}</div>`).join('')}</div>`);
+ log(`地下${floor}階。扉が三つある。どれを開ける？`);cmd([['左の扉',()=>open(ds[0])],['まん中の扉',()=>open(ds[1])],['右の扉',()=>open(ds[2])],['薬を飲む',()=>{drink();rooms()},P.pot<1||P.hp===P.mhp]])};
+const next=()=>{floor++;if(floor>best){best=floor;try{localStorage.setItem('rpgB',best)}catch(e){}}rooms()};
+const open=d=>{if(d==='戦'){const k=Math.min(7,Math.max(0,floor-1-(Math.random()*2|0)+(Math.random()<.2?1:0)));fight(k)}
+ else if(d==='宝'){const r=Math.random();scene('<div style="font-size:60px;color:#ffd23f">宝</div>');if(r<.5){const g=10+floor*6;P.g+=g;log(`宝箱だ！ ${g}ゴールドを手に入れた。`)}else if(r<.8){P.pot++;log('宝箱だ！ 薬を見つけた。')}else{P.atk+=2;log('宝箱だ！ するどい剣を手に入れた。攻撃力+2')}beep(880,.15,'triangle');st();cmd([['先へ進む',next]])}
+ else if(d==='泉'){P.hp=P.mhp;P.mp=P.mmp;scene('<div style="font-size:60px;color:#4fc3f7">泉</div>');log('いやしの泉だ。HPとMPが全回復した。');beep(660,.3,'sine');st();cmd([['先へ進む',next]])}
+ else shop()};
+const shop=()=>{scene('<div style="font-size:60px;color:#ffb347">店</div>');st();log(`あやしい商人「いらっしゃい。何か買うかい？」\n所持金 ${P.g}`);
+ const buy=(c,f,m)=>()=>{if(P.g<c)return;P.g-=c;f();beep(1000,.1,'triangle');log(m);st();shop()};
+ cmd([['薬（20金）',buy(20,()=>P.pot++,'薬を買った。'),P.g<20],['剣を研ぐ 攻+3（40金）',buy(40,()=>P.atk+=3,'攻撃力が3上がった。'),P.g<40],['盾 守+2（35金）',buy(35,()=>P.def+=2,'守備力が2上がった。'),P.g<35],['店を出る',next]])};
+const drink=()=>{if(P.pot<1)return;P.pot--;const h=Math.round(P.mhp*.6);P.hp=Math.min(P.mhp,P.hp+h);beep(660,.2,'sine');st()};
+const drawMon=()=>{const m=MON[en.k],s=en.k===8?170:90+en.k*8;scene(`<div class="mon" id="mn" style="--s:${s}px;--c:${m[1]}"><div class="b">${m[2]}</div><div class="hp"><i style="width:${Math.max(0,en.hp/en.mhp*100)}%"></i></div></div>`)};
+const fight=k=>{const m=MON[k],sc=1+Math.max(0,floor-1-k)*.15;en={k,hp:Math.round(m[3]*sc),mhp:Math.round(m[3]*sc),atk:Math.round(m[4]*sc),def:m[5],xp:Math.round(m[6]*sc)+floor,guard:0};drawMon();log(`${m[0]}があらわれた！`);turn()};
+const turn=()=>{st();cmd([['たたかう',()=>act('atk')],[`ファイア（MP4）`,()=>act('fire'),P.mp<4],['薬を飲む',()=>act('pot'),P.pot<1],['にげる',()=>act('run'),en.k===8]])};
+const act=a=>{const m=MON[en.k];let t='';
+ if(a==='atk'){const cr=Math.random()<.1,d=Math.max(1,Math.round((P.atk-en.def/2)*(0.85+Math.random()*.3)*(cr?2:1)));en.hp-=d;t=(cr?'かいしんの一撃！ ':'')+`${m[0]}に${d}のダメージ！`;hitFx()}
+ else if(a==='fire'){P.mp-=4;const d=Math.round((10+P.lv*4)*(0.9+Math.random()*.2));en.hp-=d;t=`ファイア！ ${m[0]}に${d}のダメージ！`;hitFx()}
+ else if(a==='pot'){drink();t='薬を飲んでHPが回復した。'}
+ else{if(Math.random()<.6){log('うまく逃げきった！');cmd([['先へ進む',next]]);return}t='逃げられなかった！'}
+ if(en.hp<=0){drawMon();win(t);return}drawMon();
+ setTimeout(()=>{const big=en.k===8&&Math.random()<.3,d=Math.max(1,Math.round((en.atk*(big?1.6:1)-P.def/2)*(0.85+Math.random()*.3)));P.hp-=d;beep(150,.15,'sawtooth',.05);
+  t+=`\n${m[0]}の${big?'ほのおのいき！':'こうげき！'} ${d}のダメージを受けた。`;log(t);st();if(P.hp<=0){P.hp=0;st();log(t+'\n\nあなたは力つきた……');cmd([['もう一度挑戦する',newGame]]);return}turn()},350);log(t);cmd([])};
+const hitFx=()=>{beep(300,.08);setTimeout(()=>{const e=$('mn');if(e){e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit')}},10)};
+const win=t=>{const m=MON[en.k];P.xp+=en.xp;const g=5+en.k*4+floor*2;P.g+=g;t+=`\n${m[0]}をたおした！ 経験値${en.xp}と${g}ゴールド。`;
+ while(P.xp>=P.next){P.xp-=P.next;P.lv++;P.next=Math.round(P.next*1.45);P.mhp+=9;P.hp=Math.min(P.mhp,P.hp+15);P.mmp+=3;P.mp=P.mmp;P.atk+=2;P.def+=1;t+=`\nレベル${P.lv}に上がった！`;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*90))}
+ scene('');log(t);st();if(en.k===8){scene('<div style="font-size:34px;color:#ffd23f;text-align:center">ドラゴンをたおした！<br><small style="font-size:18px">ダンジョン制覇</small></div>');try{localStorage.setItem('rpgB',11)}catch(e){}cmd([['もう一度あそぶ',newGame]]);return}cmd([['先へ進む',next]])};
+newGame();
+}
+</script></body></html>

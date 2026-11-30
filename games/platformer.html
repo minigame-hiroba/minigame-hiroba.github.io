@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ねこジャンプランド</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#8fd3ff;font-family:"Mochiy Pop One",sans-serif;overflow:hidden;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.pad{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}
+.pad div{display:flex;gap:10px}.pad button{pointer-events:auto;width:70px;height:70px;border-radius:50%;border:3px solid #fff8;background:#0003;color:#fff;font:inherit;font-size:24px;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<div class="pad"><div><button data-k="L">◀</button><button data-k="R">▶</button></div><div><button data-k="J">跳</button></div></div>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),T=32;let W,H,sc;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;sc=H/(14*T);cx.setTransform(d,0,0,d,0,0)};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.06,t='square',v=.04,sl=0)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,n);if(sl)o.frequency.exponentialRampToValueAtTime(f+sl,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+// = 地面, # ブロック, ? はてなブロック, o コイン, e 敵, ^ トゲ, F 旗, P 開始
+const LV=[
+['                                                                                                          ',
+ '                                                                                                          ',
+ '                                                                                                          ',
+ '                                                                                              F           ',
+ '                      ooo                                              ooo                    F           ',
+ '                     #####            ?#?                             #####                   F           ',
+ '                                                       o o o                          ###     F           ',
+ '            ?                                         #######                ##      ####     F           ',
+ '                    o    o                                                  ###     #####     F           ',
+ ' P       ###   o   ###  ###      e       e   ^^    e            e   e    ####    ######     F           ',
+ '=============================   ======  ===============  ===============================================  ',
+ '=============================   ======  ===============  ===============================================  ',
+ '=============================   ======  ===============  ===============================================  ',
+ '=============================   ======  ===============  ===============================================  '],
+['                                                                                                                  ',
+ '                                                                                                                  ',
+ '                                                               o o o o                                F           ',
+ '                          ?                                   #########                               F           ',
+ '                                       o o                                         ?#?#?              F           ',
+ '                  ###              ##########         ###                                             F           ',
+ '            o                                                       e      ###                ###     F           ',
+ '          #####         e                       ###          ##########                     #####     F           ',
+ '                    ########     ^^^        o                                       ##     #######     F           ',
+ ' P     e         e              #####   ^^  ###   e   e         e        e    ^^   ####  ########     F           ',
+ '===============   ==========   ======================   ==================  ==============================  ',
+ '===============   ==========   ======================   ==================  ==============================  ',
+ '===============   ==========   ======================   ==================  ==============================  ',
+ '===============   ==========   ======================   ==================  ==============================  ']];
+let li=0,map,P,ens,coins,camX,keys={},st='title',lives=3,ct=0,msg='',msgT=0,t=0,bumps=[];
+const load=()=>{const L=LV[li];map=L.map(r=>[...r]);ens=[];coins=[];map.forEach((r,y)=>r.forEach((c,x)=>{if(c==='P'){P={x:x*T,y:y*T,vx:0,vy:0,on:0,face:1,inv:0};r[x]=' '}if(c==='e'){ens.push({x:x*T,y:y*T,vx:-40,dead:0});r[x]=' '}if(c==='o'){coins.push({x:x*T+T/2,y:y*T+T/2});r[x]=' '}}));camX=0};
+const solid=(x,y)=>{const c=(map[Math.floor(y/T)]||[])[Math.floor(x/T)];return c==='='||c==='#'||c==='?'||c==='!'};
+const key=(k,v)=>{try{ac=ac||new AudioContext()}catch(e){}if(v&&st!=='play'){if(st==='clear')li++;if(st==='over'||st==='clearall'){li=0;lives=3;ct=0}load();st='play';return}keys[k]=v;if(k==='J'&&v)keys.Jp=1};
+addEventListener('keydown',e=>{const k={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'J',KeyW:'J',Space:'J'}[e.code];if(k){e.preventDefault();if(!e.repeat)key(k,1)}});
+addEventListener('keyup',e=>{const k={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'J',KeyW:'J',Space:'J'}[e.code];if(k)keys[k]=0});
+const pad=document.querySelector('.pad');pad.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){b.setPointerCapture(e.pointerId);key(b.dataset.k,1)}});pad.addEventListener('pointerup',e=>{const b=e.target.closest('button');if(b)keys[b.dataset.k]=0});
+cv.addEventListener('pointerdown',()=>{if(st!=='play')key('J',1)});
+const die=()=>{lives--;beep(300,.6,'square',.05,-250);if(lives<=0){st='over';return}msg='ミス！';msgT=1.2;load()};
+const update=dt=>{t+=dt;msgT-=dt;P.inv-=dt;const acc=keys.L?-1:keys.R?1:0;P.vx+=(acc*190-P.vx)*Math.min(1,dt*(P.on?10:4));if(acc)P.face=acc;
+ if(keys.Jp&&P.on){P.vy=-470;P.on=0;beep(500,.12,'square',.03,400)}keys.Jp=0;if(!keys.J&&P.vy<-150)P.vy+=1600*dt;
+ P.vy=Math.min(700,P.vy+1100*dt);const w=22,h=26;
+ P.x+=P.vx*dt;if(P.vx>0&&(solid(P.x+w,P.y+2)||solid(P.x+w,P.y+h-2))){P.x=Math.floor((P.x+w)/T)*T-w-.01;P.vx=0}if(P.vx<0&&(solid(P.x,P.y+2)||solid(P.x,P.y+h-2))){P.x=Math.floor(P.x/T)*T+T+.01;P.vx=0}P.x=Math.max(camX,P.x);
+ P.y+=P.vy*dt;P.on=0;if(P.vy>0&&(solid(P.x+2,P.y+h)||solid(P.x+w-2,P.y+h))){P.y=Math.floor((P.y+h)/T)*T-h;P.vy=0;P.on=1}
+ if(P.vy<0&&(solid(P.x+2,P.y)||solid(P.x+w-2,P.y))){const bx=Math.floor((P.x+w/2)/T),by=Math.floor(P.y/T);if(map[by]&&map[by][bx]==='?'){map[by][bx]='!';coins.push({x:bx*T+T/2,y:by*T-T/2,pop:.4});beep(1000,.1,'square',.04);bumps.push({x:bx,y:by,t:.15})}else beep(150,.05);P.y=Math.floor(P.y/T)*T+T;P.vy=0}
+ const cell=(map[Math.floor((P.y+h-4)/T)]||[])[Math.floor((P.x+w/2)/T)];if(cell==='^'&&P.inv<=0)die();if(cell==='F'){st=li<LV.length-1?'clear':'clearall';[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*100));return}
+ if(P.y>map.length*T)die();
+ for(const e of ens){if(e.dead){e.dead-=dt;continue}if(Math.abs(e.x-P.x)>W/sc+100)continue;e.x+=e.vx*dt;const fx=e.vx>0?e.x+T:e.x;if(solid(fx,e.y+T/2)||!solid(fx,e.y+T+2))e.vx*=-1;
+  if(P.x+w>e.x+2&&P.x<e.x+T-2&&P.y+h>e.y+8&&P.y<e.y+T){if(P.vy>50&&P.y+h<e.y+T*.6){e.dead=.5;P.vy=-330;ct+=2;beep(800,.08,'square',.04,-400)}else if(P.inv<=0)die()}}
+ ens=ens.filter(e=>e.dead===0||e.dead>0);
+ for(const c of coins){if(c.pop){c.pop-=dt;c.y-=60*dt;if(c.pop<=0){c.got=1;ct++}continue}if(Math.abs(c.x-(P.x+w/2))<18&&Math.abs(c.y-(P.y+h/2))<20){c.got=1;ct++;beep(1300,.08,'square',.03)}}coins=coins.filter(c=>!c.got);
+ camX=Math.max(camX,Math.min(P.x-W/sc*.35,map[0].length*T-W/sc));for(const b of bumps)b.t-=dt;bumps=bumps.filter(b=>b.t>0)};
+const draw=()=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6ec6ff');g.addColorStop(1,'#d6f1ff');cx.fillStyle=g;cx.fillRect(0,0,W,H);cx.save();cx.scale(sc,sc);
+ const vw=W/sc;cx.fillStyle='#fff';for(let i=0;i<12;i++){const x=((i*260-camX*.3)%(vw+300)+vw+300)%(vw+300)-150,y=40+(i%3)*40;cx.beginPath();cx.arc(x,y,20,0,7);cx.arc(x+22,y-8,24,0,7);cx.arc(x+44,y,18,0,7);cx.fill()}
+ cx.fillStyle='#7cc46a';for(let i=0;i<10;i++){const x=((i*330-camX*.5)%(vw+400)+vw+400)%(vw+400)-200;cx.beginPath();cx.arc(x,10*T,110,Math.PI,0);cx.fill()}
+ cx.translate(-Math.floor(camX),0);if(map){const x0=Math.floor(camX/T),x1=x0+Math.ceil(vw/T)+1;
+ for(let y=0;y<map.length;y++)for(let x=x0;x<=x1;x++){const c=(map[y]||[])[x];if(!c||c===' ')continue;const bx=x*T,by=y*T-(bumps.some(b=>b.x===x&&b.y===y)?6:0);
+  if(c==='='){const top=(map[y-1]||[])[x]!=='=';cx.fillStyle='#a0703f';cx.fillRect(bx,by,T,T);if(top){cx.fillStyle='#5bbf4a';cx.fillRect(bx,by,T,9);cx.fillStyle='#4aa83a';cx.fillRect(bx,by+9,T,3)}else{cx.fillStyle='#8a5a2b';cx.fillRect(bx+6,by+10,6,6)}}
+  if(c==='#'){cx.fillStyle='#c46a3a';cx.fillRect(bx,by,T,T);cx.strokeStyle='#8a4420';cx.lineWidth=2;cx.strokeRect(bx+1,by+1,T-2,T/2-1);cx.strokeRect(bx+1,by+T/2,T-2,T/2-1)}
+  if(c==='?'||c==='!'){cx.fillStyle=c==='?'?'#ffc21a':'#b08a5a';cx.fillRect(bx,by,T,T);cx.strokeStyle='#8a5a1a';cx.lineWidth=2;cx.strokeRect(bx+1,by+1,T-2,T-2);if(c==='?'){cx.fillStyle='#fff';cx.font='20px "Mochiy Pop One"';cx.textAlign='center';cx.fillText('?',bx+T/2,by+T*.75)}}
+  if(c==='^'){cx.fillStyle='#ccd';cx.beginPath();for(let k=0;k<3;k++){cx.moveTo(bx+k*T/3,by+T);cx.lineTo(bx+k*T/3+T/6,by+T*.4);cx.lineTo(bx+(k+1)*T/3,by+T)}cx.fill()}
+  if(c==='F'&&(map[y-1]||[])[x]!=='F'){cx.fillStyle='#ddd';cx.fillRect(bx+T/2-2,by,4,T*7);cx.fillStyle='#e53935';cx.beginPath();cx.moveTo(bx+T/2+2,by+4);cx.lineTo(bx+T*1.6,by+16);cx.lineTo(bx+T/2+2,by+28);cx.fill();cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(bx+T/2,by,6,0,7);cx.fill()}}
+ for(const c of coins){cx.fillStyle='#ffd23f';cx.beginPath();cx.ellipse(c.x,c.y,8*Math.abs(Math.cos(t*4)),11,0,0,7);cx.fill();cx.strokeStyle='#c48a00';cx.lineWidth=2;cx.stroke()}
+ for(const e of ens){const sq=e.dead?.3:1;cx.fillStyle='#7a4a2a';cx.beginPath();cx.ellipse(e.x+T/2,e.y+T-T*.4*sq,T*.48,T*.42*sq,0,0,7);cx.fill();if(!e.dead){cx.fillStyle='#fff';cx.beginPath();cx.arc(e.x+T*.35,e.y+T*.5,4,0,7);cx.arc(e.x+T*.65,e.y+T*.5,4,0,7);cx.fill();cx.fillStyle='#000';cx.fillRect(e.x+T*.32,e.y+T*.48,3,4);cx.fillRect(e.x+T*.62,e.y+T*.48,3,4);cx.fillStyle='#3a2414';const st2=Math.sin(t*12)*3;cx.fillRect(e.x+4+st2,e.y+T-5,8,5);cx.fillRect(e.x+T-12-st2,e.y+T-5,8,5)}}
+ if(P&&(P.inv<=0||Math.floor(t*20)%2)){const x=P.x,y=P.y,f=P.face;cx.save();cx.translate(x+11,y+13);cx.scale(f,1);cx.fillStyle='#f39a2b';cx.beginPath();cx.ellipse(0,4,11,9,0,0,7);cx.fill();cx.beginPath();cx.arc(3,-5,10,0,7);cx.fill();cx.beginPath();cx.moveTo(-4,-12);cx.lineTo(-3,-21);cx.lineTo(3,-14);cx.moveTo(6,-14);cx.lineTo(11,-21);cx.lineTo(12,-10);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.ellipse(6,-1,6,4,0,0,7);cx.fill();cx.fillStyle='#222';cx.fillRect(1,-8,2.5,4);cx.fillRect(8,-8,2.5,4);cx.strokeStyle='#f39a2b';cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.moveTo(-10,6);cx.quadraticCurveTo(-18,0,-15,-8+Math.sin(t*10)*3);cx.stroke();
+  cx.fillStyle='#d97a14';const run=P.on&&Math.abs(P.vx)>20?Math.sin(t*20)*3:0;cx.fillRect(-7+run,10,5,4);cx.fillRect(3-run,10,5,4);cx.restore()}}
+ cx.restore();cx.fillStyle='#fff';cx.strokeStyle='#2a5a8a';cx.lineWidth=5;cx.font='20px "Mochiy Pop One"';const TT=(s2,x,y,a='left',z=20)=>{cx.textAlign=a;cx.font=z+'px "Mochiy Pop One"';cx.strokeText(s2,x,y);cx.fillText(s2,x,y)};
+ if(st!=='title'){TT(`ステージ ${li+1}　コイン ${ct}　ねこ ×${lives}`,12,30)}if(msgT>0)TT(msg,W/2,H*.4,'center',34);
+ if(st==='title'){TT('ねこジャンプランド',W/2,H*.3,'center',Math.min(44,W/9));TT('←→で歩く　↑/スペースでジャンプ（長押しで高く）',W/2,H*.38,'center',15);TT('敵は上からふむ。旗までたどりつこう',W/2,H*.43,'center',15);TT('タップ／キーでスタート',W/2,H*.5,'center',18)}
+ if(st==='clear'){TT(`ステージ ${li+1} クリア！`,W/2,H*.35,'center',36);TT('タップで次のステージ',W/2,H*.43,'center',18)}
+ if(st==='clearall'){TT('全ステージクリア！',W/2,H*.35,'center',36);TT(`コイン ${ct}まい　タップでもう一回`,W/2,H*.43,'center',18)}
+ if(st==='over'){TT('ゲームオーバー',W/2,H*.35,'center',36);TT('タップで最初から',W/2,H*.43,'center',18)}};
+load();let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

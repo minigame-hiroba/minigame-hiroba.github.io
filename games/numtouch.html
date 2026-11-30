@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>数字タッチ</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#10131c);--ink:light-dark(#1a2240,#e8ecf8);--tile:light-dark(#fff,#1d2336)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;user-select:none}
+h1{font:400 30px "Dela Gothic One";margin:0}
+.hud{display:flex;gap:26px;align-items:baseline}.hud b{font:400 40px "Dela Gothic One";font-variant-numeric:tabular-nums}
+#g{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(94vw,460px)}
+#g button{aspect-ratio:1;border:0;border-radius:12px;background:var(--tile);color:var(--ink);font:400 clamp(22px,7vw,34px) "Dela Gothic One";box-shadow:0 4px 0 #0002;cursor:pointer;touch-action:manipulation}
+#g button.d{background:#ff8a3d;color:#fff;box-shadow:none;transform:translateY(4px);opacity:.5}
+#g button.x{animation:sh .2s}@keyframes sh{50%{transform:translateX(5px);background:#e53935}}
+.bar{display:flex;gap:10px}
+.bar button,select{font:inherit;border:0;border-radius:10px;background:var(--ink);color:var(--bg);padding:10px 18px;min-height:44px;cursor:pointer}
+#m{min-height:1.5em;font-size:18px}
+</style></head><body>
+<h1>数字タッチ</h1>
+<div class="hud"><span>次 <b id="nx">1</b></span><span><b id="tm">0.00</b> 秒</span></div>
+<div id="g"></div>
+<div class="bar"><select id="md"><option value="0">ふつう</option><option value="1">シャッフル</option></select><button id="rs">リセット</button></div>
+<div id="m"></div>
+<script>
+{
+const $=i=>document.getElementById(i),N=25;let n,t0,run,raf,done;
+let ac;const beep=(f,d=.05,t='square',v=.03)=>{if(!ac)return;const q=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,q);g.gain.exponentialRampToValueAtTime(1e-4,q+d);o.connect(g).connect(ac.destination);o.start(q);o.stop(q+d)};
+const key=()=>'ntB'+$('md').value,gb=()=>{try{return+localStorage.getItem(key())||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem(key(),v)}catch(e){}};
+const lay=()=>{const left=[...Array(N).keys()].map(i=>i+1).sort(()=>Math.random()-.5);$('g').innerHTML=left.map(v=>`<button data-v="${v}" class="${v<n?'d':''}">${v}</button>`).join('')};
+const reset=()=>{n=1;run=0;done=0;cancelAnimationFrame(raf);$('nx').textContent=1;$('tm').textContent='0.00';const b=gb();$('m').textContent=b?'ベスト '+(b/1000).toFixed(2)+' 秒':'1から25まで順番にタッチ！';lay()};
+const tick=()=>{$('tm').textContent=((performance.now()-t0)/1000).toFixed(2);raf=requestAnimationFrame(tick)};
+$('g').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||done)return;try{ac=ac||new AudioContext()}catch(x){}const v=+b.dataset.v;
+ if(v!==n){if(v>n){b.classList.remove('x');void b.offsetWidth;b.classList.add('x');beep(150,.15,'sawtooth')}return}
+ if(n===1){t0=performance.now();run=1;tick()}beep(500+n*25);n++;$('nx').textContent=n<=N?n:'-';
+ if(n>N){done=1;cancelAnimationFrame(raf);const t=Math.round(performance.now()-t0),b2=gb();$('tm').textContent=(t/1000).toFixed(2);if(!b2||t<b2)sb(t);$('m').textContent=(!b2||t<b2)?'ベスト更新！':'ベスト '+(b2/1000).toFixed(2)+' 秒';b.classList.add('d');return}
+ if($('md').value==='1')lay();else b.classList.add('d')});
+$('rs').onclick=reset;$('md').onchange=reset;reset();
+}
+</script></body></html>

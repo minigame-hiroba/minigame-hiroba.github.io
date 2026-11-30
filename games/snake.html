@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>はらぺこヘビ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eaf4d3,#14200f);--ink:light-dark(#2d3a1f,#e7f2d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Mochiy Pop One",sans-serif;overflow:hidden;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;user-select:none}
+.top{display:flex;gap:24px;font-size:18px}
+#cv{width:min(94vw,calc(100dvh - 140px),560px);aspect-ratio:1;border-radius:16px;box-shadow:0 8px 0 #3d6b25}
+p{margin:0;font-size:13px;opacity:.75;text-align:center;padding:0 12px}
+</style>
+</head>
+<body>
+<div class="top"><span id="s">スコア 0</span><span id="b">ベスト 0</span></div>
+<canvas id="cv"></canvas>
+<p>矢印キー／WASD、スマホはスワイプで向きを変える。金のりんごは3倍！</p>
+<script>
+{
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d'),N=18;
+let S;const resize=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;S=r.width;cx.setTransform(d,0,0,d,0,0)};
+const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+let ac=null;const beep=(f,d=.06,t='square',v=.04)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const getB=()=>{try{return+localStorage.getItem('snB')||0}catch(e){return 0}},setB=v=>{try{localStorage.setItem('snB',v)}catch(e){}};
+let sn,dir,q,food,score,st='title',acc=0,step=.14,prev;
+const place=()=>{let f;do f={x:Math.random()*N|0,y:Math.random()*N|0,gold:Math.random()<.12};while(sn.some(p=>p.x===f.x&&p.y===f.y));food=f};
+const reset=()=>{sn=[{x:6,y:9},{x:5,y:9},{x:4,y:9}];prev=sn.map(p=>({...p}));dir={x:1,y:0};q=[];score=0;step=.14;place();upd()};
+const upd=()=>{$('s').textContent='スコア '+score;$('b').textContent='ベスト '+Math.max(getB(),score)};
+const turn=(x,y)=>{if(!ac){try{ac=new AudioContext()}catch(e){}}ac?.resume?.();
+ if(st!=='play'){reset();st='play'}const l=q.length?q[q.length-1]:dir;if(l.x===-x&&l.y===-y||l.x===x&&l.y===y)return;if(q.length<3)q.push({x,y})};
+addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];
+ if(m){e.preventDefault();turn(...m)}else if(e.code==='Space'&&st!=='play'){e.preventDefault();turn(1,0)}});
+let sx,sy;addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;if(st!=='play')turn(1,0)});
+addEventListener('pointermove',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>22){Math.abs(dx)>Math.abs(dy)?turn(Math.sign(dx),0):turn(0,Math.sign(dy));sx=e.clientX;sy=e.clientY}});
+addEventListener('pointerup',()=>sx=null);
+const tick=()=>{if(q.length)dir=q.shift();prev=sn.map(p=>({...p}));const h={x:sn[0].x+dir.x,y:sn[0].y+dir.y};
+ if(h.x<0||h.y<0||h.x>=N||h.y>=N||sn.slice(0,-1).some(p=>p.x===h.x&&p.y===h.y)){st='over';if(score>getB())setB(score);upd();beep(160,.4,'sawtooth',.05);return}
+ sn.unshift(h);if(h.x===food.x&&h.y===food.y){score+=food.gold?3:1;beep(food.gold?1200:880,.1,'triangle',.05);step=Math.max(.06,step-.003);prev.push({...prev[prev.length-1]});place();upd()}else sn.pop()};
+const draw=()=>{const c=S/N;for(let y=0;y<N;y++)for(let x=0;x<N;x++){cx.fillStyle=(x+y)&1?'#8cc63f':'#9ad14b';cx.fillRect(x*c,y*c,c,c)}
+ const fx=(food.x+.5)*c,fy=(food.y+.5)*c,b=Math.sin(performance.now()/200)*c*.04;cx.fillStyle=food.gold?'#ffcc00':'#e8323c';cx.beginPath();cx.arc(fx,fy+b,c*.38,0,7);cx.fill();cx.fillStyle='#fff7';cx.beginPath();cx.arc(fx-c*.13,fy-c*.12+b,c*.1,0,7);cx.fill();cx.fillStyle='#4e8a1f';cx.beginPath();cx.ellipse(fx+c*.1,fy-c*.38+b,c*.14,c*.07,-.5,0,7);cx.fill();
+ const a=st==='play'?Math.min(1,acc/step):1;
+ const P=i=>{const p=sn[i],o=prev[i]||p;return[(o.x+(p.x-o.x)*a+.5)*c,(o.y+(p.y-o.y)*a+.5)*c]};
+ cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#3d6b25';cx.lineWidth=c*.8;cx.beginPath();sn.forEach((_,i)=>{const[x,y]=P(i);i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();
+ cx.strokeStyle='#ffe14d';cx.lineWidth=c*.66;cx.stroke();
+ const[hx,hy]=P(0),ex=dir.y*c*.18,ey=dir.x*c*.18;cx.fillStyle='#fff';cx.beginPath();cx.arc(hx+ex+dir.x*c*.12,hy-ey+dir.y*c*.12,c*.14,0,7);cx.arc(hx-ex+dir.x*c*.12,hy+ey+dir.y*c*.12,c*.14,0,7);cx.fill();
+ cx.fillStyle='#222';cx.beginPath();cx.arc(hx+ex+dir.x*c*.17,hy-ey+dir.y*c*.17,c*.07,0,7);cx.arc(hx-ex+dir.x*c*.17,hy+ey+dir.y*c*.17,c*.07,0,7);cx.fill();
+ if(st!=='play'){cx.fillStyle='#0006';cx.fillRect(0,0,S,S);cx.fillStyle='#fff';cx.textAlign='center';cx.font=`${S/11}px "Mochiy Pop One"`;cx.fillText(st==='title'?'はらぺこヘビ':'ゲームオーバー',S/2,S*.42);
+  cx.font=`${S/26}px "Mochiy Pop One"`;cx.fillText(st==='title'?'キーかスワイプでスタート':'スコア '+score+'　タップでもう一回',S/2,S*.55)}};
+reset();let last=performance.now();
+const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(st==='play'){acc+=dt;while(acc>=step&&st==='play'){acc-=step;tick()}}draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

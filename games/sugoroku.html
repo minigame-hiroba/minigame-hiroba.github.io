@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>すごろく</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#f6ecd6;color:#4a2a12;font-family:"Mochiy Pop One",sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;user-select:none}
+#cv{width:min(96vw,520px);aspect-ratio:1}
+#m{min-height:2.6em;text-align:center;font-size:16px}
+button{font:inherit;font-size:20px;border:0;border-radius:16px;background:#c0392b;color:#fff;padding:14px 34px;box-shadow:0 5px 0 #7a1f16;cursor:pointer}
+button:disabled{opacity:.4}
+</style></head><body>
+<h2 style="margin:0">すごろく</h2><canvas id="cv"></canvas><div id="m">サイコロをふってスタート！</div><button id="go">サイコロ</button>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let S;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.08,t='triangle',v=.05)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const N=40,PL=[['あなた','#e53935','猫'],['いぬ','#1e63d6','犬'],['うさぎ','#2e9e45','兎']];
+const EV={};[5,13,22,31].forEach(i=>EV[i]=['3マス進む',3]);[9,18,27,36].forEach(i=>EV[i]=['2マス戻る',-2]);[15,33].forEach(i=>EV[i]=['もう一回ふれる','again']);[24].forEach(i=>EV[i]=['1回休み','skip']);EV[20]=['ふりだしへ…（なんて日だ）',-99];EV[11]=['ワープ！ 17へ',6];EV[29]=['ワープ！ 35へ',6];
+let pos,skip,turn,dice=1,rolling=0,busy=0,over;
+const cell=i=>{const cols=8,row=Math.floor(i/cols),c=i%cols,x=row%2?cols-1-c:c;const g=S/9;return[g*(x+.5)+g*.5,g*(row+.5)*1.5+g*.6]};
+const reset=()=>{pos=[0,0,0];skip=[0,0,0];turn=0;over=0;$('go').disabled=false;$('go').textContent='サイコロ'};
+const move=(p,n,cb)=>{let k=0;const st=Math.sign(n),iv=setInterval(()=>{pos[p]=Math.max(0,Math.min(N-1,pos[p]+st));beep(500+pos[p]*10,.04);if(++k>=Math.abs(n)||pos[p]===N-1||pos[p]===0){clearInterval(iv);cb()}},180)};
+const play=()=>{if(busy||over)return;busy=1;$('go').disabled=true;if(skip[turn]){skip[turn]=0;$('m').textContent=`${PL[turn][0]}は1回休み`;return setTimeout(nextT,900)}
+ rolling=1;let k=0;const iv=setInterval(()=>{dice=1+Math.random()*6|0;beep(800,.02,'square',.02);if(++k>12){clearInterval(iv);rolling=0;$('m').textContent=`${PL[turn][0]}：${dice}が出た`;move(turn,dice,land)}},60)};
+const land=()=>{const p=turn;if(pos[p]>=N-1){over=1;$('m').textContent=`${PL[p][0]}がゴール！`+(p===0?' あなたの勝ち！':'');[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square'),i*90));$('go').disabled=false;$('go').textContent='もう一回';return}
+ const e=EV[pos[p]];if(e){$('m').textContent+=`\n「${e[0]}」`;if(e[1]==='again'){busy=0;if(p===0){$('go').disabled=false}else setTimeout(play,900);return}if(e[1]==='skip'){skip[p]=1;return setTimeout(nextT,900)}
+  const n=e[1]===-99?-pos[p]:e[1];return setTimeout(()=>move(p,n,()=>{if(pos[p]>=N-1)return land();setTimeout(nextT,500)}),600)}setTimeout(nextT,600)};
+const nextT=()=>{turn=(turn+1)%3;busy=0;if(turn===0){$('go').disabled=false;$('m').textContent+='\nあなたの番'}else{$('m').textContent=`${PL[turn][0]}の番…`;setTimeout(play,700)}};
+$('go').onclick=()=>{if(over){reset();$('m').textContent='サイコロをふってスタート！';return}if(turn===0)play()};
+const draw=()=>{if(!S){requestAnimationFrame(draw);return}cx.clearRect(0,0,S,S);const g=S/9;
+ cx.strokeStyle='#c9a46a';cx.lineWidth=g*.5;cx.lineJoin='round';cx.beginPath();for(let i=0;i<N;i++){const[x,y]=cell(i);i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
+ for(let i=0;i<N;i++){const[x,y]=cell(i),e=EV[i];cx.fillStyle=i===0?'#fff':i===N-1?'#ffd23f':e?(e[1]==='again'?'#80ed99':e[1]==='skip'?'#c77dff':e[1]>0?'#4cc9f0':'#ff8a8a'):'#fffaf0';cx.beginPath();cx.arc(x,y,g*.38,0,7);cx.fill();cx.strokeStyle='#4a2a12';cx.lineWidth=1.5;cx.stroke();
+  cx.fillStyle='#4a2a12';cx.font=`${g*.24}px "Mochiy Pop One"`;cx.textAlign='center';cx.fillText(i===0?'スタート':i===N-1?'ゴール':e?(e[1]==='again'?'もう1回':e[1]==='skip'?'休み':e[1]===-99?'ふりだし':e[1]>0?'+'+e[1]:e[1]):i,x,y+g*.08)}
+ PL.forEach(([n,c,ch],p)=>{const[x,y]=cell(pos[p]);const ox=(p-1)*g*.25;cx.fillStyle=c;cx.beginPath();cx.arc(x+ox,y-g*.3,g*.2,0,7);cx.fill();cx.fillStyle='#fff';cx.font=`${g*.22}px "Mochiy Pop One"`;cx.fillText(ch,x+ox,y-g*.23)});
+ cx.fillStyle='#fff';cx.fillRect(S-g*1.4,S-g*1.4,g*1.1,g*1.1);cx.strokeStyle='#4a2a12';cx.lineWidth=3;cx.strokeRect(S-g*1.4,S-g*1.4,g*1.1,g*1.1);const P={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]}[dice];
+ cx.fillStyle=dice===1?'#e53935':'#222';for(const[a,b]of P){cx.beginPath();cx.arc(S-g*.85+a*g*.28,S-g*.85+b*g*.28,g*.09,0,7);cx.fill()}requestAnimationFrame(draw)};
+reset();requestAnimationFrame(draw);
+}
+</script></body></html>

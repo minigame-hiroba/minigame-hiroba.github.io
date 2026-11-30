@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ブロックくずしDX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1d17;font-family:"DotGothic16",monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+const GW=400,GH=640;let W,H,s,ox,oy;
+const resize=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',resize);resize();
+let ac=null;const beep=(f,d=.05,t='square',v=.035)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const getB=()=>{try{return+localStorage.getItem('boB')||0}catch(e){return 0}},setB=v=>{try{localStorage.setItem('boB',v)}catch(e){}};
+const BC=['#5bd16b','#ffd23f','#ff6b4a','#b8b8c8'];
+let st='title',lv,lives,score,pad,balls,bricks,items,parts,wideT,slowT,keys={};
+const build=()=>{bricks=[];const rows=Math.min(5+lv,10),cols=8,bw=44,bh=18,x0=(GW-cols*bw)/2-2;
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const pat=(lv%4===1&&(r+c)%3===0)||(lv%4===2&&Math.abs(c-3.5)<r*.5-1)||(lv%4===3&&r%2&&c%2);if(pat)continue;
+  const hp=r<lv/2?3:r<lv?2:1,hard=lv>2&&r===0&&(c===0||c===7);bricks.push({x:x0+c*(bw+0),y:80+r*(bh+0),w:bw-4,h:bh-4,hp:hard?99:Math.min(3,hp),hard})}};
+const serve=()=>{balls=[{x:pad.x,y:GH-64,vx:0,vy:0,stuck:1}]};
+const newGame=()=>{lv=1;lives=3;score=0;pad={x:GW/2,w:72};items=[];parts=[];wideT=slowT=0;build();serve();st='play'};
+const launch=()=>{for(const b of balls)if(b.stuck){const a=-Math.PI/2+(Math.random()-.5)*.6;b.vx=Math.cos(a)*330;b.vy=Math.sin(a)*330;b.stuck=0;beep(600)}};
+const tap=()=>{if(!ac){try{ac=new AudioContext()}catch(e){}}ac?.resume?.();if(st==='title'||st==='over')newGame();else if(st==='play')launch()};
+const gx=cX=>(cX-ox)/s;
+addEventListener('pointerdown',e=>{pad.tx=gx(e.clientX);tap()});
+addEventListener('pointermove',e=>{if(pad)pad.tx=gx(e.clientX)});
+addEventListener('pointerup',()=>{});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();tap()}});addEventListener('keyup',e=>keys[e.code]=0);
+pad={x:GW/2,w:72};
+const update=dt=>{const pw=wideT>0?pad.w*1.6:pad.w;
+ if(keys.ArrowLeft)pad.tx=(pad.tx??pad.x)-420*dt;if(keys.ArrowRight)pad.tx=(pad.tx??pad.x)+420*dt;
+ if(pad.tx!=null){pad.tx=Math.max(pw/2,Math.min(GW-pw/2,pad.tx));pad.x+=(pad.tx-pad.x)*Math.min(1,dt*25)}
+ wideT-=dt;slowT-=dt;const sm=slowT>0?.6:1;
+ for(const b of balls){if(b.stuck){b.x=pad.x;b.y=GH-64;continue}
+  const n=Math.ceil(Math.hypot(b.vx,b.vy)*dt*sm/4);for(let i=0;i<n;i++){b.x+=b.vx*dt*sm/n;b.y+=b.vy*dt*sm/n;
+  if(b.x<6){b.x=6;b.vx=Math.abs(b.vx)}if(b.x>GW-6){b.x=GW-6;b.vx=-Math.abs(b.vx)}if(b.y<6){b.y=6;b.vy=Math.abs(b.vy)}
+  if(b.vy>0&&b.y>GH-60&&b.y<GH-46&&Math.abs(b.x-pad.x)<pw/2+6){const o=(b.x-pad.x)/(pw/2),sp=Math.min(560,Math.hypot(b.vx,b.vy)*1.015),a=-Math.PI/2+o*1.05;b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;b.y=GH-60;beep(440)}
+  for(const k of bricks){if(k.hp<=0)continue;if(b.x+6>k.x&&b.x-6<k.x+k.w&&b.y+6>k.y&&b.y-6<k.y+k.h){
+   const ol=b.x+6-k.x,or=k.x+k.w-(b.x-6),ot=b.y+6-k.y,ob=k.y+k.h-(b.y-6),m=Math.min(ol,or,ot,ob);
+   if(m===ol){b.vx=-Math.abs(b.vx);b.x=k.x-6}else if(m===or){b.vx=Math.abs(b.vx);b.x=k.x+k.w+6}else if(m===ot){b.vy=-Math.abs(b.vy);b.y=k.y-6}else{b.vy=Math.abs(b.vy);b.y=k.y+k.h+6}
+   if(!k.hard){k.hp--;score+=10;beep(700+k.hp*200);if(k.hp<=0){score+=20;for(let j=0;j<8;j++)parts.push({x:k.x+k.w/2,y:k.y+k.h/2,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,t:.5,c:BC[0]});
+     if(Math.random()<.16)items.push({x:k.x+k.w/2,y:k.y,k:['M','W','S','M'][Math.random()*4|0]})}}else beep(200);break}}}}
+ balls=balls.filter(b=>b.y<GH+10);
+ if(!balls.length){lives--;beep(150,.4,'sawtooth',.05);if(lives<=0){st='over';if(score>getB())setB(score)}else{wideT=0;serve()}}
+ for(const it of items){it.y+=140*dt;if(it.y>GH-62&&it.y<GH-40&&Math.abs(it.x-pad.x)<pw/2+10){it.got=1;beep(1200,.12,'triangle',.05);score+=50;
+  if(it.k==='M'){const nb=[];for(const b of balls.filter(b=>!b.stuck).slice(0,30)){const sp=Math.hypot(b.vx,b.vy),a=Math.atan2(b.vy,b.vx);nb.push({x:b.x,y:b.y,vx:Math.cos(a+.4)*sp,vy:Math.sin(a+.4)*sp},{x:b.x,y:b.y,vx:Math.cos(a-.4)*sp,vy:Math.sin(a-.4)*sp})}balls.push(...nb)}
+  if(it.k==='W')wideT=12;if(it.k==='S')slowT=8}}
+ items=items.filter(i=>!i.got&&i.y<GH);
+ for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt}parts=parts.filter(p=>p.t>0);
+ if(bricks.every(k=>k.hp<=0||k.hard)){lv++;score+=500;st='clear';setTimeout(()=>{build();serve();items=[];st='play'},1400);[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*110))}};
+const draw=()=>{cx.fillStyle='#2a1d17';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#111528';cx.fillRect(0,0,GW,GH);cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.strokeRect(1.5,1.5,GW-3,GH-3);
+ cx.fillStyle='#ffffff10';for(let y=0;y<GH;y+=4)cx.fillRect(0,y,GW,1);
+ for(const k of bricks){if(k.hp<=0)continue;cx.fillStyle=k.hard?BC[3]:BC[k.hp-1];cx.fillRect(k.x,k.y,k.w,k.h);cx.fillStyle='#fff5';cx.fillRect(k.x,k.y,k.w,3);cx.fillStyle='#0004';cx.fillRect(k.x,k.y+k.h-3,k.w,3)}
+ const pw=wideT>0?pad.w*1.6:pad.w;cx.fillStyle='#7ee0ff';cx.fillRect(pad.x-pw/2,GH-58,pw,10);cx.fillStyle='#fff';cx.fillRect(pad.x-pw/2,GH-58,pw,3);
+ cx.fillStyle='#fff';for(const b of balls){cx.fillRect(b.x-5,b.y-5,10,10)}
+ cx.font='16px DotGothic16';cx.textAlign='center';
+ for(const it of items){cx.fillStyle={M:'#ff4fa3',W:'#4fa3ff',S:'#5bd16b'}[it.k];cx.fillRect(it.x-14,it.y-9,28,18);cx.fillStyle='#fff';cx.fillText(it.k,it.x,it.y+6)}
+ for(const p of parts){cx.globalAlpha=p.t*2;cx.fillStyle='#ffd23f';cx.fillRect(p.x,p.y,4,4)}cx.globalAlpha=1;
+ cx.fillStyle='#fff';cx.textAlign='left';cx.fillText('SCORE '+score,12,30);cx.textAlign='center';cx.fillText('ステージ '+lv,GW/2,30);cx.textAlign='right';cx.fillText('♥'.repeat(Math.max(0,lives)),GW-12,30);
+ cx.textAlign='center';const big=(t,y,z=30)=>{cx.font=z+'px DotGothic16';cx.fillStyle='#ffd23f';cx.fillText(t,GW/2,y)};
+ if(st==='title'){big('ブロックくずしDX',GH*.42,34);cx.font='16px DotGothic16';cx.fillStyle='#fff';cx.fillText('マウス／指で動かす　タップで発射',GW/2,GH*.52);cx.fillText('M:分裂　W:ワイド　S:スロー',GW/2,GH*.57);cx.fillText('タップでスタート',GW/2,GH*.66);if(getB())cx.fillText('ベスト '+getB(),GW/2,GH*.72)}
+ if(st==='play'&&balls.some(b=>b.stuck)){cx.font='16px DotGothic16';cx.fillStyle='#fff';cx.fillText('タップ／スペースで発射',GW/2,GH*.75)}
+ if(st==='clear')big('ステージクリア！',GH*.5);
+ if(st==='over'){big('ゲームオーバー',GH*.45);cx.font='18px DotGothic16';cx.fillStyle='#fff';cx.fillText('スコア '+score+'　ベスト '+getB(),GW/2,GH*.52);cx.fillText('タップでもう一回',GW/2,GH*.6)}
+ cx.restore()};
+lv=1;lives=3;score=0;items=[];parts=[];wideT=slowT=0;balls=[];build();serve();
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

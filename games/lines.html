@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>カラーライン</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#2a3040;color:#fff;font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px}
+h1{font:400 24px "Dela Gothic One";margin:0}
+.bar{display:flex;gap:14px;align-items:center}
+.nx{display:flex;gap:4px}.nx i{width:20px;height:20px;border-radius:50%;display:block}
+#g{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,480px);aspect-ratio:1;gap:2px;background:#1a1f2a;padding:2px;border-radius:8px}
+.c{background:#4a5266;border:0;padding:0;display:grid;place-items:center;cursor:pointer}
+.c.p{background:#5a6580}
+.c i{width:76%;height:76%;border-radius:50%;box-shadow:inset -4px -5px 0 #0003,inset 3px 3px 0 #fff6}
+.c.s i{animation:bo .5s infinite alternate}@keyframes bo{to{transform:translateY(-15%)}}
+.c i.n{animation:ap .25s}@keyframes ap{from{transform:scale(0)}}
+#m{font:400 18px "Dela Gothic One";min-height:1.3em}button.x{font:inherit;border:0;border-radius:10px;background:#fff;color:#2a3040;padding:8px 14px;cursor:pointer}
+</style></head><body>
+<h1>カラーライン</h1>
+<div class="bar"><span id="sc">0点</span><span>次：</span><span class="nx" id="nx"></span><button class="x" id="nw">新しく</button></div>
+<div id="g"></div><div id="m">玉を選んで、空いているマスへ移動。同じ色5つで消える</div>
+<script>
+{
+const $=i=>document.getElementById(i),N=9,C=['#ff4d6d','#ffd23f','#4cc9f0','#80ed99','#c77dff','#ff9f40','#ffffff'];
+let g,next,sel,score,over,fresh=new Set();
+const gb=()=>{try{return+localStorage.getItem('linesB')||0}catch(e){return 0}};
+const empty=()=>g.map((v,i)=>v<0?i:-1).filter(i=>i>=0);
+const rnd3=()=>[0,1,2].map(()=>Math.random()*7|0);
+const spawn=()=>{fresh=new Set();for(const c of next){const e=empty();if(!e.length)break;const i=e[Math.random()*e.length|0];g[i]=c;fresh.add(i);lines(i)}next=rnd3();if(!empty().length){over=1;const b=gb();try{if(score>b)localStorage.setItem('linesB',score)}catch(e){}$('m').textContent=`盤がうまった！ ${score}点（最高 ${Math.max(b,score)}点）`}};
+const lines=i=>{const c=g[i];if(c<0)return 0;const x=i%N,y=i/N|0,rm=new Set();for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){const l=[i];for(const s of[1,-1]){let X=x+dx*s,Y=y+dy*s;while(X>=0&&Y>=0&&X<N&&Y<N&&g[Y*N+X]===c){l.push(Y*N+X);X+=dx*s;Y+=dy*s}}if(l.length>=5)l.forEach(k=>rm.add(k))}
+ if(rm.size){rm.forEach(k=>g[k]=-1);score+=rm.size*2+(rm.size-5)*4;$('sc').textContent=score+'点'}return rm.size};
+const path=(a,b)=>{const q=[a],seen=new Set([a]);while(q.length){const i=q.shift();if(i===b)return true;const x=i%N,y=i/N|0;for(const j of[x>0?i-1:-1,x<N-1?i+1:-1,y>0?i-N:-1,y<N-1?i+N:-1])if(j>=0&&!seen.has(j)&&g[j]<0){seen.add(j);q.push(j)}}return false};
+const draw=()=>{$('g').innerHTML=g.map((v,i)=>`<button class="c ${sel===i?'s':''}" data-i="${i}">${v>=0?`<i class="${fresh.has(i)?'n':''}" style="background:${C[v]}"></i>`:''}</button>`).join('');$('nx').innerHTML=next.map(c=>`<i style="background:${C[c]}"></i>`).join('')};
+$('g').onclick=e=>{const b=e.target.closest('.c');if(!b||over)return;const i=+b.dataset.i;fresh=new Set();if(g[i]>=0){sel=i;draw();return}if(sel==null)return;
+ if(!path(sel,i)){$('m').textContent='そこへは通れない';return}g[i]=g[sel];g[sel]=-1;sel=null;$('m').textContent='';if(!lines(i))spawn();draw()};
+const init=()=>{g=Array(N*N).fill(-1);score=0;over=0;sel=null;next=rnd3();spawn();next=rnd3();spawn();$('sc').textContent='0点';$('m').textContent='玉を選んで、空いているマスへ移動。同じ色5つで消える';draw()};$('nw').onclick=init;init();
+}
+</script></body></html>

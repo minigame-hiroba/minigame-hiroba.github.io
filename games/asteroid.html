@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>いん石ハンター</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:"DotGothic16",monospace;overflow:hidden;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.pad{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px}
+.pad div{display:flex;gap:8px}.pad button{width:68px;height:68px;border-radius:50%;border:2px solid #fff8;background:#0008;color:#fff;font:inherit;font-size:16px;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<div class="pad"><div><button data-k="L">↺</button><button data-k="R">↻</button></div><div><button data-k="T">進</button><button data-k="F">撃</button></div></div>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='square',v=.03)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('astB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('astB',v)}catch(e){}};
+let st='title',S,rocks,bul,keys={},score,lives,wave,cd=0,parts=[];
+const rock=(x,y,r)=>({x,y,r,vx:(Math.random()-.5)*120*(40/r)**.4,vy:(Math.random()-.5)*120*(40/r)**.4,a:0,va:(Math.random()-.5)*2,sh:[...Array(10)].map(()=>.75+Math.random()*.4)});
+const newWave=()=>{wave++;rocks=[];const k=Math.min(Math.min(W,H)/12,44);for(let i=0;i<3+wave;i++){let x,y;do{x=Math.random()*W;y=Math.random()*H}while(Math.hypot(x-S.x,y-S.y)<180);rocks.push(rock(x,y,k))}};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}S={x:W/2,y:H/2,vx:0,vy:0,a:-Math.PI/2,inv:2};bul=[];score=0;lives=3;wave=0;newWave();st='play'};
+const key=(k,v)=>{if(v&&st!=='play'){start();return}keys[k]=v};
+addEventListener('keydown',e=>{const k={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'T',Space:'F',KeyA:'L',KeyD:'R',KeyW:'T'}[e.code];if(k){e.preventDefault();key(k,1)}});addEventListener('keyup',e=>{const k={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'T',Space:'F',KeyA:'L',KeyD:'R',KeyW:'T'}[e.code];if(k)keys[k]=0});
+const pd=document.querySelector('.pad');pd.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){b.setPointerCapture(e.pointerId);key(b.dataset.k,1)}});pd.addEventListener('pointerup',e=>{const b=e.target.closest('button');if(b)keys[b.dataset.k]=0});cv.addEventListener('pointerdown',()=>{if(st!=='play')start()});
+const wrap=o=>{if(o.x<-50)o.x=W+50;if(o.x>W+50)o.x=-50;if(o.y<-50)o.y=H+50;if(o.y>H+50)o.y=-50};
+const update=dt=>{if(keys.L)S.a-=4*dt;if(keys.R)S.a+=4*dt;if(keys.T){S.vx+=Math.cos(S.a)*260*dt;S.vy+=Math.sin(S.a)*260*dt}S.vx*=1-.6*dt;S.vy*=1-.6*dt;S.x+=S.vx*dt;S.y+=S.vy*dt;wrap(S);S.inv-=dt;
+ cd-=dt;if(keys.F&&cd<=0&&bul.length<6){cd=.2;bul.push({x:S.x+Math.cos(S.a)*14,y:S.y+Math.sin(S.a)*14,vx:Math.cos(S.a)*480+S.vx,vy:Math.sin(S.a)*480+S.vy,t:1.1});beep(900,.05)}
+ for(const b of bul){b.x+=b.vx*dt;b.y+=b.vy*dt;b.t-=dt;wrap(b)}
+ for(const r of rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.a+=r.va*dt;wrap(r);for(const b of bul)if(b.t>0&&Math.hypot(b.x-r.x,b.y-r.y)<r.r){b.t=0;r.dead=1;score+=Math.round(1000/r.r);beep(120,.15,'sawtooth',.05);for(let i=0;i<8;i++)parts.push({x:r.x,y:r.y,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,t:.5})}
+  if(S.inv<=0&&Math.hypot(S.x-r.x,S.y-r.y)<r.r+8){lives--;S.inv=2.5;S.x=W/2;S.y=H/2;S.vx=S.vy=0;beep(80,.6,'sawtooth',.07);if(lives<=0){st='over';if(score>gb())sb(score)}}}
+ const nr=[];for(const r of rocks){if(r.dead){if(r.r>14)for(let i=0;i<2;i++)nr.push(rock(r.x,r.y,r.r/2))}else nr.push(r)}rocks=nr;bul=bul.filter(b=>b.t>0);if(!rocks.length)newWave();
+ for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t>0)};
+const draw=()=>{cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.strokeStyle='#fff';cx.lineWidth=2;
+ if(rocks)for(const r of rocks){cx.beginPath();r.sh.forEach((k,i)=>{const a=r.a+i/r.sh.length*6.283;const x=r.x+Math.cos(a)*r.r*k,y=r.y+Math.sin(a)*r.r*k;i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.closePath();cx.stroke()}
+ if(st==='play'&&(S.inv<=0||Math.floor(S.inv*10)%2)){cx.save();cx.translate(S.x,S.y);cx.rotate(S.a);cx.beginPath();cx.moveTo(14,0);cx.lineTo(-10,-9);cx.lineTo(-6,0);cx.lineTo(-10,9);cx.closePath();cx.stroke();if(keys.T){cx.strokeStyle='#ff9f1c';cx.beginPath();cx.moveTo(-7,-4);cx.lineTo(-16-Math.random()*6,0);cx.lineTo(-7,4);cx.stroke()}cx.restore()}
+ cx.fillStyle='#ffd23f';if(bul)for(const b of bul)cx.fillRect(b.x-2,b.y-2,4,4);cx.fillStyle='#fff';for(const p of parts)cx.fillRect(p.x,p.y,2,2);
+ cx.font='18px DotGothic16';cx.textAlign='left';if(st!=='title')cx.fillText(`${score}　${'▲'.repeat(Math.max(0,lives))}　WAVE ${wave}`,12,28);cx.textAlign='center';
+ if(st==='title'){cx.font='34px DotGothic16';cx.fillText('いん石ハンター',W/2,H*.4);cx.font='15px DotGothic16';cx.fillText('←→回転 ↑前進 スペース発射。いん石は割れるほど小さくなる',W/2,H*.47);cx.fillText('タップでスタート'+(gb()?`（最高 ${gb()}）`:''),W/2,H*.52)}
+ if(st==='over'){cx.font='30px DotGothic16';cx.fillText('GAME OVER',W/2,H*.42);cx.font='16px DotGothic16';cx.fillText(`${score}点　最高 ${gb()}　タップでもう一回`,W/2,H*.48)}};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

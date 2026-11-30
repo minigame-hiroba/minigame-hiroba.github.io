@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>まちがいさがし</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#fbf3e4;color:#4a3420;font-family:"Mochiy Pop One",sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;user-select:none}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+button{font:inherit;border:0;border-radius:10px;background:#e07b39;color:#fff;padding:8px 14px;cursor:pointer}
+.pics{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+canvas{width:min(94vw,44vh,420px);aspect-ratio:1;border:4px solid #4a3420;border-radius:10px;cursor:crosshair;touch-action:manipulation}
+#m{min-height:1.4em}
+</style></head><body>
+<div class="bar"><b>まちがいさがし</b><span id="left"></span><span id="tm"></span><button id="ht">ヒント</button><button id="nw">次の絵</button></div>
+<div class="pics"><canvas id="a"></canvas><canvas id="b"></canvas></div><div id="m">下の絵の、上とちがうところをタップ</div>
+<script>
+{
+const $=i=>document.getElementById(i),A=$('a'),Bc=$('b'),SZ=400;
+let ac;const beep=(f,d=.1,t='triangle',v=.06)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+[A,Bc].forEach(c=>{c.width=SZ*2;c.height=SZ*2;c.getContext('2d').setTransform(2,0,0,2,0,0)});
+const PAL=['#ff6b6b','#4cc9f0','#ffd23f','#80ed99','#c77dff','#ff9f40','#f4f4f4','#5a6bd8'];
+let items,diffs,found,t0,tk,miss=[];
+const R=a=>a[Math.random()*a.length|0];
+const gen=()=>{items=[];
+ for(let i=0;i<4;i++)items.push({k:'house',x:20+i*95,y:200+Math.random()*30,w:70,h:70,c:R(PAL),r:R(PAL),win:1});
+ for(let i=0;i<3;i++)items.push({k:'tree',x:40+Math.random()*320,y:300+Math.random()*40,s:30+Math.random()*15,c:'#3f9a42'});
+ for(let i=0;i<3;i++)items.push({k:'cloud',x:30+Math.random()*320,y:30+Math.random()*80,s:20+Math.random()*10,c:'#fff'});
+ items.push({k:'sun',x:340,y:50,s:28,c:'#ffd23f'});for(let i=0;i<4;i++)items.push({k:'flower',x:20+Math.random()*360,y:360+Math.random()*30,s:8,c:R(PAL)});
+ items.push({k:'cat',x:60+Math.random()*280,y:340,s:18,c:'#f39a2b'});items.push({k:'bird',x:100+Math.random()*200,y:120+Math.random()*40,s:10,c:'#5a3a8a'});
+ const cand=items.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,5);diffs=cand.map(i=>{const it=items[i],k=Math.random();let ch;
+  if(it.k==='house')ch=k<.33?{c:R(PAL.filter(c=>c!==it.c))}:k<.66?{win:0}:{r:R(PAL.filter(c=>c!==it.r))};else if(it.k==='sun'||it.k==='cloud'||it.k==='bird'||it.k==='cat')ch=k<.5?{gone:1}:{s:it.s*1.6};else ch=k<.5?{gone:1}:{c:it.k==='tree'?'#a0603a':R(PAL.filter(c=>c!==it.c))};return{i,ch}});
+ found=[];miss=[];t0=Date.now();clearInterval(tk);tk=setInterval(()=>$('tm').textContent=Math.floor((Date.now()-t0)/1000)+'秒',500);$('m').textContent='下の絵の、上とちがうところをタップ';draw()};
+const bbox=it=>it.k==='house'?[it.x,it.y-it.h*.5,it.w,it.h*1.5]:[it.x-it.s*1.5,it.y-it.s*1.8,it.s*3,it.s*3.2];
+const paint=(cx,alt)=>{const g=cx.createLinearGradient(0,0,0,SZ);g.addColorStop(0,'#9fd8ff');g.addColorStop(.6,'#d8f0ff');g.addColorStop(.6,'#8ac86a');g.addColorStop(1,'#6ab04a');cx.fillStyle=g;cx.fillRect(0,0,SZ,SZ);
+ items.forEach((it0,i)=>{const d=alt&&diffs.find(d=>d.i===i);const it=d?{...it0,...d.ch}:it0;if(it.gone)return;cx.fillStyle=it.c;
+  if(it.k==='house'){cx.fillRect(it.x,it.y,it.w,it.h);cx.fillStyle=it.r;cx.beginPath();cx.moveTo(it.x-6,it.y);cx.lineTo(it.x+it.w/2,it.y-it.h*.5);cx.lineTo(it.x+it.w+6,it.y);cx.fill();cx.fillStyle='#6b4420';cx.fillRect(it.x+it.w*.4,it.y+it.h*.5,it.w*.22,it.h*.5);if(it.win){cx.fillStyle='#bfe9ff';cx.fillRect(it.x+8,it.y+10,16,16);cx.fillRect(it.x+it.w-24,it.y+10,16,16)}}
+  if(it.k==='tree'){cx.fillStyle='#6b4420';cx.fillRect(it.x-4,it.y-it.s*.2,8,it.s);cx.fillStyle=it.c;cx.beginPath();cx.arc(it.x,it.y-it.s*.6,it.s*.8,0,7);cx.fill()}
+  if(it.k==='cloud'){cx.beginPath();cx.arc(it.x,it.y,it.s,0,7);cx.arc(it.x+it.s,it.y-it.s*.4,it.s*1.1,0,7);cx.arc(it.x+it.s*2,it.y,it.s*.9,0,7);cx.fill()}
+  if(it.k==='sun'){cx.beginPath();cx.arc(it.x,it.y,it.s,0,7);cx.fill()}
+  if(it.k==='flower'){for(let k=0;k<5;k++){cx.beginPath();cx.arc(it.x+Math.cos(k*1.26)*it.s,it.y+Math.sin(k*1.26)*it.s,it.s*.7,0,7);cx.fill()}cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(it.x,it.y,it.s*.5,0,7);cx.fill()}
+  if(it.k==='cat'){cx.beginPath();cx.ellipse(it.x,it.y,it.s,it.s*.7,0,0,7);cx.arc(it.x+it.s,it.y-it.s*.6,it.s*.6,0,7);cx.fill();cx.beginPath();cx.moveTo(it.x+it.s*.6,it.y-it.s);cx.lineTo(it.x+it.s*.7,it.y-it.s*1.5);cx.lineTo(it.x+it.s,it.y-it.s*1.1);cx.moveTo(it.x+it.s*1.2,it.y-it.s*1.1);cx.lineTo(it.x+it.s*1.5,it.y-it.s*1.5);cx.lineTo(it.x+it.s*1.5,it.y-it.s*.9);cx.fill()}
+  if(it.k==='bird'){cx.strokeStyle=it.c;cx.lineWidth=3;cx.beginPath();cx.moveTo(it.x-it.s,it.y);cx.quadraticCurveTo(it.x-it.s/2,it.y-it.s,it.x,it.y);cx.quadraticCurveTo(it.x+it.s/2,it.y-it.s,it.x+it.s,it.y);cx.stroke()}});
+ cx.lineWidth=4;for(const i of found){const[x,y,w,h]=bbox(items[diffs[i].i]);cx.strokeStyle='#e53935';cx.beginPath();cx.ellipse(x+w/2,y+h/2,w/2+6,h/2+6,0,0,7);cx.stroke()}
+ for(const[x,y]of miss){cx.strokeStyle='#333';cx.lineWidth=3;cx.beginPath();cx.moveTo(x-8,y-8);cx.lineTo(x+8,y+8);cx.moveTo(x+8,y-8);cx.lineTo(x-8,y+8);cx.stroke()}};
+const draw=()=>{paint(A.getContext('2d'),0);paint(Bc.getContext('2d'),1);$('left').textContent=`のこり ${5-found.length}`};
+const tap=e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*SZ,y=(e.clientY-r.top)/r.height*SZ;const k=diffs.findIndex((d,j)=>{if(found.includes(j))return false;const[bx,by,w,h]=bbox(items[d.i]);return x>bx-8&&x<bx+w+8&&y>by-8&&y<by+h+8});
+ if(k>=0){found.push(k);beep(880);setTimeout(()=>beep(1100),90);if(found.length===5){clearInterval(tk);$('m').textContent=`全部見つけた！ ${Math.floor((Date.now()-t0)/1000)}秒`}}else{miss.push([x,y]);beep(200,.2,'sawtooth');setTimeout(()=>{miss.shift();draw()},700)}draw()};
+A.addEventListener('pointerdown',tap);Bc.addEventListener('pointerdown',tap);
+$('ht').onclick=()=>{const k=diffs.findIndex((d,j)=>!found.includes(j));if(k<0)return;const[x,y,w,h]=bbox(items[diffs[k].i]);const cx=Bc.getContext('2d');cx.fillStyle='#ffd23f66';cx.fillRect(x-30,y-30,w+60,h+60);setTimeout(draw,800)};
+$('nw').onclick=gen;gen();
+}
+</script></body></html>

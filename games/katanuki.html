@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>型ぬき</title>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d2a4a;font-family:"Yuji Syuku",serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H,S,OX,OY;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);S=Math.min(W*.85,H*.6);OX=(W-S)/2;OY=(H-S)/2+20};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.04,t='triangle',v=.03)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const SHAPES=[['まる',k=>{const a=k*6.283;return[.5+Math.cos(a)*.32,.5+Math.sin(a)*.32]}],
+ ['ほし',k=>{const i=Math.floor(k*10),f=k*10-i,P=j=>{const a=-Math.PI/2+j*Math.PI/5,r=j%2?.15:.36;return[.5+Math.cos(a)*r,.52+Math.sin(a)*r]},a=P(i),b=P(i+1);return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}],
+ ['ハート',k=>{const t=k*6.283;return[.5+.022*16*Math.sin(t)**3,.47-.022*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))]}],
+ ['ちょうちょ',k=>{const t=k*6.283,r=.11*(Math.exp(Math.cos(t))-2*Math.cos(4*t)+Math.sin(t/12)**5)*.7;return[.5+Math.sin(t)*r,.55-Math.cos(t)*r]}],
+ ['しずく',k=>{const t=k*6.283;return[.5+.3*Math.sin(t)*Math.sin(t/2),.18+.32*(1-Math.cos(t))]}]];
+let lv=0,pts,done,hp,st='title',tool=null,crack=[],msg='';
+const build=()=>{const f=SHAPES[lv%SHAPES.length][1],N=240;pts=[];for(let i=0;i<N;i++)pts.push(f(i/N));done=Array(N).fill(0);hp=100;crack=[]};
+const near=(x,y)=>{let bi=-1,bd=1e9;pts.forEach(([a,b],i)=>{const d=Math.hypot(a*S+OX-x,b*S+OY-y);if(d<bd){bd=d;bi=i}});return[bi,bd]};
+const tol=()=>Math.max(6,14-lv*1.2);
+cv.addEventListener('pointerdown',e=>{try{ac=ac||new AudioContext()}catch(x){}if(st!=='play'){if(st==='over')lv=0;build();st='play';return}tool={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!tool||st!=='play')return;const mv=Math.hypot(e.clientX-tool.x,e.clientY-tool.y);tool={x:e.clientX,y:e.clientY};const[i,d]=near(tool.x,tool.y);
+ if(d<tol()){for(let k=-2;k<=2;k++)done[(i+k+pts.length)%pts.length]=1;if(Math.random()<.3)beep(2000+Math.random()*500,.02,'square',.015)}
+ else if(d<tol()*3){hp-=mv*.25*(d/tol());if(Math.random()<.2){crack.push([tool.x,tool.y]);beep(200,.05,'sawtooth',.03)}if(hp<=0){st='over';msg='割れちゃった…';beep(100,.5,'sawtooth',.06)}}
+ const r=done.filter(v=>v).length/pts.length;if(r>=.98&&st==='play'){st='clear';msg=`「${SHAPES[lv%SHAPES.length][0]}」成功！`;[523,659,784,1046].forEach((f,k)=>setTimeout(()=>beep(f,.15,'square',.05),k*90));lv++}});
+cv.addEventListener('pointerup',()=>tool=null);
+const draw=()=>{cx.fillStyle='#1d2a4a';cx.fillRect(0,0,W,H);if(!pts)build();
+ cx.fillStyle='#f7d6df';cx.beginPath();cx.roundRect(OX-10,OY-10,S+20,S+20,16);cx.fill();cx.fillStyle='#f2c6d2';for(let i=0;i<30;i++)cx.fillRect(OX+(i*37)%S,OY+(i*53)%S,3,3);
+ cx.strokeStyle='#d89aaa';cx.lineWidth=3;cx.beginPath();pts.forEach(([a,b],i)=>i?cx.lineTo(a*S+OX,b*S+OY):cx.moveTo(a*S+OX,b*S+OY));cx.closePath();cx.stroke();
+ cx.strokeStyle='#8a3a5a';cx.lineWidth=4;cx.lineCap='round';cx.beginPath();pts.forEach(([a,b],i)=>{const n=pts[(i+1)%pts.length];if(done[i]&&done[(i+1)%pts.length]){cx.moveTo(a*S+OX,b*S+OY);cx.lineTo(n[0]*S+OX,n[1]*S+OY)}});cx.stroke();
+ cx.strokeStyle='#5a3a4a';cx.lineWidth=1.5;for(const[x,y]of crack){cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+(Math.sin(x)*10),y+(Math.cos(y)*10));cx.stroke()}
+ if(tool&&st==='play'){cx.strokeStyle='#ccc';cx.lineWidth=3;cx.beginPath();cx.moveTo(tool.x,tool.y);cx.lineTo(tool.x+30,tool.y-60);cx.stroke()}
+ cx.fillStyle='#fff';cx.textAlign='center';cx.font=`${Math.min(30,W/12)}px "Yuji Syuku"`;cx.fillText(st==='play'?`型「${SHAPES[lv%SHAPES.length][0]}」 ${Math.round(done.filter(v=>v).length/pts.length*100)}%`:st==='title'?'型ぬき':msg,W/2,OY-40);
+ if(st==='play'){cx.fillStyle='#fff3';cx.fillRect(W/2-80,OY+S+24,160,8);cx.fillStyle=hp>50?'#8ae68a':hp>25?'#ffd23f':'#ff6a6a';cx.fillRect(W/2-80,OY+S+24,160*Math.max(0,hp)/100,8);cx.font='14px "Yuji Syuku"';cx.fillStyle='#fff';cx.fillText('板の丈夫さ（線からはみ出すと減る）',W/2,OY+S+52)}
+ else{cx.font='16px "Yuji Syuku"';cx.fillText(st==='title'?'指／マウスで線をなぞって型をぬこう':st==='clear'?'タップで次の型へ':'タップで最初から',W/2,OY+S+40)}
+ requestAnimationFrame(draw)};requestAnimationFrame(draw);
+}
+</script></body></html>

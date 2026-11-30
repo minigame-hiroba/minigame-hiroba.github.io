@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ライツアウト</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#151a33;color:#eef;font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+h1{font:400 32px "Dela Gothic One";margin:0;color:#ffb347}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+button.s{font:inherit;border:0;border-radius:10px;background:#2c3566;color:#fff;padding:10px 16px;min-height:44px;cursor:pointer}
+#g{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:min(92vw,440px)}
+#g button{aspect-ratio:1;border:0;border-radius:40% 40% 30% 30%;background:#232a4d;cursor:pointer;transition:background .15s,box-shadow .15s}
+#g button.on{background:radial-gradient(circle at 50% 40%,#fff3c0,#ffb347 60%,#e8731c);box-shadow:0 0 22px #ffb34799}
+#m{font:400 22px "Dela Gothic One";min-height:1.4em;color:#ffd27a}
+p{margin:0;opacity:.75;text-align:center}
+</style></head><body>
+<h1>ライツアウト</h1>
+<div class="bar"><span id="lv">ステージ 1</span><span id="mv">0 手</span><button class="s" id="rs">やり直す</button><button class="s" id="sk">次のステージ</button></div>
+<div id="g"></div><div id="m"></div>
+<p>押すとそのマスと上下左右が反転。全部の明かりを消そう。</p>
+<script>
+{
+const $=i=>document.getElementById(i);let g,start,mv,lv=1;
+const flip=(a,i)=>{const r=i/5|0,c=i%5;for(const[dr,dc]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const R=r+dr,C=c+dc;if(R>=0&&R<5&&C>=0&&C<5)a[R*5+C]^=1}};
+const draw=()=>{$('g').innerHTML=g.map((v,i)=>`<button class="${v?'on':''}" data-i="${i}" aria-label="ライト"></button>`).join('')};
+const make=()=>{do{g=Array(25).fill(0);const n=Math.min(3+lv,15);for(let k=0;k<n;k++)flip(g,Math.random()*25|0)}while(g.every(v=>!v));start=g.slice();mv=0;$('lv').textContent='ステージ '+lv;$('mv').textContent='0 手';$('m').textContent='';draw()};
+$('g').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||g.every(v=>!v))return;flip(g,+b.dataset.i);mv++;$('mv').textContent=mv+' 手';draw();if(g.every(v=>!v)){$('m').textContent=`消灯！ ${mv}手でクリア`;setTimeout(()=>{lv++;make()},1400)}});
+$('rs').onclick=()=>{g=start.slice();mv=0;$('mv').textContent='0 手';draw()};$('sk').onclick=()=>{lv++;make()};make();
+}
+</script></body></html>

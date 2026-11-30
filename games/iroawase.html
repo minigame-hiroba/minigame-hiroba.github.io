@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>いろあわせ</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#141414);--ink:light-dark(#222,#eee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+h1{font:400 26px "Dela Gothic One";margin:0}
+.dots{display:flex;gap:16px}.dot{width:min(40vw,170px);aspect-ratio:1;border-radius:50%;box-shadow:0 6px 14px #0003;display:grid;place-items:end center;padding-bottom:10px;font-size:13px}
+.sl{width:min(92vw,420px);display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center}
+input[type=range]{width:100%;height:30px}
+button{font:700 18px "Zen Kaku Gothic New";border:0;border-radius:99px;background:var(--ink);color:var(--bg);padding:12px 30px;cursor:pointer}
+#m{font:400 22px "Dela Gothic One";min-height:1.3em;text-align:center}
+</style></head><body>
+<h1>いろあわせ</h1><div id="rd">第1問 / 5</div>
+<div class="dots"><div class="dot" id="tg">お題</div><div class="dot" id="me">あなた</div></div>
+<div class="sl"><span>色あい</span><input type="range" id="h" min="0" max="360"><span>あざやかさ</span><input type="range" id="s" min="0" max="100"><span>明るさ</span><input type="range" id="l" min="0" max="100"></div>
+<button id="go">これで決定</button><div id="m"></div>
+<script>
+{
+const $=i=>document.getElementById(i);let T,rd=1,total=0,show=0;
+const best=()=>{try{return+localStorage.getItem('iroB')||0}catch(e){return 0}};
+const newQ=()=>{T=[Math.random()*360|0,40+Math.random()*55|0,30+Math.random()*45|0];$('tg').style.background=`hsl(${T[0]},${T[1]}%,${T[2]}%)`;$('h').value=180;$('s').value=50;$('l').value=50;show=0;upd();$('rd').textContent=`第${rd}問 / 5　合計 ${total}点　最高 ${best()}点`;$('go').textContent='これで決定'};
+const upd=()=>{$('me').style.background=`hsl(${$('h').value},${$('s').value}%,${$('l').value}%)`};['h','s','l'].forEach(k=>$(k).oninput=upd);
+const lab=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[f(0),f(8),f(4)].map(v=>v*255)};
+$('go').onclick=()=>{if(show){if(rd>5){rd=1;total=0}newQ();return}const a=lab(...T),b=lab(+$('h').value,+$('s').value,+$('l').value),d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),sc=Math.max(0,Math.round(100-d/2.2));total+=sc;show=1;
+ $('m').textContent=`${sc} 点　${sc>=95?'神の目！':sc>=85?'すごい！':sc>=70?'おしい！':'がんばろう'}`;rd++;if(rd>5){$('m').textContent+=`　合計 ${total}点`;try{if(total>best())localStorage.setItem('iroB',total)}catch(e){}$('go').textContent='もう一回'}else $('go').textContent='次の問題'};
+newQ();
+}
+</script></body></html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>テンパズル</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef5ee,#121612);--ink:light-dark(#1a2a1a,#e6f0e6);--card:light-dark(#fff,#1e261e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px}
+h1{font:400 28px "Dela Gothic One";margin:0}
+#nums{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-height:100px}
+#nums button{min-width:76px;height:96px;padding:0 10px;border:3px solid var(--ink);border-radius:12px;background:#d8f0d0;color:#1a2a1a;font:400 clamp(26px,8vw,40px) "Dela Gothic One";cursor:pointer}
+#nums button.s{background:#ffd23f}
+.ops{display:flex;gap:10px}.ops button,.row button{width:64px;height:64px;border:0;border-radius:50%;background:#c0392b;color:#fff;font:400 28px "Dela Gothic One";cursor:pointer}.ops button.s{background:#7a1f16}
+.row{display:flex;gap:10px}.row button{width:auto;border-radius:12px;padding:0 16px;font:700 16px "Zen Kaku Gothic New";background:var(--card);color:var(--ink);border:2px solid var(--ink);height:48px}
+#m{font:400 20px "Dela Gothic One";min-height:1.4em;text-align:center}#log{font-size:15px;opacity:.8;min-height:1.4em}
+</style></head><body>
+<h1>テンパズル</h1><div id="st"></div>
+<div id="nums"></div><div class="ops" id="ops"><button data-o="+">＋</button><button data-o="-">−</button><button data-o="*">×</button><button data-o="/">÷</button></div>
+<div id="log"></div><div id="m">数字→記号→数字の順にタップして計算。最後に10が残れば正解！</div>
+<div class="row"><button id="ud">もどす</button><button id="hn">こたえを見る</button><button id="nx">次の問題</button></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const fr=(n,d=1)=>{const g=(a,b)=>b?g(b,a%b):Math.abs(a);const k=g(n,d)||1;return d<0?{n:-n/k,d:-d/k}:{n:n/k,d:d/k}};
+const op=(a,b,o)=>o==='+'?fr(a.n*b.d+b.n*a.d,a.d*b.d):o==='-'?fr(a.n*b.d-b.n*a.d,a.d*b.d):o==='*'?fr(a.n*b.n,a.d*b.d):b.n===0?null:fr(a.n*b.d,a.d*b.n);
+const show=f=>f.d===1?String(f.n):`${f.n}/${f.d}`;
+const solve=(arr)=>{if(arr.length===1)return arr[0].v.n===10&&arr[0].v.d===1?arr[0].s:null;for(let i=0;i<arr.length;i++)for(let j=0;j<arr.length;j++){if(i===j)continue;const rest=arr.filter((_,k)=>k!==i&&k!==j);for(const o of'+-*/'){const v=op(arr[i].v,arr[j].v,o);if(!v)continue;const r=solve([...rest,{v,s:`(${arr[i].s}${{'+':'+','-':'−','*':'×','/':'÷'}[o]}${arr[j].s})`}]);if(r)return r}}return null};
+let q,cards,hist,sel,selOp,cnt;try{cnt=+localStorage.getItem('tenC')||0}catch(e){cnt=0}
+const newQ=()=>{do q=[0,0,0,0].map(()=>Math.random()*10|0);while(!solve(q.map(n=>({v:fr(n),s:String(n)}))));cards=q.map(n=>({v:fr(n)}));hist=[];sel=null;selOp=null;$('m').textContent='数字→記号→数字の順にタップ。最後に10が残れば正解！';$('log').textContent='';$('st').textContent=`解いた数 ${cnt}`;draw()};
+const draw=()=>{$('nums').innerHTML=cards.map((c,i)=>`<button class="${sel===i?'s':''}" data-i="${i}">${show(c.v)}</button>`).join('');[...$('ops').children].forEach(b=>b.classList.toggle('s',b.dataset.o===selOp))};
+$('nums').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(sel===null||selOp===null||sel===i){sel=i;draw();return}
+ const v=op(cards[sel].v,cards[i].v,selOp);if(!v){$('m').textContent='0ではわれないよ';return}hist.push(cards.map(c=>({...c})));const nc=cards.filter((_,k)=>k!==sel&&k!==i);$('log').textContent=`${show(cards[sel].v)} ${{'+':'＋','-':'−','*':'×','/':'÷'}[selOp]} ${show(cards[i].v)} = ${show(v)}`;nc.push({v});cards=nc;sel=cards.length-1;selOp=null;draw();
+ if(cards.length===1){if(v.n===10&&v.d===1){cnt++;try{localStorage.setItem('tenC',cnt)}catch(x){}$('m').textContent='10ができた！ 正解';$('st').textContent=`解いた数 ${cnt}`}else $('m').textContent=`${show(v)}になった… 「もどす」でやり直そう`}};
+$('ops').onclick=e=>{const b=e.target.closest('button');if(b&&sel!==null){selOp=b.dataset.o;draw()}};
+$('ud').onclick=()=>{const h=hist.pop();if(h){cards=h;sel=null;selOp=null;draw()}};
+$('hn').onclick=()=>{$('m').textContent='こたえの例：'+solve(q.map(n=>({v:fr(n),s:String(n)}))).replace(/^\(|\)$/g,'')+' = 10'};$('nx').onclick=newQ;newQ();
+}
+</script></body></html>

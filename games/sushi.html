@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回転すしタイピング</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#efe0c2;color:#2b2015;font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column}
+.nr{background:#1e3a6e;color:#fff;text-align:center;padding:16px;font:400 clamp(24px,5vw,36px) "Dela Gothic One";border-bottom:6px solid #13284f}
+.lane{height:130px;background:linear-gradient(#b0b6bd,#8e959c);border-block:8px solid #6d747b;position:relative;overflow:hidden;margin-top:24px}
+.lane::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 58px,#0001 58px 60px);animation:mv 1s linear infinite}
+@keyframes mv{to{background-position:60px 0}}
+.pl{position:absolute;top:14px;width:100px;height:100px;border-radius:50%;background:radial-gradient(#fff 0 48%,var(--c) 49% 62%,#fff 63%);box-shadow:0 4px 0 #0003;display:grid;place-items:center}
+.pl svg{width:70px}
+.q{text-align:center;padding:24px 16px 10px;min-height:190px}
+.q .jp{font:400 clamp(28px,7vw,46px) "Dela Gothic One"}
+.q .ka{font-size:18px;opacity:.7}
+.q .ro{font:700 clamp(20px,5vw,30px) ui-monospace,monospace;letter-spacing:.06em;margin-top:6px}
+.ro .d{color:#c9b38a}.ro .n{color:#2b2015;text-decoration:underline}
+.miss{animation:sh .2s}@keyframes sh{50%{transform:translateX(8px)}}
+.hud{display:flex;justify-content:center;gap:24px;font-weight:700;font-size:18px}
+.ov{position:fixed;inset:0;background:#2b2015cc;color:#fff;display:grid;place-items:center;text-align:center;padding:16px}.ov[hidden]{display:none}
+.ov h2{font:400 36px "Dela Gothic One";margin:0}
+.ov b{font:400 44px "Dela Gothic One";color:#ffd34d;display:block}
+button{font:700 20px "Zen Kaku Gothic New";border:0;border-radius:12px;background:#c8102e;color:#fff;padding:14px 32px;box-shadow:0 5px 0 #7d0a1d;cursor:pointer;margin-top:10px}
+input{position:fixed;opacity:0;left:-100px}
+p{margin:6px 0}
+</style></head><body>
+<div class="nr">回転すしタイピング</div>
+<div class="lane" id="lane"></div>
+<div class="q" id="q"><div class="jp" id="jp"></div><div class="ka" id="ka"></div><div class="ro" id="ro"></div></div>
+<div class="hud"><span id="tm">60 秒</span><span id="sc">0 円</span><span id="ms">ミス 0</span></div>
+<input id="inp" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+<div class="ov" id="ov"><div><h2 id="oh">回転すしタイピング</h2><p id="od">ネタの名前をローマ字で打とう。60秒でいくら分食べられる？<br>「し」は shi / si、「ん」は nn など、いろんな打ち方OK。</p><p id="ob"></p><button id="go">スタート（スペース）</button></div></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+let ac;const beep=(f,d=.05,t='square',v=.03)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('sushiB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('sushiB',v)}catch(e){}};
+const W=[['まぐろ','まぐろ',120],['サーモン','さーもん',120],['えび','えび',120],['いか','いか',100],['たまご','たまご',100],['うに','うに',300],['いくら','いくら',300],['ねぎとろ','ねぎとろ',180],['はまち','はまち',150],['かっぱ巻き','かっぱまき',100],['鉄火巻き','てっかまき',150],['茶碗蒸し','ちゃわんむし',200],['赤だし','あかだし',150],['あなご','あなご',200],['ほたて','ほたて',200],['大トロ','おおとろ',500],['中トロ','ちゅうとろ',350],['えんがわ','えんがわ',200],['しめさば','しめさば',150],['とびっこ','とびっこ',150],['かにみそ','かにみそ',250],['納豆巻き','なっとうまき',120],['寿司職人','すししょくにん',400],['醤油','しょうゆ',100],['わさび','わさび',100],['ガリ','がり',100],['お茶','おちゃ',100],['回転寿司','かいてんずし',400],['特上にぎり','とくじょうにぎり',600],['軍艦巻き','ぐんかんまき',250],['炙りサーモン','あぶりさーもん',300],['いなり','いなり',100],['ちらし寿司','ちらしずし',350],['海鮮丼','かいせんどん',400]];
+const T={あ:'a',い:'i',う:'u',え:'e',お:'o',か:'ka',き:'ki',く:'ku',け:'ke',こ:'ko',さ:'sa',し:'shi si ci',す:'su',せ:'se ce',そ:'so',た:'ta',ち:'chi ti',つ:'tsu tu',て:'te',と:'to',な:'na',に:'ni',ぬ:'nu',ね:'ne',の:'no',は:'ha',ひ:'hi',ふ:'fu hu',へ:'he',ほ:'ho',ま:'ma',み:'mi',む:'mu',め:'me',も:'mo',や:'ya',ゆ:'yu',よ:'yo',ら:'ra',り:'ri',る:'ru',れ:'re',ろ:'ro',わ:'wa',を:'wo',が:'ga',ぎ:'gi',ぐ:'gu',げ:'ge',ご:'go',ざ:'za',じ:'ji zi',ず:'zu',ぜ:'ze',ぞ:'zo',だ:'da',ぢ:'di',づ:'du',で:'de',ど:'do',ば:'ba',び:'bi',ぶ:'bu',べ:'be',ぼ:'bo',ぱ:'pa',ぴ:'pi',ぷ:'pu',ぺ:'pe',ぽ:'po','ー':'-',
+ きゃ:'kya',きゅ:'kyu',きょ:'kyo',しゃ:'sha sya',しゅ:'shu syu',しょ:'sho syo',ちゃ:'cha tya cya',ちゅ:'chu tyu cyu',ちょ:'cho tyo cyo',にゃ:'nya',にゅ:'nyu',にょ:'nyo',ひゃ:'hya',ひゅ:'hyu',ひょ:'hyo',みゃ:'mya',みゅ:'myu',みょ:'myo',りゃ:'rya',りゅ:'ryu',りょ:'ryo',ぎゃ:'gya',ぎゅ:'gyu',ぎょ:'gyo',じゃ:'ja zya jya',じゅ:'ju zyu jyu',じょ:'jo zyo jyo',びゃ:'bya',びゅ:'byu',びょ:'byo',ぴゃ:'pya',ぴゅ:'pyu',ぴょ:'pyo'};
+const parse=k=>{const u=[];let i=0;while(i<k.length){let s=k.slice(i,i+2),o;if(T[s]&&s.length===2){o=T[s].split(' ');i+=2}else{s=k[i];i++;
+  if(s==='っ'){const nx=k.slice(i,i+2),n2=T[nx]&&nx.length===2?nx:k[i],no=T[n2].split(' ');i+=n2.length;o=[...no.map(x=>x[0]+x),...no.map(x=>'xtu'+x),...no.map(x=>'ltu'+x)];s='っ'+n2}
+  else if(s==='ん'){const nx=k[i],no=nx&&T[nx]?T[nx].split(' '):[];o=['nn','xn'];if(nx&&!no.some(x=>/^[aiueony]/.test(x)))o.push('n')}else o=T[s].split(' ')}
+  u.push(o)}return u};
+let cur,units,ui,buf,typed,score,miss,time,run=0,plates=[],combo=0;
+const show=()=>{const done=units.slice(0,ui).map((o,j)=>typed[j]).join('')+buf;const rest=units.slice(ui).map((o,j)=>j===0?(o.find(x=>x.startsWith(buf))||o[0]).slice(buf.length):o[0]).join('');
+ $('ro').innerHTML=`<span class="d">${done}</span><span class="n">${rest[0]||''}</span>${rest.slice(1)}`};
+const nextW=()=>{cur=W[Math.random()*W.length|0];units=parse(cur[1]);ui=0;buf='';typed=[];$('jp').textContent=cur[0];$('ka').textContent=cur[1];show()};
+const key=ch=>{const o=units[ui],nb=buf+ch;
+ if(o.some(x=>x.startsWith(nb))){buf=nb;if(o.includes(nb)&&!o.some(x=>x!==nb&&x.startsWith(nb)))adv()}
+ else if(o.includes(buf)){adv();if(ui<units.length)return key(ch)}
+ else{miss++;combo=0;$('ms').textContent='ミス '+miss;beep(150,.1,'sawtooth');$('q').classList.remove('miss');void $('q').offsetWidth;$('q').classList.add('miss');return}
+ beep(900,.02);show()};
+const adv=()=>{typed[ui]=buf;ui++;buf='';if(ui>=units.length){combo++;score+=cur[2];time+=Math.min(3,combo*.3);$('sc').textContent=score.toLocaleString()+' 円';beep(1200,.12,'triangle',.05);eat();nextW()}};
+const eat=()=>{const p=plates.find(p=>p.x>0&&p.x<innerWidth-100);if(p){p.el.style.transition='top .3s,opacity .3s';p.el.style.top='-120px';p.el.style.opacity=0;p.gone=1}};
+const SU=c=>`<svg viewBox="0 0 70 50"><ellipse cx="35" cy="36" rx="30" ry="12" fill="#fff" stroke="#ddd"/><path d="M6 30Q10 10 35 12T64 30Q50 38 35 36T6 30Z" fill="${c}"/><path d="M12 26q20-8 46 0" stroke="#fff6" stroke-width="3" fill="none"/></svg>`;
+const NE=['#e63946','#ff8c5a','#f4a261','#ffd166','#f7f3e3','#c1121f'];
+const addPlate=()=>{const el=document.createElement('div');el.className='pl';el.style.setProperty('--c',['#c8102e','#d4a017','#1e3a6e','#6a994e'][Math.random()*4|0]);el.innerHTML=SU(NE[Math.random()*NE.length|0]);$('lane').appendChild(el);plates.push({el,x:-110})};
+let last=performance.now(),acc=0;
+const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;acc+=dt;if(acc>1.1){acc=0;addPlate()}
+ for(const p of plates){p.x+=90*dt;p.el.style.left=p.x+'px'}plates=plates.filter(p=>{if(p.x>innerWidth+20||(p.gone&&p.x>innerWidth)){p.el.remove();return false}return true});
+ if(run){time-=dt;$('tm').textContent=Math.ceil(Math.max(0,time))+' 秒';if(time<=0)end()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+const end=()=>{run=0;const b=gb();if(score>b)sb(score);$('oh').textContent='お会計';$('od').innerHTML=`<b>${score.toLocaleString()} 円</b>ミス ${miss} 回`;$('ob').textContent=score>b?'ベスト更新！':'ベスト '+b.toLocaleString()+' 円';$('go').textContent='もう一回（スペース）';$('ov').hidden=false};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}score=0;miss=0;time=60;combo=0;run=1;$('sc').textContent='0 円';$('ms').textContent='ミス 0';$('ov').hidden=true;nextW();$('inp').focus()};
+$('go').onclick=start;$('ob').textContent=gb()?'ベスト '+gb().toLocaleString()+' 円':'';
+addEventListener('keydown',e=>{if(!run){if(e.code==='Space'){e.preventDefault();start()}return}const c=e.key.toLowerCase();if(c.length===1&&/[a-z\-]/.test(c)){e.preventDefault();key(c)}});
+document.body.addEventListener('pointerdown',()=>{if(run)$('inp').focus()});
+nextW();
+}
+</script></body></html>

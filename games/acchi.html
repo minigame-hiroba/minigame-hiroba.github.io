@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>あっち向いてホイ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#ffe27a;color:#3a2a12;font-family:"Mochiy Pop One",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;user-select:none}
+#cv{width:min(90vw,380px);aspect-ratio:1}
+#m{font-size:clamp(22px,6vw,32px);min-height:1.4em;text-align:center}
+.row{display:flex;gap:10px}
+.row button{font:inherit;font-size:20px;border:0;border-radius:16px;background:#fff;color:#3a2a12;width:86px;height:76px;box-shadow:0 5px 0 #c9a23a;cursor:pointer}
+.row button:active{transform:translateY(3px);box-shadow:0 2px 0 #c9a23a}
+#sc{font-size:16px}
+</style></head><body>
+<div id="sc"></div><canvas id="cv"></canvas><div id="m">じゃんけん…</div><div class="row" id="r"></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let S;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.1,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+let phase='janken',hand=null,cpuHand=null,winner=null,look=null,point=null,streak=0,best,anim=0;try{best=+localStorage.getItem('acchiB')||0}catch(e){best=0}
+const HN=['グー','チョキ','パー'],DIR=['上','下','左','右'];
+const btns=list=>{$('r').innerHTML=list.map((l,i)=>`<button data-i="${i}">${l}</button>`).join('')};
+const sc=()=>$('sc').textContent=`連勝 ${streak}　最高 ${best}`;
+const janken=i=>{try{ac=ac||new AudioContext()}catch(e){}hand=i;cpuHand=Math.random()*3|0;beep(600);const r=(i-cpuHand+3)%3;if(r===0){$('m').textContent=`あいこで…（${HN[cpuHand]}）`;setTimeout(()=>{hand=cpuHand=null;$('m').textContent='しょ！'},700);return}
+ winner=r===2?'me':'cpu';phase='hoi';$('m').textContent=winner==='me'?`勝った！ 指をさせ！`:`負けた… 顔をそらせ！`;btns(DIR);setTimeout(()=>{if(phase==='hoi'&&!point){resolve(Math.random()*4|0)}},1300)};
+const resolve=d=>{if(phase!=='hoi')return;phase='res';const c=Math.random()*4|0;if(winner==='me'){point=d;look=c}else{point=c;look=d}anim=1;beep(900,.15);
+ const hit=point===look;let t;if(hit&&winner==='me'){streak++;if(streak>best){best=streak;try{localStorage.setItem('acchiB',best)}catch(e){}}t='やった！ あなたの勝ち！';[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*90))}
+ else if(hit){streak=0;t='つられた！ あなたの負け…';beep(150,.4,'sawtooth')}else{t=`セーフ（${DIR[point]}をさして${DIR[look]}を向いた）もう一回！`}$('m').textContent=t;sc();
+ setTimeout(()=>{phase='janken';hand=cpuHand=winner=point=look=null;$('m').textContent='じゃんけん…';btns(HN)},1700)};
+$('r').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(phase==='janken')janken(i);else if(phase==='hoi'){resolve(i)}};
+addEventListener('keydown',e=>{const k={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3}[e.code];if(phase==='hoi'&&k!=null)resolve(k);if(phase==='janken'&&'123'.includes(e.key))janken(+e.key-1)});
+const draw=()=>{if(!S){requestAnimationFrame(draw);return}const t=performance.now()/1000;cx.clearRect(0,0,S,S);const c=S/2;
+ const off={0:[0,-1],1:[0,1],2:[-1,0],3:[1,0]};let fx=0,fy=0;if(look!=null&&winner==='me'){[fx,fy]=off[look]}else if(look!=null){[fx,fy]=off[look]}
+ // CPUの顔：CPUが顔を向けるのは winner=me のとき look、winner=cpu のときは CPU が指をさす
+ const faceDir=winner==='me'&&look!=null?off[look]:[0,0];cx.save();cx.translate(c+faceDir[0]*S*.1,c*0.9+faceDir[1]*S*.06);
+ cx.fillStyle='#f6d7b0';cx.beginPath();cx.arc(0,0,S*.3,0,7);cx.fill();cx.fillStyle='#3a2414';cx.beginPath();cx.arc(0,-S*.05,S*.31,Math.PI*1.05,Math.PI*1.95);cx.fill();
+ const ex=faceDir[0]*S*.03,ey=faceDir[1]*S*.03;cx.fillStyle='#fff';cx.beginPath();cx.ellipse(-S*.1,0,S*.05,S*.06,0,0,7);cx.ellipse(S*.1,0,S*.05,S*.06,0,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(-S*.1+ex,ey,S*.025,0,7);cx.arc(S*.1+ex,ey,S*.025,0,7);cx.fill();
+ cx.fillStyle='#ff9fb0';cx.beginPath();cx.arc(-S*.18,S*.08,S*.035,0,7);cx.arc(S*.18,S*.08,S*.035,0,7);cx.fill();cx.strokeStyle='#3a2414';cx.lineWidth=3;cx.beginPath();cx.arc(0,S*.1,S*.06,.2,2.9);cx.stroke();cx.restore();
+ if(cpuHand!=null){cx.fillStyle='#3a2a12';cx.font=`${S*.07}px "Mochiy Pop One"`;cx.textAlign='center';cx.fillText('相手：'+HN[cpuHand],c,S*.95)}
+ if(winner==='cpu'&&point!=null){const[dx,dy]=off[point];cx.save();cx.translate(c+dx*S*.38,c+dy*S*.38+S*.05);cx.rotate(Math.atan2(dy,dx));cx.fillStyle='#f6d7b0';cx.strokeStyle='#c98a5a';cx.lineWidth=2;cx.beginPath();cx.roundRect(-S*.12,-S*.05,S*.14,S*.1,S*.03);cx.fill();cx.stroke();cx.beginPath();cx.roundRect(0,-S*.025,S*.12,S*.045,S*.02);cx.fill();cx.stroke();cx.restore()}
+ if(phase==='hoi'){cx.fillStyle='#e53935';cx.font=`${S*.12}px "Mochiy Pop One"`;cx.textAlign='center';cx.fillText('あっち向いて…',c,S*.12)}
+ if(phase==='res'){cx.fillStyle='#e53935';cx.font=`${S*.16}px "Mochiy Pop One"`;cx.textAlign='center';cx.fillText('ホイ！',c,S*.14)}
+ requestAnimationFrame(draw)};
+btns(HN);sc();requestAnimationFrame(draw);
+}
+</script></body></html>

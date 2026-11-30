@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>反応速度テスト</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;font-family:"Dela Gothic One",sans-serif;user-select:none;touch-action:manipulation}
+#s{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff;cursor:pointer;transition:background .05s;padding:20px}
+#s h1{font-size:clamp(34px,9vw,64px);margin:0}#s p{font-size:18px;margin:10px 0}
+</style></head><body><div id="s"><div><h1 id="h">反応速度テスト</h1><p id="p">画面をタップしてスタート。<br>赤→緑に変わったら、すぐタップ！（5回の平均）</p></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),S=$('s');let st='idle',tm,t0,res=[];S.style.background='#2b5fd9';
+const gb=()=>{try{return+localStorage.getItem('reactB')||0}catch(e){return 0}};
+const wait=()=>{st='wait';S.style.background='#c62828';$('h').textContent='まだ…';$('p').textContent=`${res.length+1}回目 / 5`;tm=setTimeout(()=>{st='go';S.style.background='#2e9e45';$('h').textContent='今だ！';t0=performance.now()},1200+Math.random()*2800)};
+const tap=()=>{if(st==='idle'||st==='res'){res=[];wait()}else if(st==='wait'){clearTimeout(tm);st='early';S.style.background='#555';$('h').textContent='フライング！';$('p').textContent='タップでこの回をやり直し'}
+ else if(st==='early')wait();else if(st==='go'){const ms=Math.round(performance.now()-t0);res.push(ms);if(res.length<5){st='mid';S.style.background='#2b5fd9';$('h').textContent=ms+' ミリ秒';$('p').textContent='タップで次へ'}
+  else{const av=Math.round(res.reduce((a,b)=>a+b)/5),b=gb();try{if(!b||av<b)localStorage.setItem('reactB',av)}catch(e){}st='res';S.style.background='#2b5fd9';$('h').textContent=`平均 ${av} ミリ秒`;
+   $('p').innerHTML=`${res.join(' / ')}<br>${av<200?'アスリート級！':av<250?'かなり速い！':av<300?'ふつうより速め':av<350?'ふつう':'もう少し！'}　ベスト ${Math.min(b||av,av)}ミリ秒<br>タップでもう一回`}}else if(st==='mid')wait()};
+S.addEventListener('pointerdown',e=>{e.preventDefault();tap()});addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();tap()}});
+}
+</script></body></html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>もぐらポン</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:linear-gradient(#bfe3ff 0 18%,#86c25a 18% 22%,#a0703f 22%);font-family:"Mochiy Pop One",sans-serif;color:#3a2412;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-tap-highlight-color:transparent}
+h1{margin:14px 0 0;font-size:clamp(26px,6vw,38px);color:#fff;text-shadow:3px 3px 0 #3a7a1a}
+.hud{display:flex;gap:20px;font-size:20px;color:#fff;text-shadow:2px 2px 0 #0005;margin:30px 0 10px}
+.f{display:grid;grid-template-columns:repeat(3,1fr);gap:4vmin;width:min(92vw,480px)}
+.h{aspect-ratio:1;position:relative;overflow:hidden;border-radius:50%/40%;cursor:pointer}
+.h::before{content:"";position:absolute;inset:55% 6% 6%;background:#3a2412;border-radius:50%}
+.m{position:absolute;left:18%;width:64%;height:70%;top:100%;transition:top .12s;border-radius:50% 50% 30% 30%;background:#6b4226;display:grid;place-items:center}
+.m.up{top:22%}
+.m::before{content:"";position:absolute;inset:auto 0 -20% 0;height:30%}
+.m i{position:absolute;top:28%;width:12%;height:12%;background:#111;border-radius:50%}.m i:nth-child(1){left:28%}.m i:nth-child(2){right:28%}
+.m b{position:absolute;top:44%;width:26%;height:16%;background:#ff9aa8;border-radius:50%}
+.m.gold{background:#f2b705}.m.hari{background:#5d5d6b;border-radius:40% 40% 30% 30%}
+.m.hari::after{content:"";position:absolute;inset:-14% -6% 40%;background:repeating-conic-gradient(#3b3b45 0 10deg,transparent 10deg 20deg);border-radius:50% 50% 0 0;z-index:-1}
+.m.hit{filter:brightness(1.6)}
+.hm{position:absolute;inset:0;background:radial-gradient(#3a2412 0 52%,transparent 53%) 50% 92%/88% 34% no-repeat}
+.hm2{position:absolute;inset:0;background:radial-gradient(#a0703f 0 52%,transparent 53%) 50% 128%/100% 44% no-repeat;pointer-events:none}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:#0008;color:#fff;text-align:center}.ov[hidden]{display:none}
+button{font:inherit;font-size:20px;border:0;border-radius:99px;background:#ff7a3d;color:#fff;padding:14px 34px;box-shadow:0 5px 0 #b94d18;cursor:pointer}
+.pt{position:absolute;color:#fff;font-size:22px;text-shadow:2px 2px 0 #000;pointer-events:none;animation:u .6s forwards;left:40%;top:10%;z-index:3}@keyframes u{to{transform:translateY(-30px);opacity:0}}
+p{margin:6px 0}
+</style></head><body>
+<h1>もぐらポン</h1>
+<div class="hud"><span id="sc">0 点</span><span id="tm">30 秒</span></div>
+<div class="f" id="f"></div>
+<div class="ov" id="ov"><div><h2 id="t">もぐらポン</h2><p id="d">出てきたもぐらをタップ！<br>金のもぐらは+3点、ハリネズミは−5点。30秒勝負！</p><p id="bs"></p><button id="go">スタート</button></div></div>
+<script>
+{
+const $=i=>document.getElementById(i);let ac;const beep=(f,d=.08,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('moleB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('moleB',v)}catch(e){}};
+$('bs').textContent=gb()?'ベスト '+gb()+' 点':'';
+const H=[];for(let i=0;i<9;i++){const h=document.createElement('div');h.className='h';h.innerHTML='<div class="hm"></div><div class="m"><i></i><i></i><b></b></div><div class="hm2"></div>';$('f').appendChild(h);const m=h.querySelector('.m');H.push({h,m,up:0,k:''});
+ h.addEventListener('pointerdown',()=>{const o=H[i];if(!o.up||o.hit)return;o.hit=1;m.classList.add('hit');const v=o.k==='gold'?3:o.k==='hari'?-5:1;score=Math.max(0,score+v);$('sc').textContent=score+' 点';
+  const p=document.createElement('div');p.className='pt';p.textContent=(v>0?'+':'')+v;h.appendChild(p);setTimeout(()=>p.remove(),600);beep(v>0?700+v*100:150,.1,v>0?'square':'sawtooth');setTimeout(()=>hide(o),120)})}
+let score,time,run=0,timer;
+const hide=o=>{o.up=0;o.m.classList.remove('up','hit')};
+const pop=()=>{if(!run)return;const free=H.filter(o=>!o.up);if(free.length){const o=free[Math.random()*free.length|0],r=Math.random();o.k=r<.1?'gold':r<.25?'hari':'';o.m.className='m '+o.k;o.hit=0;void o.m.offsetWidth;o.m.classList.add('up');o.up=1;
+ const life=Math.max(450,1100-(30-time)*20);setTimeout(()=>{if(o.up)hide(o)},life)}
+ setTimeout(pop,Math.max(260,700-(30-time)*15)*Math.random()+200)};
+$('go').onclick=()=>{try{ac=ac||new AudioContext()}catch(e){}score=0;time=30;run=1;$('sc').textContent='0 点';$('tm').textContent='30 秒';$('ov').hidden=true;pop();
+ timer=setInterval(()=>{time--;$('tm').textContent=time+' 秒';if(time<=0){clearInterval(timer);run=0;H.forEach(hide);const b=gb();if(score>b)sb(score);$('t').textContent=score+' 点！';$('d').textContent=score>b?'ベスト更新！':'';$('bs').textContent='ベスト '+Math.max(b,score)+' 点';$('go').textContent='もう一回';$('ov').hidden=false}},1000)};
+}
+</script></body></html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>おぼえてピカッ</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#20222b;color:#fff;font-family:"Dela Gothic One",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;user-select:none}
+h1{margin:0;font-size:30px}
+#t{position:relative;width:min(88vw,420px);aspect-ratio:1;border-radius:50%;background:#111;padding:4%;display:grid;grid-template-columns:1fr 1fr;gap:4%;box-shadow:0 12px 0 #0007}
+.q{border:0;cursor:pointer;filter:brightness(.55);transition:filter .08s}
+.q.on{filter:brightness(1.35);box-shadow:0 0 40px currentColor}
+.q:nth-child(1){border-radius:100% 0 0 0;background:#2ecc71;color:#2ecc71}.q:nth-child(2){border-radius:0 100% 0 0;background:#e74c3c;color:#e74c3c}
+.q:nth-child(3){border-radius:0 0 0 100%;background:#f1c40f;color:#f1c40f}.q:nth-child(4){border-radius:0 0 100% 0;background:#3498db;color:#3498db}
+#c{position:absolute;inset:32%;border-radius:50%;background:#2a2d38;border:6px solid #111;display:grid;place-items:center;text-align:center;font-size:clamp(14px,4vw,20px);cursor:pointer}
+p{margin:0;opacity:.75;font-size:14px}
+</style></head><body>
+<h1>おぼえてピカッ</h1>
+<div id="t"><button class="q" data-i="0"></button><button class="q" data-i="1"></button><button class="q" data-i="2"></button><button class="q" data-i="3"></button><div id="c">スタート</div></div>
+<p id="m">光った順番をおぼえて、同じ順に押そう。キー 1〜4 でもOK</p>
+<script>
+{
+const $=i=>document.getElementById(i),Q=[...document.querySelectorAll('.q')],F=[329.6,261.6,220,164.8];
+let ac,seq=[],pos=0,busy=1,live=0;
+const gb=()=>{try{return+localStorage.getItem('simB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('simB',v)}catch(e){}};
+const tone=(f,d)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const flash=(i,d=.35)=>{Q[i].classList.add('on');tone(F[i],d);setTimeout(()=>Q[i].classList.remove('on'),d*1000*.8)};
+const play=()=>{busy=1;$('c').textContent='レベル '+seq.length;const sp=Math.max(.18,.45-seq.length*.015);seq.forEach((v,k)=>setTimeout(()=>flash(v,sp),600+k*sp*1500));setTimeout(()=>{busy=0;pos=0;$('c').textContent='あなたの番'},600+seq.length*sp*1500)};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}seq=[Math.random()*4|0];live=1;$('m').textContent=gb()?'ベスト レベル '+gb():'';play()};
+const press=i=>{if(!live){return}if(busy)return;flash(i,.25);if(seq[pos]!==i){live=0;busy=1;tone(110,.6);const lv=seq.length-1;if(lv>gb())sb(lv);$('c').textContent='もう一回';$('m').textContent=`ざんねん！ レベル${lv}まで成功（ベスト ${Math.max(lv,gb())}）`;return}
+ pos++;if(pos===seq.length){busy=1;seq.push(Math.random()*4|0);setTimeout(play,500)}};
+Q.forEach((q,i)=>q.addEventListener('pointerdown',()=>press(i)));$('c').onclick=()=>{if(!live)start()};
+addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key))press(+e.key-1);if(e.code==='Space'&&!live){e.preventDefault();start()}});
+}
+</script></body></html>

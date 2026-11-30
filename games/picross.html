@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>お絵かきロジック</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#15140f);--ink:light-dark(#222,#e9e6dd);--cell:light-dark(#fff,#24231d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;user-select:none}
+h1{font:400 28px "Dela Gothic One";margin:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.bar button,select{font:inherit;border:0;border-radius:10px;background:#3b4a6b;color:#fff;padding:10px 14px;min-height:44px;cursor:pointer}
+.bar button.on{background:#e07b39}
+#g{display:grid;touch-action:none}
+.h{font-size:calc(var(--s)*.42);display:flex;align-items:flex-end;justify-content:center;flex-direction:column;padding:2px;line-height:1.05}
+.hr{flex-direction:row;align-items:center;justify-content:flex-end;gap:4px;padding-right:4px}
+.h.ok{opacity:.35}
+.c{width:var(--s);height:var(--s);background:var(--cell);border:1px solid #9995;display:grid;place-items:center;font-size:calc(var(--s)*.6);color:#c33}
+.c.f{background:var(--ink)}.c.x::after{content:"×"}
+.c.b5{border-right:2px solid var(--ink)}.c.d5{border-bottom:2px solid var(--ink)}
+#m{font:400 22px "Dela Gothic One";min-height:1.4em;color:#2e7d32}
+</style></head><body>
+<h1>お絵かきロジック</h1>
+<div class="bar"><select id="sz"><option value="5">5×5</option><option value="10" selected>10×10</option><option value="15">15×15</option></select><button id="mf" class="on">塗る</button><button id="mx">×をつける</button><button id="nw">新しい問題</button></div>
+<div id="g"></div><div id="m"></div>
+<script>
+{
+const $=i=>document.getElementById(i);let N,sol,cur,mode='f',done,t0;
+const clue=a=>{const r=[];let k=0;for(const v of a){if(v)k++;else if(k){r.push(k);k=0}}if(k)r.push(k);return r.length?r:[0]};
+const row=(g,y)=>g.slice(y*N,y*N+N),col=(g,x)=>g.filter((_,i)=>i%N===x);
+const gen=()=>{N=+$('sz').value;sol=Array.from({length:N*N},()=>Math.random()<.58?1:0);cur=Array(N*N).fill(0);done=0;t0=Date.now();$('m').textContent='';draw()};
+const draw=()=>{const s=Math.floor(Math.min((innerWidth-40)/(N+N/2.5+1),40)),hw=Math.ceil(N/2)*s*.55+10;$('g').style.setProperty('--s',s+'px');$('g').style.gridTemplateColumns=`${hw}px repeat(${N},${s}px)`;
+ const eq=(a,b)=>a.join()===b.join(),f=cur.map(v=>v===1?1:0);let h='<div></div>';
+ for(let x=0;x<N;x++){const c=clue(col(sol,x));h+=`<div class="h ${eq(c,clue(col(f,x)))?'ok':''}">${c.join('<br>')}</div>`}
+ for(let y=0;y<N;y++){const c=clue(row(sol,y));h+=`<div class="h hr ${eq(c,clue(row(f,y)))?'ok':''}">${c.join(' ')}</div>`;for(let x=0;x<N;x++){const i=y*N+x;h+=`<div class="c ${cur[i]===1?'f':cur[i]===2?'x':''} ${x%5===4&&x<N-1?'b5':''} ${y%5===4&&y<N-1?'d5':''}" data-i="${i}"></div>`}}
+ $('g').innerHTML=h;if(!done){let ok=true;for(let k=0;k<N;k++){if(!eq(clue(row(sol,k)),clue(row(f,k)))||!eq(clue(col(sol,k)),clue(col(f,k))))ok=false}if(ok){done=1;$('m').textContent=`完成！ ${Math.round((Date.now()-t0)/1000)}秒`;$('g').querySelectorAll('.c.f').forEach((e,k)=>e.style.background=`hsl(${(k*7)%360},65%,55%)`)}}};
+let painting=null;
+const paint=i=>{if(done||painting==null)return;if(cur[i]===painting.from){cur[i]=painting.to;draw()}};
+$('g').addEventListener('pointerdown',e=>{const c=e.target.closest('.c');if(!c||done)return;const i=+c.dataset.i,m=e.button===2?2:mode==='f'?1:2;painting={from:cur[i],to:cur[i]===m?0:m};paint(i)});
+$('g').addEventListener('pointermove',e=>{if(!painting)return;const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('.c');if(c)paint(+c.dataset.i)});
+addEventListener('pointerup',()=>painting=null);$('g').addEventListener('contextmenu',e=>e.preventDefault());
+$('mf').onclick=()=>{mode='f';$('mf').classList.add('on');$('mx').classList.remove('on')};$('mx').onclick=()=>{mode='x';$('mx').classList.add('on');$('mf').classList.remove('on')};
+$('nw').onclick=gen;$('sz').onchange=gen;gen();
+}
+</script></body></html>

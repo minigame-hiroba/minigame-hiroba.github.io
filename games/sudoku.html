@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ナンプレ</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#15161a);--ink:light-dark(#1c1f2a,#e6e8ee);--cell:light-dark(#fff,#1f2229);--sel:light-dark(#cfe0ff,#2b3d63);--same:light-dark(#e6eefc,#252f45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px}
+h1{font:400 30px "Dela Gothic One";margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+select,button{font:inherit;border:0;border-radius:10px;background:#2f4a8a;color:#fff;padding:10px 14px;min-height:44px;cursor:pointer}
+#g{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,470px);aspect-ratio:1;border:3px solid var(--ink)}
+.c{border:0;border-right:1px solid #8888;border-bottom:1px solid #8888;background:var(--cell);color:#2f4a8a;font:700 clamp(18px,5.5vw,28px) "Zen Kaku Gothic New";padding:0;cursor:pointer}
+.c.f{color:var(--ink)}.c.e{color:#e53935}.c.s{background:var(--sel)}.c.h{background:var(--same)}
+.c:nth-child(9n+3),.c:nth-child(9n+6){border-right:3px solid var(--ink)}
+.c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(94vw,470px)}
+.pad button{font:700 22px "Zen Kaku Gothic New";background:var(--cell);color:var(--ink);box-shadow:0 2px 0 #0002}
+#m{min-height:1.4em;font-weight:700;color:#2e7d32}
+</style></head><body>
+<h1>ナンプレ</h1>
+<div class="bar"><select id="lv"><option value="38">かんたん</option><option value="46" selected>ふつう</option><option value="53">むずかしい</option></select><button id="nw">新しい問題</button><span id="tm">0:00</span><span id="ms">ミス 0</span></div>
+<div id="g"></div>
+<div class="pad" id="pad"></div>
+<div id="m"></div>
+<script>
+{
+const $=i=>document.getElementById(i);let sol,puz,cur,fixed,sel=-1,miss,t0,tk;
+const ok=(b,i,v)=>{const r=i/9|0,c=i%9,br=r-r%3,bc=c-c%3;for(let k=0;k<9;k++){if(b[r*9+k]===v||b[k*9+c]===v||b[(br+(k/3|0))*9+bc+k%3]===v)return false}return true};
+const fill=b=>{const i=b.indexOf(0);if(i<0)return true;for(const v of[1,2,3,4,5,6,7,8,9].sort(()=>Math.random()-.5)){if(ok(b,i,v)){b[i]=v;if(fill(b))return true;b[i]=0}}return false};
+const count=(b,lim)=>{const i=b.indexOf(0);if(i<0)return 1;let n=0;for(let v=1;v<=9&&n<lim;v++)if(ok(b,i,v)){b[i]=v;n+=count(b,lim-n);b[i]=0}return n};
+const gen=()=>{sol=Array(81).fill(0);fill(sol);puz=sol.slice();let rm=0;const target=+$('lv').value;
+ for(const i of[...Array(81).keys()].sort(()=>Math.random()-.5)){if(rm>=target)break;const v=puz[i];puz[i]=0;if(count(puz.slice(),2)!==1)puz[i]=v;else rm++}
+ cur=puz.slice();fixed=puz.map(v=>!!v);sel=-1;miss=0;$('ms').textContent='ミス 0';$('m').textContent='';t0=Date.now();clearInterval(tk);tk=setInterval(()=>{const s=(Date.now()-t0)/1000|0;$('tm').textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`},500);draw()};
+const draw=()=>{const sv=sel>=0?cur[sel]:0,sr=sel/9|0,sc=sel%9;
+ $('g').innerHTML=cur.map((v,i)=>{const r=i/9|0,c=i%9,rel=sel>=0&&(r===sr||c===sc||((r/3|0)===(sr/3|0)&&(c/3|0)===(sc/3|0)));
+  return`<button class="c ${fixed[i]?'f':''} ${v&&v!==sol[i]?'e':''} ${i===sel?'s':rel||(sv&&v===sv)?'h':''}" data-i="${i}">${v||''}</button>`}).join('')};
+const put=v=>{if(sel<0||fixed[sel])return;cur[sel]=v;if(v&&v!==sol[sel]){miss++;$('ms').textContent='ミス '+miss}draw();
+ if(cur.every((x,i)=>x===sol[i])){clearInterval(tk);$('m').textContent=`完成！ ${$('tm').textContent}　ミス${miss}回`}};
+$('g').addEventListener('click',e=>{const c=e.target.closest('.c');if(c){sel=+c.dataset.i;draw()}});
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(v=>`<button data-v="${v}">${v}</button>`).join('')+'<button data-v="0">消</button>';
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)put(+b.dataset.v)});
+addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key))put(+e.key);if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')put(0);
+ const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();sel=sel<0?40:(sel+d+81)%81;draw()}});
+$('nw').onclick=gen;$('lv').onchange=gen;gen();
+}
+</script></body></html>

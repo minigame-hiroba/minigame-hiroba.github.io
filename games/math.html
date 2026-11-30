@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>計算バトル</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#2c4a3b;color:#f4f1e6;font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;user-select:none}
+.board{width:min(94vw,520px);background:#1f3a2c;border:10px solid #8a5a2b;border-radius:8px;padding:24px 10px;text-align:center;box-shadow:0 8px 0 #0004}
+#q{font:400 clamp(40px,12vw,68px)/1.2 "Dela Gothic One";min-height:1.2em}
+.hud{display:flex;gap:20px;justify-content:center;font-size:18px}
+.bar{width:min(94vw,520px);height:10px;background:#0003;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#ffd23f}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(94vw,520px)}
+.ans button{font:400 32px "Dela Gothic One";border:0;border-radius:14px;background:#f4f1e6;color:#1f3a2c;padding:16px;cursor:pointer;box-shadow:0 5px 0 #0004;touch-action:manipulation}
+.ans button.ok{background:#8ae68a}.ans button.ng{background:#ff8a8a}
+#go{font:700 20px "Zen Kaku Gothic New";border:0;border-radius:99px;background:#ffd23f;color:#1f3a2c;padding:14px 36px;cursor:pointer}
+p{margin:0;opacity:.8;text-align:center}
+</style></head><body>
+<div class="hud"><span id="sc">0 問</span><span id="cb"></span><span id="bs"></span></div>
+<div class="bar"><i id="tb" style="width:100%"></i></div>
+<div class="board"><div id="q">計算バトル</div></div>
+<div class="ans" id="an"></div>
+<p id="m">60秒で何問解ける？ 正解するとちょっと時間が増える。キー 1〜4 でも答えられるよ。</p>
+<button id="go">スタート</button>
+<script>
+{
+const $=i=>document.getElementById(i);let ac;const beep=(f,d=.08,t='sine',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('mathB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('mathB',v)}catch(e){}};
+let ans,score,combo,time,run=0,lock=0;const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const make=()=>{const lv=Math.min(10,Math.floor(score/5));let a,b,op,v;const ops=lv<2?['+']:lv<4?['+','−']:lv<6?['+','−','×']:['+','−','×','÷'];op=ops[R(0,ops.length-1)];const M=10+lv*8;
+ if(op==='+'){a=R(1,M);b=R(1,M);v=a+b}else if(op==='−'){a=R(2,M);b=R(1,a);v=a-b}else if(op==='×'){a=R(2,3+lv);b=R(2,9);v=a*b}else{b=R(2,9);v=R(2,3+lv);a=b*v}
+ ans=v;$('q').textContent=`${a} ${op} ${b}`;const set=new Set([v]);while(set.size<4){const d=v+R(-Math.max(3,v*.3|0),Math.max(3,v*.3|0));if(d>=0)set.add(d)}
+ $('an').innerHTML=[...set].sort(()=>Math.random()-.5).map((x,i)=>`<button data-v="${x}">${x}</button>`).join('')};
+const pick=b=>{if(!run||lock)return;const v=+b.dataset.v;lock=1;if(v===ans){b.classList.add('ok');score++;combo++;time=Math.min(60,time+1+(combo>=5?.5:0));beep(600+Math.min(combo,15)*40)}else{b.classList.add('ng');combo=0;time-=3;beep(150,.2,'sawtooth');[...$('an').children].find(x=>+x.dataset.v===ans).classList.add('ok')}
+ $('sc').textContent=score+' 問';$('cb').textContent=combo>=3?combo+' 連続':'';setTimeout(()=>{lock=0;if(run)make()},v===ans?150:500)};
+$('an').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)pick(b)});addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key)){const b=$('an').children[+e.key-1];if(b)pick(b)}});
+$('bs').textContent=gb()?'ベスト '+gb():'';
+$('go').onclick=()=>{try{ac=ac||new AudioContext()}catch(e){}score=0;combo=0;time=60;run=1;$('go').hidden=true;$('m').textContent='';$('sc').textContent='0 問';make();let l=performance.now();
+ const lp=n=>{time-=(n-l)/1000;l=n;$('tb').style.width=Math.max(0,time/60*100)+'%';if(time<=0){run=0;const b=gb();if(score>b)sb(score);$('q').textContent=score+' 問正解！';$('an').innerHTML='';$('m').textContent=score>b?'ベスト更新！':'ベスト '+b+' 問';$('bs').textContent='ベスト '+Math.max(b,score);$('go').textContent='もう一回';$('go').hidden=false;return}requestAnimationFrame(lp)};requestAnimationFrame(lp)};
+}
+</script></body></html>

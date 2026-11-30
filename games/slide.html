@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>15パズル</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#1b1612);--ink:light-dark(#3b2a1a,#f0e4d2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+h1{font:400 34px "Dela Gothic One";margin:0}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+button.s,select{font:inherit;border:0;border-radius:10px;background:#7a4b26;color:#fff;padding:10px 18px;min-height:44px;cursor:pointer}
+#b{position:relative;width:min(92vw,440px);aspect-ratio:1;background:#5a3418;border-radius:14px;padding:2%;box-shadow:inset 0 4px 10px #0006}
+.t{position:absolute;border:0;border-radius:10px;background:linear-gradient(145deg,#f3d29f,#d9a868);box-shadow:inset -3px -3px 0 #b88446,inset 3px 3px 0 #fbe6c2,0 3px 4px #0005;font:400 clamp(24px,8vw,44px) "Dela Gothic One";color:#7a3e12;cursor:pointer;transition:left .1s,top .1s}
+.t.ok{color:#2e7d32}
+#m{font:400 22px "Dela Gothic One";min-height:1.4em;color:#2e7d32}
+</style></head><body>
+<h1>15パズル</h1>
+<div class="bar"><select id="n"><option value="3">3×3</option><option value="4" selected>4×4</option><option value="5">5×5</option></select><span id="mv">0 手</span><span id="tm">0 秒</span><button class="s" id="sh">シャッフル</button></div>
+<div id="b"></div><div id="m"></div><p id="bs"></p>
+<script>
+{
+const $=i=>document.getElementById(i);let N,a,mv,t0,tk,done;
+const gb=()=>{try{return+localStorage.getItem('sl'+N)||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('sl'+N,v)}catch(e){}};
+const draw=()=>{const s=96/N;$('b').innerHTML=a.map((v,i)=>v?`<button class="t ${v===i+1?'ok':''}" data-i="${i}" style="left:${2+(i%N)*s}%;top:${2+(i/N|0)*s}%;width:${s-1}%;height:${s-1}%">${v}</button>`:'').join('')};
+const nb=e=>[e-N,e+N,e%N?e-1:-1,e%N<N-1?e+1:-1].filter(x=>x>=0&&x<N*N);
+const shuffle=()=>{N=+$('n').value;a=[...Array(N*N).keys()].map(i=>(i+1)%(N*N));let e=N*N-1,pv=-1;for(let i=0;i<N*N*40;i++){const c=nb(e).filter(x=>x!==pv);const j=c[Math.random()*c.length|0];a[e]=a[j];a[j]=0;pv=e;e=j}
+ mv=0;t0=0;done=0;clearInterval(tk);$('mv').textContent='0 手';$('tm').textContent='0 秒';$('m').textContent='';$('bs').textContent=gb()?'ベスト '+gb()+' 手':'';draw()};
+const slide=i=>{if(done)return;const e=a.indexOf(0),r=i/N|0,c=i%N,er=e/N|0,ec=e%N;if(r!==er&&c!==ec)return;
+ const st=r===er?(ec>c?-1:1):(er>r?-N:N);let x=e;while(x!==i){a[x]=a[x+st];x+=st}a[i]=0;mv++;
+ if(!t0){t0=Date.now();tk=setInterval(()=>$('tm').textContent=Math.floor((Date.now()-t0)/1000)+' 秒',500)}$('mv').textContent=mv+' 手';draw();
+ if(a.every((v,j)=>v===(j+1)%(N*N))){done=1;clearInterval(tk);const b=gb();if(!b||mv<b)sb(mv);$('m').textContent=`完成！ ${mv}手`+(!b||mv<b?'　ベスト更新':'')}};
+$('b').addEventListener('click',e=>{const t=e.target.closest('.t');if(t)slide(+t.dataset.i)});
+addEventListener('keydown',e=>{const d={ArrowUp:N,ArrowDown:-N,ArrowLeft:1,ArrowRight:-1}[e.code];if(d==null)return;e.preventDefault();const z=a.indexOf(0),j=z+d;if(j<0||j>=N*N||(Math.abs(d)===1&&(j/N|0)!==(z/N|0)))return;slide(j)});
+$('sh').onclick=shuffle;$('n').onchange=shuffle;shuffle();
+}
+</script></body></html>

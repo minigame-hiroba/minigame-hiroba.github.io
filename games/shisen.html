@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四川省</title>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#0f4a45;color:#fff;font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;user-select:none}
+h1{font:400 28px "Yuji Syuku";margin:0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+button.s{font:inherit;border:0;border-radius:10px;background:#c9a24a;color:#2a1a0a;padding:10px 14px;min-height:44px;cursor:pointer}
+.wrap{position:relative}
+#b{display:grid;gap:3px}
+.t{width:var(--w);height:calc(var(--w)*1.3);border:0;border-radius:6px;background:linear-gradient(#fffaf0,#eadfc6);box-shadow:0 3px 0 #b8a67a,0 4px 4px #0005;font:400 calc(var(--w)*.62) "Yuji Syuku";cursor:pointer;padding:0;line-height:1}
+.t.e{visibility:hidden}.t.s{background:#ffd77a;transform:translateY(-3px)}.t.h{animation:hl .6s 2}@keyframes hl{50%{background:#9fe8a8}}
+#ln{position:absolute;inset:0;pointer-events:none}
+#m{font:400 22px "Yuji Syuku";min-height:1.4em;color:#ffd77a}
+</style></head><body>
+<h1>四川省</h1>
+<div class="bar"><span id="rm"></span><span id="tm"></span><button class="s" id="ht">ヒント</button><button class="s" id="sh">まぜる</button><button class="s" id="nw">新しく</button></div>
+<div class="wrap"><div id="b"></div><svg id="ln"></svg></div>
+<div id="m">同じ牌を、2回まで曲がる線でつなげたら取れる</div>
+<script>
+{
+const $=i=>document.getElementById(i),C=12,R=6;
+const FACES=[...'一二三四五六七八九'].map(k=>[k,'#c0392b']).concat([...'東南西北中発春夏秋'].map((k,i)=>[k,i<4?'#1f3a8a':i<6?'#2e7d32':'#7b3fa0']));
+let g,sel=null,t0,tk;
+const at=(x,y)=>x<0||y<0||x>=C||y>=R?-1:g[y*C+x];
+const path=(a,b)=>{if(a===b||g[a]!==g[b])return null;const[ax,ay]=[a%C,a/C|0],[bx,by]=[b%C,b/C|0];const D=[[1,0],[-1,0],[0,1],[0,-1]];
+ const q=[[ax,ay,-1,0,[[ax,ay]]]],seen=new Map();while(q.length){const[x,y,d,turns,p]=q.shift();for(let k=0;k<4;k++){const nt=d===-1||d===k?turns:turns+1;if(nt>2)continue;let X=x+D[k][0],Y=y+D[k][1];
+  while(X>=-1&&Y>=-1&&X<=C&&Y<=R){if(X===bx&&Y===by)return[...p,[X,Y]];if(at(X,Y)!==-1)break;const key=X+','+Y+','+k;if(!seen.has(key)||seen.get(key)>nt){seen.set(key,nt);q.push([X,Y,k,nt,[...p,[X,Y]]])}X+=D[k][0];Y+=D[k][1]}}}return null};
+const anyPair=()=>{for(let a=0;a<C*R;a++){if(g[a]<0)continue;for(let b=a+1;b<C*R;b++)if(g[b]===g[a]&&path(a,b))return[a,b]}return null};
+const draw=()=>{const w=Math.floor(Math.min((innerWidth-24-3*C)/C,(innerHeight-200)/(R*1.3+.3),56));$('b').style.setProperty('--w',w+'px');$('b').style.gridTemplateColumns=`repeat(${C},${w}px)`;
+ $('b').innerHTML=g.map((v,i)=>`<button class="t ${v<0?'e':''} ${i===sel?'s':''}" data-i="${i}" style="color:${v>=0?FACES[v][1]:''}">${v>=0?FACES[v][0]:''}</button>`).join('');
+ const left=g.filter(v=>v>=0).length;$('rm').textContent=`残り ${left} 枚`;
+ if(!left){clearInterval(tk);$('m').textContent=`全部取れた！ ${Math.floor((Date.now()-t0)/1000)}秒`}else if(!anyPair())$('m').textContent='取れる組がない！「まぜる」を押してね'};
+const showLine=(p)=>{const w=$('b').firstChild.getBoundingClientRect().width+3,h=$('b').firstChild.getBoundingClientRect().height+3;$('ln').setAttribute('viewBox',`0 0 ${$('b').offsetWidth} ${$('b').offsetHeight}`);
+ $('ln').innerHTML=`<polyline points="${p.map(([x,y])=>`${(x+.5)*w},${(y+.5)*h}`).join(' ')}" fill="none" stroke="#ffd77a" stroke-width="4" stroke-linejoin="round"/>`;setTimeout(()=>$('ln').innerHTML='',300)};
+$('b').addEventListener('click',e=>{const t=e.target.closest('.t');if(!t||t.classList.contains('e'))return;const i=+t.dataset.i;if(!t0){t0=Date.now();tk=setInterval(()=>$('tm').textContent=Math.floor((Date.now()-t0)/1000)+'秒',500)}
+ if(sel===null){sel=i}else if(sel===i)sel=null;else{const p=path(sel,i);if(p){showLine(p);g[sel]=g[i]=-1;sel=null;$('m').textContent=''}else sel=i}draw()});
+$('ht').onclick=()=>{const p=anyPair();if(!p)return;p.forEach(i=>$('b').children[i].classList.add('h'))};
+$('sh').onclick=()=>{const v=g.filter(x=>x>=0).sort(()=>Math.random()-.5);let k=0;g=g.map(x=>x<0?x:v[k++]);sel=null;$('m').textContent='';draw()};
+const init=()=>{do{g=[];for(let i=0;i<C*R/4;i++)g.push(i,i,i,i);g.sort(()=>Math.random()-.5)}while(!anyPair());sel=null;t0=0;clearInterval(tk);$('tm').textContent='';$('m').textContent='同じ牌を、2回まで曲がる線でつなげたら取れる';draw()};
+$('nw').onclick=init;addEventListener('resize',draw);init();
+}
+</script></body></html>

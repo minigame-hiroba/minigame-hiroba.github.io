@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ヒット&ブロー</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2ee,#111612);--ink:light-dark(#1f2a22,#e4ece6);--card:light-dark(#fff,#1d2620)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+h1{font:400 30px "Dela Gothic One";margin:0}
+p{margin:0;max-width:30em;text-align:center;font-size:14px;opacity:.8}
+.cur{display:flex;gap:8px}
+.cur span{width:58px;height:72px;border-radius:10px;background:#1f4d36;color:#ffd77a;display:grid;place-items:center;font:400 40px "Dela Gothic One";box-shadow:inset 0 -5px 0 #0004}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(92vw,380px)}
+.pad button{font:400 24px "Dela Gothic One";border:0;border-radius:12px;background:var(--card);color:var(--ink);height:54px;box-shadow:0 3px 0 #0002;cursor:pointer}
+.pad button:disabled{opacity:.3}
+.pad .k{background:#b8902f;color:#fff;font:700 18px "Zen Kaku Gothic New"}
+#h{width:min(92vw,380px);display:grid;gap:6px}
+.row{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:10px;padding:8px 14px;font:400 22px "Dela Gothic One"}
+.row small{font:700 16px "Zen Kaku Gothic New"}.H{color:#d32f2f}.B{color:#1976d2}
+#m{font:400 22px "Dela Gothic One";min-height:1.3em;color:#2e7d32;text-align:center}
+</style></head><body>
+<h1>ヒット&ブロー</h1>
+<p>0〜9の数字が重ならない、秘密の4桁を当てよう。数字も場所も合えば<b class="H">ヒット</b>、数字だけ合えば<b class="B">ブロー</b>。</p>
+<div class="cur" id="cur"></div>
+<div class="pad" id="pad"></div>
+<div id="m"></div>
+<div id="h"></div>
+<script>
+{
+const $=i=>document.getElementById(i);let ans,inp,hist,done;
+const gb=()=>{try{return+localStorage.getItem('hbB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('hbB',v)}catch(e){}};
+const init=()=>{const d=[0,1,2,3,4,5,6,7,8,9].sort(()=>Math.random()-.5);ans=d.slice(0,4);inp=[];hist=[];done=0;$('m').textContent=gb()?'ベスト '+gb()+' 回':'';draw()};
+const draw=()=>{$('cur').innerHTML=[0,1,2,3].map(i=>`<span>${inp[i]??''}</span>`).join('');
+ $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-n="${n}" ${inp.includes(n)||done?'disabled':''}>${n}</button>`).join('')+`<button class="k" data-n="del">けす</button><button class="k" data-n="go" style="grid-column:span 3">${done?'もう一回':'これで勝負'}</button><button class="k" data-n="giv">あきらめ</button>`;
+ $('h').innerHTML=hist.slice().reverse().map((h,i)=>`<div class="row"><small>${hist.length-i}回目</small>${h.g.join('')}<span><b class="H">${h.h}H</b> <b class="B">${h.b}B</b></span></div>`).join('')};
+const press=n=>{if(n==='go'){if(done){init();return}if(inp.length<4)return;const h=inp.filter((v,i)=>ans[i]===v).length,b=inp.filter(v=>ans.includes(v)).length-h;hist.push({g:inp,h,b});inp=[];
+  if(h===4){done=1;const g=gb();if(!g||hist.length<g)sb(hist.length);$('m').textContent=`正解！ ${hist.length}回で当てた`+(!g||hist.length<g?'（ベスト更新）':'')}draw();return}
+ if(n==='giv'){if(!done){done=1;$('m').textContent='答えは '+ans.join('');draw()}return}
+ if(done)return;if(n==='del')inp.pop();else if(inp.length<4&&!inp.includes(+n))inp.push(+n);draw()};
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)press(b.dataset.n)});
+addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))press(e.key);if(e.key==='Backspace')press('del');if(e.key==='Enter')press('go')});
+init();
+}
+</script></body></html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>スリングショット</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffb36a;font-family:"Mochiy Pop One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=800,GH=450;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='triangle',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const GY=390,SX=130,SY=310;
+let lv=0,boxes,ghosts,rock,shots,drag=null,st='title',score=0,parts=[],msg='',msgT=0;
+const LEVELS=[[[560,1],[600,1],[580,2]],[[540,2],[620,2],[580,3]],[[520,1],[560,2],[600,3],[640,2],[680,1]],[[560,3],[600,3],[640,3],[600,4]],[[500,2],[560,4],[620,2],[680,4],[740,2]],[[540,5],[600,3],[660,5]]];
+const load=()=>{boxes=[];ghosts=[];const L=LEVELS[lv%LEVELS.length];for(const[x,h]of L){for(let k=0;k<h;k++)boxes.push({x,y:GY-20-k*40,w:40,h:40,vx:0,vy:0,a:0,va:0});ghosts.push({x,y:GY-h*40-18,vx:0,vy:0,dead:0})}
+ if(lv>=LEVELS.length)boxes.forEach(b=>b.x+=Math.random()*20-10);shots=3+Math.floor(ghosts.length/2);rock=null;st='play'};
+const pt=e=>[(e.clientX-ox)/s,(e.clientY-oy)/s];
+addEventListener('pointerdown',e=>{try{ac=ac||new AudioContext()}catch(x){}if(st==='title'||st==='over'){lv=0;score=0;load();return}if(st==='clear'){lv++;load();return}if(rock||shots<=0)return;const[x,y]=pt(e);drag={x,y}});
+addEventListener('pointermove',e=>{if(drag){const[x,y]=pt(e);drag.x=x;drag.y=y}});
+addEventListener('pointerup',()=>{if(!drag)return;let dx=SX-drag.x,dy=SY-drag.y;const d=Math.hypot(dx,dy),m=Math.min(d,110);if(m>15){dx=dx/d*m;dy=dy/d*m;rock={x:SX-dx,y:SY-dy,vx:dx*6.2,vy:dy*6.2,r:12,life:5};shots--;beep(300,.15,'sawtooth',.05)}drag=null});
+const hitBox=(o,r,b)=>{const nx=Math.max(b.x-b.w/2,Math.min(o.x,b.x+b.w/2)),ny=Math.max(b.y-b.h/2,Math.min(o.y,b.y+b.h/2));return Math.hypot(o.x-nx,o.y-ny)<r?[nx,ny]:null};
+const update=dt=>{msgT-=dt;if(rock){rock.vy+=600*dt;rock.x+=rock.vx*dt;rock.y+=rock.vy*dt;rock.life-=dt;if(rock.y>GY-rock.r){rock.y=GY-rock.r;rock.vy*=-.3;rock.vx*=.7}
+  for(const b of boxes){const h=hitBox(rock,rock.r,b);if(h){const sp=Math.hypot(rock.vx,rock.vy);b.vx+=rock.vx*.5;b.vy+=rock.vy*.3-60;b.va+=(rock.y<b.y?1:-1)*sp*.004;rock.vx*=-.25;rock.vy*=.5;beep(160,.06,'square',.05);for(let i=0;i<5;i++)parts.push({x:h[0],y:h[1],vx:(Math.random()-.5)*200,vy:-Math.random()*200,t:.5,c:'#8a5a2b'})}}
+  for(const g of ghosts)if(!g.dead&&Math.hypot(g.x-rock.x,g.y-rock.y)<30)kill(g);
+  if(rock.life<=0||rock.x>GW+50||(Math.abs(rock.vx)<10&&rock.y>=GY-rock.r-1))rock=null}
+ for(const b of boxes){b.vy+=600*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.va*dt;b.vx*=1-1.5*dt;b.va*=1-2*dt;if(b.y>GY-b.h/2){b.y=GY-b.h/2;b.vy=0;b.vx*=.8;b.va*=.7;b.a*=.9}
+  for(const o of boxes){if(o===b)continue;const dx=b.x-o.x,dy=b.y-o.y;if(Math.abs(dx)<40&&Math.abs(dy)<40){if(Math.abs(dy)>Math.abs(dx)){if(dy<0&&b.vy>0){b.y=o.y-40;b.vy=0;b.vx=b.vx*.9+o.vx*.1}}else{const push=(40-Math.abs(dx))/2*Math.sign(dx);b.x+=push;o.x-=push;const avg=(b.vx+o.vx)/2;b.vx=avg;o.vx=avg}}}}
+ for(const g of ghosts){if(g.dead){g.dead+=dt;continue}const below=boxes.some(b=>Math.abs(b.x-g.x)<36&&b.y-20>g.y&&b.y-20<g.y+24);g.vy+=600*dt;g.y+=g.vy*dt;if(below){const tb=Math.min(...boxes.filter(b=>Math.abs(b.x-g.x)<36&&b.y>g.y).map(b=>b.y-b.h/2));if(g.y>tb-18){g.y=tb-18;if(g.vy>350)kill(g);g.vy=0}}
+  else if(g.y>GY-18){if(g.vy>250)kill(g);g.y=GY-18;g.vy=0}for(const b of boxes){if(Math.hypot(b.vx,b.vy)>140&&hitBox(g,18,b))kill(g)}}
+ for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt}parts=parts.filter(p=>p.t>0);
+ if(st==='play'&&ghosts.every(g=>g.dead)){st='clear';score+=shots*200;msg=`ステージ${lv+1}クリア！ 残り弾ボーナス +${shots*200}`;[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square'),i*90))}
+ else if(st==='play'&&shots<=0&&!rock&&boxes.every(b=>Math.hypot(b.vx,b.vy)<5)){st='over'}};
+const kill=g=>{if(g.dead)return;g.dead=.01;score+=500;beep(900,.2,'square',.05);for(let i=0;i<14;i++)parts.push({x:g.x,y:g.y,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*300,t:.6,c:'#c77dff'})};
+const draw=()=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6a4aa0');g.addColorStop(1,'#ffb36a');cx.fillStyle=g;cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#ffe08a';cx.beginPath();cx.arc(650,200,60,0,7);cx.fill();cx.fillStyle='#5a8a4a';cx.beginPath();cx.moveTo(0,GY);for(let x=0;x<=GW;x+=80)cx.lineTo(x,GY-30-Math.sin(x*.01)*30);cx.lineTo(GW,GY);cx.fill();cx.fillStyle='#4a7a3a';cx.fillRect(-400,GY,GW+800,GH);
+ cx.strokeStyle='#5a3a1a';cx.lineWidth=10;cx.beginPath();cx.moveTo(SX,GY);cx.lineTo(SX,SY+30);cx.lineTo(SX-20,SY-10);cx.moveTo(SX,SY+30);cx.lineTo(SX+20,SY-10);cx.stroke();
+ if(boxes)for(const b of boxes){cx.save();cx.translate(b.x,b.y);cx.rotate(b.a);cx.fillStyle='#c98a4a';cx.fillRect(-20,-20,40,40);cx.strokeStyle='#8a5a2b';cx.lineWidth=3;cx.strokeRect(-18,-18,36,36);cx.beginPath();cx.moveTo(-18,-18);cx.lineTo(18,18);cx.stroke();cx.restore()}
+ if(ghosts)for(const gh of ghosts){if(gh.dead>.3)continue;cx.globalAlpha=gh.dead?1-gh.dead*3:1;cx.fillStyle='#b98aff';cx.beginPath();cx.arc(gh.x,gh.y-4,16,Math.PI,0);cx.lineTo(gh.x+16,gh.y+14);for(let i=0;i<4;i++)cx.lineTo(gh.x+16-(i+.5)*8,gh.y+14-(i%2?0:6));cx.lineTo(gh.x-16,gh.y+14);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(gh.x-6,gh.y-4,4,0,7);cx.arc(gh.x+6,gh.y-4,4,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(gh.x-5,gh.y-3,2,0,7);cx.arc(gh.x+7,gh.y-3,2,0,7);cx.fill();cx.globalAlpha=1}
+ const rx=drag?SX-Math.min(110,Math.hypot(SX-drag.x,SY-drag.y))*(SX-drag.x)/(Math.hypot(SX-drag.x,SY-drag.y)||1):SX,ry=drag?SY-Math.min(110,Math.hypot(SX-drag.x,SY-drag.y))*(SY-drag.y)/(Math.hypot(SX-drag.x,SY-drag.y)||1):SY;
+ cx.strokeStyle='#3a2414';cx.lineWidth=4;cx.beginPath();cx.moveTo(SX-20,SY-10);cx.lineTo(rx,ry);cx.lineTo(SX+20,SY-10);cx.stroke();
+ if(drag){let x=rx,y=ry,vx=(SX-rx)*6.2,vy=(SY-ry)*6.2;cx.fillStyle='#fff8';for(let i=0;i<20;i++){x+=vx*.05;y+=vy*.05;vy+=600*.05;cx.beginPath();cx.arc(x,y,3,0,7);cx.fill()}}
+ if(st==='play'&&!rock&&shots>0){cx.fillStyle='#777';cx.beginPath();cx.arc(rx,ry,12,0,7);cx.fill()}if(rock){cx.fillStyle='#777';cx.beginPath();cx.arc(rock.x,rock.y,rock.r,0,7);cx.fill()}
+ for(const p of parts){cx.globalAlpha=p.t*2;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,5,5)}cx.globalAlpha=1;
+ cx.fillStyle='#fff';cx.strokeStyle='#3a2414';cx.lineWidth=5;const T=(s2,x,y,z,a='left')=>{cx.textAlign=a;cx.font=z+'px "Mochiy Pop One"';cx.strokeText(s2,x,y);cx.fillText(s2,x,y)};
+ if(st!=='title'){T(`ステージ ${lv+1}　得点 ${score}`,14,34,20);T('石 '+'●'.repeat(Math.max(0,shots)),14,62,18)}
+ if(st==='title'){T('スリングショット',GW/2,150,44,'center');T('石を後ろに引っぱって離すと飛ぶ',GW/2,200,18,'center');T('おばけを全部やっつけたらクリア',GW/2,230,18,'center');T('タップでスタート',GW/2,280,22,'center')}
+ if(st==='clear'){T(msg,GW/2,170,24,'center');T('タップで次のステージ',GW/2,210,18,'center')}
+ if(st==='over'){T('石がなくなった…',GW/2,170,32,'center');T(`得点 ${score}　タップで最初から`,GW/2,210,18,'center')}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.025,(n-last)/1000);last=n;if(st==='play'||st==='clear')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

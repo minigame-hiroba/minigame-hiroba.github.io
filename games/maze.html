@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>めいろ探検</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#2f5d34;color:#fff;font-family:"Mochiy Pop One",sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;user-select:none;touch-action:none}
+.hud{display:flex;gap:18px;font-size:18px}
+#cv{width:min(94vw,calc(100dvh - 130px),620px);aspect-ratio:1;border-radius:12px;box-shadow:0 8px 0 #1f3f22}
+p{margin:0;font-size:13px;opacity:.8;text-align:center}
+</style></head><body>
+<div class="hud"><span id="lv">ステージ 1</span><span id="tm">0.0 秒</span></div>
+<canvas id="cv"></canvas>
+<p>矢印キー／WASD、スマホはスワイプかドラッグで移動。旗までたどりつこう！</p>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let S;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.04,t='triangle',v=.04)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+let lv=1,N,wall,p,trail,t0,done,dx=0,dy=0;
+const gen=()=>{N=Math.min(5+lv*2,31);wall=[...Array(N*N)].map(()=>[1,1,1,1]);const vis=Array(N*N).fill(0),st=[0];vis[0]=1;const D=[[0,-1,0,2],[1,0,1,3],[0,1,2,0],[-1,0,3,1]];
+ while(st.length){const c=st[st.length-1],x=c%N,y=c/N|0,opts=D.filter(([a,b])=>{const X=x+a,Y=y+b;return X>=0&&Y>=0&&X<N&&Y<N&&!vis[Y*N+X]});
+  if(!opts.length){st.pop();continue}const[a,b,w,o]=opts[Math.random()*opts.length|0],n=(y+b)*N+x+a;wall[c][w]=0;wall[n][o]=0;vis[n]=1;st.push(n)}
+ p={x:0,y:0,rx:0,ry:0};trail=new Set(['0,0']);t0=0;done=0;$('lv').textContent='ステージ '+lv;$('tm').textContent='0.0 秒'};
+const move=(a,b)=>{try{ac=ac||new AudioContext()}catch(e){}if(done)return;const w=wall[p.y*N+p.x],d=a===1?1:a===-1?3:b===1?2:0;if(w[d])return;
+ if(!t0)t0=performance.now();p.x+=a;p.y+=b;trail.add(p.x+','+p.y);beep(400+((p.x+p.y)%8)*40);
+ if(p.x===N-1&&p.y===N-1){done=1;[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square',.05),i*90));setTimeout(()=>{lv++;gen()},1300)}};
+addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];if(m){e.preventDefault();move(...m)}});
+let sp=null;cv.addEventListener('pointerdown',e=>{sp={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!sp)return;const ddx=e.clientX-sp.x,ddy=e.clientY-sp.y,th=Math.max(14,S/N*.6);if(Math.abs(ddx)>th||Math.abs(ddy)>th){Math.abs(ddx)>Math.abs(ddy)?move(Math.sign(ddx),0):move(0,Math.sign(ddy));sp={x:e.clientX,y:e.clientY}}});
+cv.addEventListener('pointerup',()=>sp=null);
+const draw=()=>{if(!S)return;const c=S/N;cx.fillStyle='#e8d9b5';cx.fillRect(0,0,S,S);
+ cx.fillStyle='#ffe58a88';for(const k of trail){const[x,y]=k.split(',').map(Number);cx.fillRect(x*c+c*.3,y*c+c*.3,c*.4,c*.4)}
+ cx.strokeStyle='#2f6b2f';cx.lineWidth=Math.max(3,c*.22);cx.lineCap='round';cx.beginPath();
+ for(let i=0;i<N*N;i++){const x=(i%N)*c,y=(i/N|0)*c,w=wall[i];if(w[0]){cx.moveTo(x,y);cx.lineTo(x+c,y)}if(w[3]){cx.moveTo(x,y);cx.lineTo(x,y+c)}if(w[1]&&i%N===N-1){cx.moveTo(x+c,y);cx.lineTo(x+c,y+c)}if(w[2]&&(i/N|0)===N-1){cx.moveTo(x,y+c);cx.lineTo(x+c,y+c)}}cx.stroke();
+ const gx=(N-1)*c+c/2,gy=(N-1)*c+c/2;cx.strokeStyle='#5a3a1a';cx.lineWidth=2;cx.beginPath();cx.moveTo(gx-c*.15,gy+c*.3);cx.lineTo(gx-c*.15,gy-c*.3);cx.stroke();cx.fillStyle='#e53935';cx.beginPath();cx.moveTo(gx-c*.15,gy-c*.3);cx.lineTo(gx+c*.25,gy-c*.18);cx.lineTo(gx-c*.15,gy-c*.05);cx.fill();
+ p.rx+=(p.x-p.rx)*.35;p.ry+=(p.y-p.ry)*.35;const hx=(p.rx+.5)*c,hy=(p.ry+.5)*c,r=c*.3;
+ cx.fillStyle='#f0a85a';cx.beginPath();cx.arc(hx,hy,r,0,7);cx.fill();cx.beginPath();cx.arc(hx-r*.7,hy-r*.75,r*.35,0,7);cx.arc(hx+r*.7,hy-r*.75,r*.35,0,7);cx.fill();
+ cx.fillStyle='#fff';cx.beginPath();cx.ellipse(hx,hy+r*.3,r*.6,r*.45,0,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(hx-r*.35,hy-r*.15,r*.13,0,7);cx.arc(hx+r*.35,hy-r*.15,r*.13,0,7);cx.fill();
+ if(t0&&!done)$('tm').textContent=((performance.now()-t0)/1000).toFixed(1)+' 秒';
+ if(done){cx.fillStyle='#0006';cx.fillRect(0,0,S,S);cx.fillStyle='#fff';cx.font=`${S/12}px "Mochiy Pop One"`;cx.textAlign='center';cx.fillText('ゴール！',S/2,S/2)}};
+gen();const loop=()=>{draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

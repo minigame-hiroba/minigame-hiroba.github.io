@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四目ならべ</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3fb,#10141c);--ink:light-dark(#1a2240,#e6ecf8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+h1{font:400 30px "Dela Gothic One";margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+select,button{font:inherit;border:0;border-radius:10px;background:#1e5bd6;color:#fff;padding:10px 14px;min-height:44px;cursor:pointer}
+#b{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:min(94vw,520px);background:#1e5bd6;padding:10px;border-radius:16px;box-shadow:0 8px 0 #143f99}
+.c{aspect-ratio:1;border-radius:50%;background:var(--bg);border:0;padding:0;cursor:pointer;box-shadow:inset 0 4px 6px #0004}
+.c.r{background:radial-gradient(circle at 35% 30%,#ff8a8a,#e53935)}.c.y{background:radial-gradient(circle at 35% 30%,#fff3a0,#f5c400)}
+.c.w{outline:4px solid #fff;outline-offset:-4px}.c.n{animation:drop .3s ease-in}@keyframes drop{from{transform:translateY(-300%)}}
+#m{font:400 22px "Dela Gothic One";min-height:1.4em}
+</style></head><body>
+<h1>四目ならべ</h1>
+<div class="bar"><select id="lv"><option value="2">よわい</option><option value="4" selected>ふつう</option><option value="6">つよい</option></select><button id="nw">新しく</button><span id="sc"></span></div>
+<div id="b"></div><div id="m">あなたは赤。列を選んでコマを落とそう</div>
+<script>
+{
+const $=i=>document.getElementById(i),C=7,R=6;let g,turn,over,last,wins=[0,0];
+const drop=(b,c)=>{for(let r=R-1;r>=0;r--)if(!b[r*C+c])return r;return-1};
+const lines=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){const l=[];for(let k=0;k<4;k++){const R2=r+dr*k,C2=c+dc*k;if(R2<0||R2>=R||C2<0||C2>=C)break;l.push(R2*C+C2)}if(l.length===4)lines.push(l)}
+const winner=b=>{for(const l of lines){const v=b[l[0]];if(v&&l.every(i=>b[i]===v))return[v,l]}return null};
+const evalB=b=>{let s=0;for(const l of lines){let a=0,h=0;for(const i of l){if(b[i]===2)a++;else if(b[i]===1)h++}if(a&&h)continue;s+=a===3?50:a===2?6:a===1?1:0;s-=h===3?60:h===2?7:h===1?1:0}for(let r=0;r<R;r++)if(b[r*C+3]===2)s+=3;return s};
+const mm=(b,d,al,be,maxi)=>{const w=winner(b);if(w)return w[0]===2?1e6+d:-1e6-d;const cols=[3,2,4,1,5,0,6].filter(c=>drop(b,c)>=0);if(!cols.length)return 0;if(!d)return evalB(b);
+ if(maxi){let v=-1e9;for(const c of cols){const r=drop(b,c);b[r*C+c]=2;v=Math.max(v,mm(b,d-1,al,be,false));b[r*C+c]=0;al=Math.max(al,v);if(al>=be)break}return v}
+ let v=1e9;for(const c of cols){const r=drop(b,c);b[r*C+c]=1;v=Math.min(v,mm(b,d-1,al,be,true));b[r*C+c]=0;be=Math.min(be,v);if(al>=be)break}return v};
+const cpu=()=>{const d=+$('lv').value;let best=3,bv=-1e12;for(const c of[3,2,4,1,5,0,6]){const r=drop(g,c);if(r<0)continue;g[r*C+c]=2;const v=mm(g,d-1,-1e12,1e12,false)+(d<=2?Math.random()*30:0);g[r*C+c]=0;if(v>bv){bv=v;best=c}}return best};
+const draw=(wl=[])=>{$('b').innerHTML=g.map((v,i)=>`<button class="c ${v===1?'r':v===2?'y':''} ${wl.includes(i)?'w':''} ${i===last?'n':''}" data-c="${i%C}" aria-label="列${i%C+1}"></button>`).join('');$('sc').textContent=`あなた ${wins[0]} － ${wins[1]} CPU`};
+const play=(c,p)=>{const r=drop(g,c);if(r<0)return false;g[r*C+c]=p;last=r*C+c;const w=winner(g);if(w){over=1;wins[p-1]++;draw(w[1]);$('m').textContent=p===1?'あなたの勝ち！':'CPUの勝ち…';return true}if(g.every(v=>v)){over=1;$('m').textContent='引き分け';draw();return true}draw();return true};
+$('b').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b||over||turn!==1)return;if(!play(+b.dataset.c,1))return;if(over)return;turn=2;$('m').textContent='CPU考え中…';setTimeout(()=>{play(cpu(),2);turn=1;if(!over)$('m').textContent='あなたの番'},300)});
+const init=()=>{g=Array(C*R).fill(0);turn=1;over=0;last=-1;$('m').textContent='あなたは赤。列を選んでコマを落とそう';draw()};$('nw').onclick=init;init();
+}
+</script></body></html>

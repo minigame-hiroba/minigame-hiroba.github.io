@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おにぎり工場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4ead2,#1d1a14);--ink:light-dark(#2b2418,#f3ead6);--card:light-dark(#fffaf0,#2b261d);--line:light-dark(#d9c9a3,#4a4130);--ume:#d63c3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:18px max(3vw,12px) 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+h1{font:400 clamp(28px,4vw,40px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 4px}
+.left{text-align:center;position:relative}
+.cnt{font:400 clamp(34px,6vw,52px)/1.1 "Dela Gothic One",sans-serif;margin-top:8px}
+.ps{opacity:.75;font-weight:700}
+#oni{width:min(78vw,340px);aspect-ratio:1;border:0;background:none;cursor:pointer;margin:10px auto;display:block;transition:transform .06s;-webkit-tap-highlight-color:transparent}
+#oni:active{transform:scale(.93)}
+#oni:focus-visible{outline:3px solid var(--ume);border-radius:50%}
+.pop{position:absolute;pointer-events:none;font:400 22px "Dela Gothic One",sans-serif;color:var(--ume);animation:up .9s ease-out forwards}
+@keyframes up{to{transform:translateY(-80px);opacity:0}}
+#gold{position:fixed;width:70px;height:70px;border:0;background:none;cursor:pointer;display:none;animation:spin 2s linear infinite;z-index:5}
+@keyframes spin{50%{transform:rotate(15deg) scale(1.15)}}
+#buff{font-weight:700;color:#c48a00;min-height:1.6em}
+h2{font:400 22px/1.2 "Dela Gothic One",sans-serif;margin:0 0 10px}
+.shop{display:grid;gap:10px}
+.it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:start;font:inherit;color:inherit;cursor:pointer;min-height:64px}
+.it:disabled{opacity:.45;cursor:default}
+.it:not(:disabled):hover{border-color:var(--ume)}
+.it .ic{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font:400 24px "Dela Gothic One";color:#fff}
+.it b{display:block}.it small{opacity:.75}
+.it .n{font:400 26px "Dela Gothic One"}
+.price{color:var(--ume);font-weight:700}
+.foot{grid-column:1/-1;font-size:14px;opacity:.7;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.foot button{font:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:inherit;cursor:pointer}
+@media(max-width:720px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<section class="left" id="left">
+<h1>おにぎり工場</h1>
+<div class="cnt" id="cnt">0 個</div>
+<div class="ps" id="ps">毎秒 0 個</div>
+<button id="oni" aria-label="おにぎりをにぎる"><svg viewBox="0 0 200 200"><ellipse cx="100" cy="182" rx="70" ry="10" fill="#0002"/><path d="M100 18C130 18 188 120 182 150c-4 22-30 30-82 30S22 172 18 150C12 120 70 18 100 18Z" fill="#fff" stroke="#e2dccb" stroke-width="4"/><path d="M48 128h104v40c-12 8-30 12-52 12s-40-4-52-12Z" fill="#1d2a1f"/><path d="M60 136h80" stroke="#2f4433" stroke-width="3"/><circle cx="100" cy="98" r="15" fill="#d63c3c"/><circle cx="95" cy="93" r="4" fill="#fff8"/><circle cx="76" cy="78" r="5" fill="#2b2418"/><circle cx="124" cy="78" r="5" fill="#2b2418"/><path d="M90 116q10 8 20 0" stroke="#2b2418" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="66" cy="96" rx="8" ry="5" fill="#ffb3b3"/><ellipse cx="134" cy="96" rx="8" ry="5" fill="#ffb3b3"/><path d="M70 40q10-8 20-6" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></button>
+<div id="buff"></div>
+<div class="ps" id="cl">1回にぎると 1 個</div>
+</section>
+<section><h2>お店</h2><div class="shop" id="shop"></div></section>
+<div class="foot"><span>金のおにぎりがときどき現れるよ。見つけたらタップ！ 進行はこのブラウザに自動保存されます。</span><button id="rst">はじめからやり直す</button></div>
+</main>
+<button id="gold" aria-label="金のおにぎり"><svg viewBox="0 0 200 200"><path d="M100 18C130 18 188 120 182 150c-4 22-30 30-82 30S22 172 18 150C12 120 70 18 100 18Z" fill="#ffd23f" stroke="#c48a00" stroke-width="8"/><path d="M48 128h104v40c-12 8-30 12-52 12s-40-4-52-12Z" fill="#7a5200"/></svg></button>
+<script>
+{
+const $=id=>document.getElementById(id);
+const B=[
+ {id:'hand',n:'見習い職人',d:'のんびりにぎる',c:'#c9a46a',ic:'職',base:15,ps:.2},
+ {id:'rice',n:'炊飯器',d:'ふっくらごはん',c:'#7fa6c9',ic:'炊',base:100,ps:1},
+ {id:'nori',n:'のり工場',d:'海苔をどんどん巻く',c:'#2f4433',ic:'海',base:1100,ps:8},
+ {id:'robo',n:'にぎりロボ',d:'24時間はたらく',c:'#8a8fa8',ic:'機',base:12000,ps:47},
+ {id:'farm',n:'田んぼ',d:'お米から自家製',c:'#6aa84f',ic:'田',base:130000,ps:260},
+ {id:'conv',n:'コンビニ',d:'全国チェーン展開',c:'#e07b39',ic:'店',base:1.4e6,ps:1400},
+ {id:'ship',n:'おにぎり船団',d:'海外へ輸出',c:'#3b7dd8',ic:'船',base:2e7,ps:7800},
+ {id:'moon',n:'月面炊飯所',d:'月のお米は大きい',c:'#a58bd9',ic:'月',base:3.3e8,ps:44000},
+ {id:'gal',n:'銀河おにぎり帝国',d:'宇宙の主食に',c:'#d63c3c',ic:'銀',base:5.1e9,ps:260000},
+];
+const U=[{id:'c1',n:'ふっくら握り',d:'クリックが2倍',cost:100},{id:'c2',n:'職人の手',d:'クリックが2倍',cost:5000},{id:'c3',n:'達人の手',d:'クリック+毎秒の5%',cost:2e5},{id:'p1',n:'新米キャンペーン',d:'全生産 1.5倍',cost:5e4},{id:'p2',n:'ブランド米',d:'全生産 2倍',cost:5e6},{id:'p3',n:'伝説の梅干し',d:'全生産 3倍',cost:5e8}];
+let S;const fresh=()=>({n:0,tot:0,b:{},u:{},t:Date.now()});
+try{S=JSON.parse(localStorage.getItem('oniSave'))||fresh()}catch(e){S=fresh()}
+const save=()=>{S.t=Date.now();try{localStorage.setItem('oniSave',JSON.stringify(S))}catch(e){}};
+const fmt=v=>{v=Math.floor(v);const u=[[1e16,'京'],[1e12,'兆'],[1e8,'億'],[1e4,'万']];for(const[d,s]of u)if(v>=d)return(v/d).toFixed(v/d<100?2:1).replace(/\.?0+$/,'')+s;return v.toLocaleString()};
+const cost=b=>Math.ceil(b.base*Math.pow(1.15,S.b[b.id]||0));
+let buff=0,buffT=0;
+const mult=()=>(S.u.p1?1.5:1)*(S.u.p2?2:1)*(S.u.p3?3:1)*(buff?7:1);
+const pps=()=>B.reduce((s,b)=>s+(S.b[b.id]||0)*b.ps,0)*mult();
+const clickV=()=>(1*(S.u.c1?2:1)*(S.u.c2?2:1)+(S.u.c3?pps()*.05:0))*(buff?7:1);
+// オフライン収入
+{const off=Math.min(8*3600,(Date.now()-S.t)/1000);if(off>60){const g=pps()*off*.5;S.n+=g;S.tot+=g;if(g>=1)setTimeout(()=>popAt(innerWidth/2,innerHeight/3,'おかえり！ +'+fmt(g)),300)}}
+const popAt=(x,y,t)=>{const s=document.createElement('div');s.className='pop';s.textContent=t;s.style.left=x+'px';s.style.top=y+'px';s.style.position='fixed';document.body.appendChild(s);setTimeout(()=>s.remove(),900)};
+$('oni').addEventListener('click',e=>{const v=clickV();S.n+=v;S.tot+=v;const x=e.clientX||innerWidth/2,y=e.clientY||innerHeight/2;popAt(x-20+Math.random()*40,y-30,'+'+fmt(v))});
+const render=()=>{const html=B.map(b=>{const c=cost(b),k=S.b[b.id]||0,vis=k||S.tot>=b.base*.5;
+ return vis?`<button class="it" data-b="${b.id}" ${S.n<c?'disabled':''}><span class="ic" style="background:${b.c}">${b.ic}</span><span><b>${b.n}</b><small>${b.d}・毎秒+${b.ps<1?b.ps:fmt(b.ps)}</small><br><span class="price">${fmt(c)} 個</span></span><span class="n">${k}</span></button>`:''}).join('')
+ +U.filter(u=>!S.u[u.id]&&S.tot>=u.cost*.3).map(u=>`<button class="it" data-u="${u.id}" ${S.n<u.cost?'disabled':''}><span class="ic" style="background:#c48a00">強</span><span><b>${u.n}</b><small>${u.d}</small><br><span class="price">${fmt(u.cost)} 個</span></span><span></span></button>`).join('');
+ if($('shop').innerHTML!==html)$('shop').innerHTML=html};
+$('shop').addEventListener('click',e=>{const t=e.target.closest('.it');if(!t||t.disabled)return;
+ if(t.dataset.b){const b=B.find(x=>x.id===t.dataset.b),c=cost(b);if(S.n>=c){S.n-=c;S.b[b.id]=(S.b[b.id]||0)+1}}
+ else{const u=U.find(x=>x.id===t.dataset.u);if(S.n>=u.cost){S.n-=u.cost;S.u[u.id]=1}}render()});
+$('rst').onclick=()=>{if($('rst').dataset.k){S=fresh();save();$('rst').textContent='はじめからやり直す';delete $('rst').dataset.k;render()}else{$('rst').dataset.k=1;$('rst').textContent='本当に？もう一度押すとリセット'}};
+// 金のおにぎり
+const g=$('gold');let gT=30+Math.random()*40,gLife=0;
+g.onclick=()=>{g.style.display='none';gLife=0;if(Math.random()<.5){buff=1;buffT=20}else{const v=Math.max(50,pps()*60+clickV()*30);S.n+=v;S.tot+=v;popAt(innerWidth/2-60,innerHeight/2,'ボーナス +'+fmt(v))}};
+let last=performance.now(),acc=0;
+const loop=now=>{const dt=Math.min(1,(now-last)/1000);last=now;const v=pps()*dt;S.n+=v;S.tot+=v;
+ if(buff){buffT-=dt;if(buffT<=0)buff=0}
+ gT-=dt;if(gT<=0&&!gLife){gLife=9;g.style.left=(10+Math.random()*75)+'vw';g.style.top=(15+Math.random()*65)+'vh';g.style.display='block';gT=40+Math.random()*60}
+ if(gLife){gLife-=dt;if(gLife<=0){gLife=0;g.style.display='none'}}
+ acc+=dt;if(acc>.15){acc=0;$('cnt').textContent=fmt(S.n)+' 個';  $('ps').textContent='毎秒 '+(pps()<10?pps().toFixed(1):fmt(pps()))+' 個';$('cl').textContent='1回にぎると '+fmt(clickV())+' 個';
+  $('buff').textContent=buff?'金のおにぎりパワー！ 生産7倍 あと'+Math.ceil(buffT)+'秒':'';render()}
+ requestAnimationFrame(loop)};requestAnimationFrame(loop);
+setInterval(save,5000);addEventListener('visibilitychange',save);
+}
+</script>
+</body>
+</html>

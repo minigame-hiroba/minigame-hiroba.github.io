@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>連打王</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:radial-gradient(#ffb347,#e8541a);color:#fff;font-family:"Dela Gothic One",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;user-select:none;touch-action:manipulation;text-shadow:0 3px 0 #0003}
+#n{font-size:clamp(70px,24vw,150px)}#t{font-size:26px}
+#b{width:min(70vw,300px);aspect-ratio:1;border-radius:50%;border:8px solid #fff;background:#ffd23f;color:#8a3a0a;font:inherit;font-size:40px;box-shadow:0 12px 0 #a0360a;transition:transform .04s}
+#b.p{transform:scale(.94) translateY(6px)}
+#m{font-size:22px;min-height:1.4em;text-align:center}
+</style></head><body>
+<div id="t">10.0 秒</div><div id="n">0</div><button id="b">連打！</button><div id="m">ボタンをたたいた瞬間スタート（スペースキーでもOK）</div><div id="bs"></div>
+<script>
+{
+const $=i=>document.getElementById(i);let n=0,t0=0,st='ready',ac;const beep=f=>{try{ac=ac||new AudioContext()}catch(e){return}const q=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.03,q);g.gain.exponentialRampToValueAtTime(1e-4,q+.04);o.connect(g).connect(ac.destination);o.start(q);o.stop(q+.05)};
+const gb=()=>{try{return+localStorage.getItem('rendaB')||0}catch(e){return 0}};const sh=()=>$('bs').textContent=gb()?`最高 ${gb()}回`:'';sh();
+const TT=[[0,'見習い'],[40,'一般人'],[60,'連打マニア'],[80,'連打名人'],[100,'高速の指'],[120,'連打王'],[150,'人間やめてる']];
+const hit=()=>{if(st==='end'){if(performance.now()-t0>11500){st='ready';n=0;$('n').textContent=0;$('t').textContent='10.0 秒';$('m').textContent='たたいた瞬間スタート'}return}
+ if(st==='ready'){st='run';t0=performance.now();const lp=()=>{const r=10-(performance.now()-t0)/1000;if(r<=0){st='end';$('t').textContent='0.0 秒';const ti=TT.filter(x=>n>=x[0]).pop()[1];$('m').textContent=`${n}回！ 1秒あたり${(n/10).toFixed(1)}回　称号「${ti}」`;try{if(n>gb())localStorage.setItem('rendaB',n)}catch(e){}sh();return}$('t').textContent=r.toFixed(1)+' 秒';requestAnimationFrame(lp)};lp()}
+ n++;$('n').textContent=n;beep(300+Math.min(n,100)*6);$('b').classList.add('p');setTimeout(()=>$('b').classList.remove('p'),40)};
+$('b').addEventListener('pointerdown',e=>{e.preventDefault();hit()});addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();hit()}});
+}
+</script></body></html>

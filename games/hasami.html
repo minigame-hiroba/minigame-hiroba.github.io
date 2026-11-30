@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>はさみ将棋</title>
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe8da,#16130f);--ink:light-dark(#2a2216,#efe5d2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px}
+h1{font:400 32px "Yuji Syuku";margin:0}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+button.s{font:inherit;border:0;border-radius:10px;background:#5a3e1b;color:#fff;padding:10px 16px;min-height:44px;cursor:pointer}
+#b{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,520px);aspect-ratio:1;background:#e3b866;border:8px solid #6b4420;gap:1px;padding:1px;background-image:linear-gradient(#3a2a12,#3a2a12);}
+.c{background:#e8c27a;border:0;padding:0;display:grid;place-items:center;cursor:pointer}
+.c.s{background:#ffd98a}.c.m::after{content:"";width:24%;height:24%;border-radius:50%;background:#5a3e1b55}.c.l{background:#f0d08f}
+.k{width:84%;height:90%;background:#f3d9a4;clip-path:polygon(50% 0,88% 18%,100% 100%,0 100%,12% 18%);display:grid;place-items:center;font:400 clamp(16px,5vw,30px) "Yuji Syuku";color:#1a1209;padding-top:12%}
+.k.e{transform:rotate(180deg)}.k.e{color:#a11}
+#m{font:400 20px "Yuji Syuku";min-height:1.4em;text-align:center}
+p{margin:0;font-size:13px;opacity:.75;max-width:34em;text-align:center}
+</style></head><body>
+<h1>はさみ将棋</h1>
+<div class="bar"><span>あなた（歩）取った <b id="a">0</b></span><span>CPU（と）取った <b id="c">0</b></span><button class="s" id="nw">新しく</button></div>
+<div id="b"></div><div id="m">あなたの番</div>
+<p>駒は飛車のようにたて・よこにまっすぐ動く。相手の駒を自分の駒ではさむと取れる（すみの駒も2方向からはされば取れる）。先に5枚取ったほうの勝ち。</p>
+<script>
+{
+const $=i=>document.getElementById(i),N=9;let b,sel,turn,cap,last,over;
+const moves=(B,i)=>{const r=[],x=i%N,y=i/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){let X=x+dx,Y=y+dy;while(X>=0&&Y>=0&&X<N&&Y<N&&!B[Y*N+X]){r.push(Y*N+X);X+=dx;Y+=dy}}return r};
+const captures=(B,i,p)=>{const x=i%N,y=i/N|0,got=new Set();
+ for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const l=[];let X=x+dx,Y=y+dy;while(X>=0&&Y>=0&&X<N&&Y<N&&B[Y*N+X]===-p){l.push(Y*N+X);X+=dx;Y+=dy}if(l.length&&X>=0&&Y>=0&&X<N&&Y<N&&B[Y*N+X]===p)l.forEach(v=>got.add(v))}
+ for(const[cxx,cyy,ax,ay,bx,by]of[[0,0,1,0,0,1],[8,0,7,0,8,1],[0,8,1,8,0,7],[8,8,7,8,8,7]]){const c=cyy*N+cxx,a=ay*N+ax,bb=by*N+bx;if(B[c]===-p&&B[a]===p&&B[bb]===p&&(i===a||i===bb))got.add(c)}return[...got]};
+const apply=(B,f,t,p)=>{const n=B.slice();n[t]=p;n[f]=0;const c=captures(n,t,p);c.forEach(i=>n[i]=0);return[n,c.length]};
+const allMoves=(B,p)=>{const r=[];B.forEach((v,i)=>{if(v===p)moves(B,i).forEach(t=>r.push([i,t]))});return r};
+const cpu=()=>{let best=null,bv=-1e9;for(const[f,t]of allMoves(b,-1)){const[n,c]=apply(b,f,t,-1);let risk=0;for(const[f2,t2]of allMoves(n,1)){const[,c2]=apply(n,f2,t2,1);if(c2>risk)risk=c2}
+ const v=c*10-risk*8+Math.random()*2-Math.abs(4-t%N)*.1;if(v>bv){bv=v;best=[f,t]}}return best};
+const draw=()=>{const mv=sel!=null?moves(b,sel):[];$('b').innerHTML=b.map((v,i)=>`<button class="c ${i===sel?'s':''} ${mv.includes(i)?'m':''} ${last&&last.includes(i)?'l':''}" data-i="${i}">${v?`<span class="k ${v<0?'e':''}">${v>0?'歩':'と'}</span>`:''}</button>`).join('');$('a').textContent=cap[0];$('c').textContent=cap[1]};
+const end=()=>{if(cap[0]>=5){over=1;$('m').textContent='あなたの勝ち！'}else if(cap[1]>=5){over=1;$('m').textContent='CPUの勝ち…'}return over};
+const doMove=(f,t,p)=>{const[n,c]=apply(b,f,t,p);b=n;cap[p>0?0:1]+=c;last=[f,t];draw()};
+$('b').addEventListener('click',e=>{const c=e.target.closest('.c');if(!c||turn!==1||over)return;const i=+c.dataset.i;
+ if(b[i]===1){sel=i;draw();return}if(sel!=null&&moves(b,sel).includes(i)){doMove(sel,i,1);sel=null;if(end())return;turn=-1;$('m').textContent='CPU考え中…';
+  setTimeout(()=>{const m=cpu();if(m)doMove(m[0],m[1],-1);turn=1;if(!end())$('m').textContent='あなたの番'},400)}});
+const init=()=>{b=Array(81).fill(0);for(let x=0;x<N;x++){b[x]=-1;b[72+x]=1}sel=null;turn=1;cap=[0,0];last=null;over=0;$('m').textContent='あなたの番';draw()};$('nw').onclick=init;init();
+}
+</script></body></html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>リバーシ</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0ea,#121410);--ink:light-dark(#1d221b,#e8ece4);--card:light-dark(#fff,#1d221b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+h1{font:400 32px "Dela Gothic One";margin:0}
+.bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:18px}
+.dot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-3px;margin-right:4px}
+button,select,input{font:inherit;font-size:16px;border:0;border-radius:10px;padding:10px 16px;min-height:44px}
+button,select{background:#1f6b3a;color:#fff;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+input{border:2px solid #1f6b3a;background:var(--card);color:var(--ink);width:10em}
+.menu{display:grid;gap:10px;width:min(94vw,520px)}
+.menu .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border-radius:12px;padding:10px}
+.menu .row b{flex:1;min-width:8em}
+#b{display:grid;grid-template-columns:repeat(8,1fr);width:min(94vw,520px);aspect-ratio:1;background:#1f7a43;border:10px solid #2b1d14;border-radius:10px;gap:2px;padding:2px;background-clip:padding-box}
+.c{background:#2a8f50;border:0;padding:0;display:grid;place-items:center;cursor:default;border-radius:0;min-height:0}
+.c.v{cursor:pointer}.c.v::after{content:"";width:22%;height:22%;border-radius:50%;background:#0003}
+.s{width:82%;height:82%;border-radius:50%;box-shadow:0 3px 3px #0006;transition:background .3s}
+.s.b{background:radial-gradient(circle at 35% 30%,#555,#111)}.s.w{background:radial-gradient(circle at 35% 30%,#fff,#ccc)}
+.c.last .s{outline:3px solid #ffcc00;outline-offset:-3px}
+#m{font:400 20px "Dela Gothic One";min-height:1.4em;text-align:center}
+.stamps{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.stamps button{background:var(--card);color:var(--ink);border:2px solid #1f6b3a;font-size:14px;padding:6px 12px;min-height:38px}
+.bubble{display:inline-block;margin-left:6px;background:#ffd23f;color:#3a2a0a;border-radius:12px;padding:2px 10px;font-size:14px;animation:pop .2s}
+@keyframes pop{from{transform:scale(.5)}}
+.note{font-size:13px;opacity:.75;text-align:center;max-width:34em;margin:0}
+[hidden]{display:none!important}
+</style></head><body>
+<h1>リバーシ</h1>
+<div class="menu" id="menu">
+ <div class="row"><b>CPUと対戦</b><select id="lv"><option value="1">よわい</option><option value="2" selected>ふつう</option><option value="3">つよい</option></select><button id="goCpu">はじめる</button></div>
+ <div class="row"><b>ランダム対戦</b><button id="goRand">相手をさがす</button></div>
+ <div class="row"><b>合言葉で対戦</b><input id="pass" maxlength="20" placeholder="合言葉" autocomplete="off"><button id="goPass">部屋に入る</button></div>
+ <p class="note" id="onNote">オンライン対戦は、知らない人とは決まったスタンプでだけやりとりできます。</p>
+</div>
+<div id="game" hidden>
+ <div class="bar"><span><i class="dot" id="myDot"></i>あなた <b id="nMe">2</b><span id="bMe"></span></span><span><i class="dot" id="opDot"></i><span id="opName">CPU</span> <b id="nOp">2</b><span id="bOp"></span></span></div>
+</div>
+<div id="b" hidden></div><div id="m"></div>
+<div class="stamps" id="stamps" hidden></div>
+<div class="bar" id="after" hidden><button id="back">メニューへ</button></div>
+<script type="module">
+const $=i=>document.getElementById(i),D=[-9,-8,-7,-1,1,7,8,9];
+const WT=[100,-20,10,5,5,10,-20,100,-20,-50,-2,-2,-2,-2,-50,-20,10,-2,1,1,1,1,-2,10,5,-2,1,0,0,1,-2,5,5,-2,1,0,0,1,-2,5,10,-2,1,1,1,1,-2,10,-20,-50,-2,-2,-2,-2,-50,-20,100,-20,10,5,5,10,-20,100];
+const STAMPS=['よろしく！','ナイス！','うーん…','まいった','ありがとう！'];
+const flips=(b,i,p)=>{if(b[i])return[];const r=[];for(const d of D){const l=[];let j=i+d;while(j>=0&&j<64&&Math.abs((j%8)-((j-d)%8))<=1&&b[j]===-p){l.push(j);j+=d}if(l.length&&j>=0&&j<64&&Math.abs((j%8)-((j-d)%8))<=1&&b[j]===p)r.push(...l)}return r};
+const moves=(b,p)=>{const r=[];for(let i=0;i<64;i++)if(flips(b,i,p).length)r.push(i);return r};
+const play=(b,i,p)=>{const n=b.slice(),f=flips(b,i,p);n[i]=p;f.forEach(j=>n[j]=p);return n};
+const evalB=(b,p)=>{let s=0;for(let i=0;i<64;i++)s+=b[i]*WT[i];return s*p+(moves(b,p).length-moves(b,-p).length)*4};
+const search=(b,p,d,al,be)=>{const ms=moves(b,p);if(!d||(!ms.length&&!moves(b,-p).length))return evalB(b,p);if(!ms.length)return -search(b,-p,d-1,-be,-al);
+ for(const m of ms){const v=-search(play(b,m,p),-p,d-1,-be,-al);if(v>al)al=v;if(al>=be)break}return al};
+
+// ---- 共通の盤面 ----
+let g,turn,last,busy,me=1,mode='cpu',done=false,net=null;
+const opLabel=()=>mode==='cpu'?'CPU':'相手';
+const show=on=>{$('menu').hidden=on;$('game').hidden=!on;$('b').hidden=!on;$('after').hidden=!on;$('stamps').hidden=!(on&&mode==='online')};
+const draw=()=>{const vm=turn===me&&!busy&&!done?moves(g,me):[];$('b').innerHTML=g.map((v,i)=>`<button class="c ${vm.includes(i)?'v':''} ${i===last?'last':''}" data-i="${i}" aria-label="マス${i+1}">${v?`<i class="s ${v>0?'b':'w'}"></i>`:''}</button>`).join('');
+ $('nMe').textContent=g.filter(v=>v===me).length;$('nOp').textContent=g.filter(v=>v===-me).length};
+const colorName=p=>p===1?'黒':'白';
+const finish=()=>{done=true;const a=g.filter(v=>v===me).length,b=g.filter(v=>v===-me).length;$('m').textContent=a>b?`あなたの勝ち！ ${a}対${b}`:a<b?`${opLabel()}の勝ち… ${a}対${b}`:`引き分け ${a}対${b}`;draw();if(net)net.end()};
+const newBoard=()=>{g=Array(64).fill(0);g[27]=g[36]=-1;g[28]=g[35]=1;turn=1;last=-1;busy=0;done=false};
+// 手を盤面に反映（i=-1 はパス）。オンラインでは両者がこの関数を同じ順番で呼ぶ
+const apply=i=>{if(i>=0){g=play(g,i,turn);last=i}turn=-turn;step()};
+const step=()=>{if(done)return;const my=moves(g,turn);
+ if(!my.length){if(!moves(g,-turn).length){finish();return}
+  $('m').textContent=turn===me?'置ける所がないのでパス':`${opLabel()}はパス`;
+  if(mode==='cpu'||turn===me){setTimeout(()=>{if(mode==='cpu')apply(-1);else net.send(-1)},700)}draw();return}
+ $('m').textContent=turn===me?`あなたの番（${colorName(me)}）`:mode==='cpu'?'CPU考え中…':'相手の番…';draw();
+ if(mode==='cpu'&&turn!==me){busy=1;draw();setTimeout(()=>{const ms=moves(g,turn),lv=+$('lv').value;let best=ms[0],bv=-1e9;
+  for(const m of ms){const v=lv===1?Math.random()*10+WT[m]*.2:-search(play(g,m,turn),-turn,lv===2?2:4,-1e9,1e9);if(v>bv){bv=v;best=m}}busy=0;apply(best)},450)}};
+$('b').addEventListener('click',e=>{const c=e.target.closest('.c');if(!c||turn!==me||busy||done)return;const i=+c.dataset.i;if(!flips(g,i,me).length)return;
+ if(mode==='cpu')apply(i);else{busy=1;draw();net.send(i)}});
+const setDots=()=>{$('myDot').style.background=me===1?'#111':'#fff';$('opDot').style.background=me===1?'#fff':'#111';$('myDot').style.border=$('opDot').style.border='1px solid #999';$('opName').textContent=opLabel()};
+const startCpu=(msg)=>{if(net){net.leave();net=null}mode='cpu';me=1;newBoard();setDots();show(true);step();if(msg)$('m').textContent=msg+'　'+$('m').textContent};
+$('goCpu').onclick=()=>startCpu();
+$('back').onclick=()=>{if(net){net.leave();net=null}show(false);$('m').textContent=''};
+const bubble=(el,t)=>{$(el).innerHTML=`<span class="bubble">${t}</span>`;clearTimeout(bubble[el]);bubble[el]=setTimeout(()=>$(el).innerHTML='',3000)};
+$('stamps').innerHTML=STAMPS.map((s,k)=>`<button data-s="${k}">${s}</button>`).join('');
+$('stamps').onclick=e=>{const b=e.target.closest('button');if(b&&net)net.stamp(+b.dataset.s)};
+
+// ---- オンライン（Firebase） ----
+const cfgOk=()=>window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&!/X{4}/.test(window.FIREBASE_CONFIG.apiKey);
+let fb=null;
+const loadFb=async()=>{if(fb)return fb;const V='10.12.2',base=`https://www.gstatic.com/firebasejs/${V}/`;
+ const[app,auth,db]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js')]);
+ const a=app.initializeApp(window.FIREBASE_CONFIG),au=auth.getAuth(a);const cred=await auth.signInAnonymously(au);
+ fb={db:db.getDatabase(a),uid:cred.user.uid,...db};return fb};
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,24);
+const setBusyMenu=on=>['goCpu','goRand','goPass'].forEach(k=>$(k).disabled=on);
+const joinRoom=async(roomId,role)=>{const F=fb,R=F.ref(F.db,`rooms/${roomId}`);const unsub=[];let opLeft=false;
+ mode='online';me=role==='host'?1:-1;newBoard();setDots();show(true);
+ const left=F.ref(F.db,`rooms/${roomId}/left/${role}`);F.onDisconnect(left).set(true);
+ const uidOf={};F.get(R).then(s=>{const v=s.val()||{};uidOf[1]=v.host;uidOf[-1]=v.guest});
+ unsub.push(F.onChildAdded(F.ref(F.db,`rooms/${roomId}/moves`),s=>{const mv=s.val();if(!mv||done)return;
+  const expect=turn===me?F.uid:null;if(expect&&mv.by!==F.uid)return;if(!expect&&mv.by===F.uid)return;
+  if(mv.i>=0&&!flips(g,mv.i,turn).length)return;if(mv.i<0&&moves(g,turn).length)return;busy=0;apply(mv.i)}));
+ unsub.push(F.onChildAdded(F.ref(F.db,`rooms/${roomId}/stamps`),s=>{const v=s.val();if(!v||!(v.s in STAMPS))return;bubble(v.by===F.uid?'bMe':'bOp',STAMPS[v.s])}));
+ const other=role==='host'?'guest':'host';
+ unsub.push(F.onValue(F.ref(F.db,`rooms/${roomId}/left/${other}`),s=>{if(s.val()&&!done&&!opLeft){opLeft=true;done=true;$('m').textContent='相手が退出しました';draw()}}));
+ step();if(me===1)$('m').textContent='対戦開始！ あなたは黒（先手）';else $('m').textContent='対戦開始！ あなたは白（後手）';
+ net={send:i=>F.push(F.ref(F.db,`rooms/${roomId}/moves`),{i,by:F.uid}),stamp:k=>F.push(F.ref(F.db,`rooms/${roomId}/stamps`),{s:k,by:F.uid}),
+  end:()=>F.set(F.ref(F.db,`rooms/${roomId}/over`),true).catch(()=>{}),leave:()=>{unsub.forEach(u=>u());F.set(left,true).catch(()=>{});F.onDisconnect(left).cancel()}}};
+// ランダム対戦：lobby に1人分の待ち枠を置き、来た人と組む。20秒だれも来なければCPU戦へ
+$('goRand').onclick=async()=>{if(!cfgOk()){$('m').textContent='オンライン対戦はまだ準備中です（管理者の設定待ち）';return}
+ setBusyMenu(true);$('m').textContent='接続中…';try{await loadFb()}catch(e){setBusyMenu(false);$('m').textContent='サーバーにつながりませんでした';return}
+ try{
+ const F=fb,lobby=F.ref(F.db,'lobby/reversi'),myRoom=F.push(F.ref(F.db,'rooms')).key;let taken=null;
+ await F.set(F.ref(F.db,`rooms/${myRoom}`),{host:F.uid,t:Date.now()});
+ const res=await F.runTransaction(lobby,cur=>{taken=null;if(cur&&cur.uid!==F.uid&&Date.now()-cur.t<30000){taken=cur;return null}return{uid:F.uid,room:myRoom,t:Date.now()}});
+ if(taken){await F.remove(F.ref(F.db,`rooms/${myRoom}`)).catch(()=>{});await F.update(F.ref(F.db,`rooms/${taken.room}`),{guest:F.uid});setBusyMenu(false);joinRoom(taken.room,'guest');return}
+ let sec=20;$('m').textContent=`相手をさがしています… ${sec}`;let matched=false;
+ const off=F.onValue(F.ref(F.db,`rooms/${myRoom}/guest`),s=>{if(s.val()&&!matched){matched=true;clearInterval(tk);off();setBusyMenu(false);joinRoom(myRoom,'host')}});
+ const tk=setInterval(async()=>{sec--;if(matched)return;if(sec>0){$('m').textContent=`相手をさがしています… ${sec}`;return}clearInterval(tk);
+  await F.runTransaction(lobby,cur=>cur&&cur.uid===F.uid?null:cur);
+  const g2=(await F.get(F.ref(F.db,`rooms/${myRoom}/guest`))).val();if(g2||matched)return;off();F.remove(F.ref(F.db,`rooms/${myRoom}`)).catch(()=>{});setBusyMenu(false);
+  startCpu('相手が見つからなかったので、CPUと対戦します。')},1000)}catch(e){setBusyMenu(false);$('m').textContent='接続できませんでした。少し待ってもう一度ためしてね'}};
+// 合言葉対戦：合言葉から部屋番号を作る
+$('goPass').onclick=async()=>{const p=$('pass').value.trim();if(!p){$('m').textContent='合言葉を入れてね';return}
+ if(!cfgOk()){$('m').textContent='オンライン対戦はまだ準備中です（管理者の設定待ち）';return}
+ setBusyMenu(true);$('m').textContent='接続中…';try{await loadFb()}catch(e){setBusyMenu(false);$('m').textContent='サーバーにつながりませんでした';return}
+ try{
+ const F=fb,id='p_'+await sha('reversi:'+p),R=F.ref(F.db,`rooms/${id}`);
+ const r=await F.runTransaction(R,cur=>{const now=Date.now();if(!cur||cur.over||now-(cur.t||0)>3600000||(cur.left&&(cur.left.host||cur.left.guest)))return{host:F.uid,t:now};if(cur.host===F.uid||cur.guest===F.uid)return cur;if(!cur.guest){cur.guest=F.uid;return cur}return});
+ const v=r.snapshot.val();if(!r.committed||!v){setBusyMenu(false);$('m').textContent='その部屋はいっぱいです。別の合言葉にしてね';return}
+ if(v.guest===F.uid){setBusyMenu(false);joinRoom(id,'guest');return}
+ $('m').textContent='友だちが同じ合言葉を入れるのを待っています…';
+ const off=F.onValue(F.ref(F.db,`rooms/${id}/guest`),s=>{if(s.val()){off();setBusyMenu(false);joinRoom(id,'host')}})}catch(e){setBusyMenu(false);$('m').textContent='接続できませんでした。少し待ってもう一度ためしてね'}};
+if(!cfgOk())$('onNote').textContent='※ オンライン対戦は準備中です。いまはCPU対戦で遊べます。';
+</script>
+<script src="../firebase-config.js"></script>
+</body></html>

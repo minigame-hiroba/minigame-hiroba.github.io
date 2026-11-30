@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ぴょんぴょんカエル</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe8d8;font-family:"Mochiy Pop One",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='sine',v=.06,sl=0)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,n);if(sl)o.frequency.exponentialRampToValueAtTime(f+sl,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('frogB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('frogB',v)}catch(e){}};
+let st='title',f,pl,cam,hi,keys={},tilt=0,touchDir=0;
+const mk=y=>{const h=-y,r=Math.random(),mv=h>1500&&r<.25,br=h>800&&!mv&&r<.4;return{x:20+Math.random()*(GW-90),y,w:60,mv:mv?(Math.random()<.5?1:-1)*(40+Math.min(h/60,80)):0,br,sp:!br&&Math.random()<.08}};
+const reset=()=>{f={x:GW/2,y:GH-100,vx:0,vy:-700,face:1};pl=[{x:GW/2-30,y:GH-40,w:60,mv:0}];for(let y=GH-110;y>-200;y-=70)pl.push(mk(y));cam=0;hi=0};reset();
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}if(st!=='play'){reset();st='play'}};
+addEventListener('pointerdown',e=>{start();touchDir=e.clientX<W/2?-1:1});addEventListener('pointerup',()=>touchDir=0);addEventListener('pointercancel',()=>touchDir=0);
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();start()}});addEventListener('keyup',e=>keys[e.code]=0);
+const update=dt=>{const dir=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)||touchDir;f.vx+=(dir*330-f.vx)*Math.min(1,dt*10);if(dir)f.face=dir;
+ f.vy+=1250*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.x<-20)f.x=GW+20;if(f.x>GW+20)f.x=-20;
+ if(f.vy>0)for(const p of pl){if(p.gone)continue;if(f.x>p.x-8&&f.x<p.x+p.w+8&&f.y>p.y-4&&f.y<p.y+14&&f.y-f.vy*dt<=p.y+2){if(p.br){p.gone=1;beep(200,.15,'triangle',.05,-80);continue}
+  f.vy=p.sp?-1150:-700;f.y=p.y;beep(p.sp?500:300,.12,'sine',.07,p.sp?700:250);break}}
+ for(const p of pl){if(p.mv){p.x+=p.mv*dt;if(p.x<0||p.x>GW-p.w)p.mv*=-1}if(p.gone)p.y+=300*dt}
+ const ty=f.y-GH*.45;if(ty<cam)cam=ty;hi=Math.max(hi,Math.floor((GH-100-f.y)/10));
+ pl=pl.filter(p=>p.y<cam+GH+40);let top=Math.min(...pl.map(p=>p.y));while(top>cam-80){top-=60+Math.min(-top/80,55)*Math.random();pl.push(mk(top))}
+ if(f.y>cam+GH+40){st='over';if(hi>gb())sb(hi);beep(300,.6,'triangle',.06,-250)}};
+const frog=(x,y)=>{cx.save();cx.translate(x,y);cx.scale(f.face,1);const sq=f.vy<-400?1.12:1;cx.scale(1/sq,sq);
+ cx.fillStyle='#6cc644';cx.beginPath();cx.ellipse(0,-14,17,14,0,0,7);cx.fill();cx.beginPath();cx.arc(-8,-26,7,0,7);cx.arc(8,-26,7,0,7);cx.fill();
+ cx.fillStyle='#fff';cx.beginPath();cx.arc(-8,-27,5,0,7);cx.arc(8,-27,5,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(-7,-27,2.5,0,7);cx.arc(9,-27,2.5,0,7);cx.fill();
+ cx.fillStyle='#e8f8c8';cx.beginPath();cx.ellipse(2,-8,10,6,0,0,7);cx.fill();cx.strokeStyle='#2d6a1f';cx.lineWidth=2;cx.beginPath();cx.arc(4,-17,5,.3,2.6);cx.stroke();
+ cx.fillStyle='#4fa02f';cx.beginPath();cx.ellipse(-12,-2,8,4,.3,0,7);cx.ellipse(12,-2,8,4,-.3,0,7);cx.fill();cx.restore()};
+const draw=()=>{cx.fillStyle='#cfe8d8';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);cx.beginPath();cx.rect(0,0,GW,GH);cx.clip();
+ cx.fillStyle='#fffbea';cx.fillRect(0,0,GW,GH);cx.strokeStyle='#cfe3f0';cx.lineWidth=1;for(let y=-((cam%20)+20)%20;y<GH;y+=20){cx.beginPath();cx.moveTo(0,y);cx.lineTo(GW,y);cx.stroke()}for(let x=0;x<GW;x+=20){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,GH);cx.stroke()}
+ for(const p of pl){const y=p.y-cam;cx.fillStyle=p.br?'#c9a66b':p.mv?'#5fb3d9':'#58b34a';cx.beginPath();cx.ellipse(p.x+p.w/2,y+5,p.w/2,8,0,0,7);cx.fill();
+  cx.strokeStyle='#0002';cx.lineWidth=2;cx.beginPath();cx.moveTo(p.x+p.w/2,y+5);cx.lineTo(p.x+p.w*.85,y+1);cx.stroke();if(p.br){cx.strokeStyle='#7a5a2a';cx.beginPath();cx.moveTo(p.x+p.w*.4,y-2);cx.lineTo(p.x+p.w*.5,y+6);cx.lineTo(p.x+p.w*.45,y+12);cx.stroke()}
+  if(p.sp){cx.fillStyle='#e94f6b';cx.fillRect(p.x+p.w/2-7,y-8,14,8);cx.fillStyle='#fff';cx.fillRect(p.x+p.w/2-5,y-6,10,2)}}
+ if(st!=='title')frog(f.x,f.y-cam);
+ cx.textAlign='center';cx.fillStyle='#2d6a1f';
+ if(st==='play'){cx.font='24px "Mochiy Pop One"';cx.fillText(hi+' m',GW/2,40)}
+ if(st==='title'){cx.font='30px "Mochiy Pop One"';cx.fillText('ぴょんぴょんカエル',GW/2,GH*.35);cx.font='14px "Mochiy Pop One"';cx.fillText('←→キー／画面の左右を長押しで移動',GW/2,GH*.47);cx.fillText('茶色の葉はこわれる、赤いバネで大ジャンプ',GW/2,GH*.52);cx.fillText('タップでスタート',GW/2,GH*.62);if(gb())cx.fillText('ベスト '+gb()+' m',GW/2,GH*.68);frog(GW/2,GH*.82)}
+ if(st==='over'){cx.font='30px "Mochiy Pop One"';cx.fillText('おちちゃった！',GW/2,GH*.4);cx.font='20px "Mochiy Pop One"';cx.fillText(hi+' m　ベスト '+gb()+' m',GW/2,GH*.5);cx.fillText('タップでもう一回',GW/2,GH*.6)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

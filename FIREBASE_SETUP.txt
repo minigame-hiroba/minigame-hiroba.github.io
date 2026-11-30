@@ -1,0 +1,40 @@
+オンライン対戦（リバーシ）を使えるようにする手順
+（Googleアカウントが必要です。無料プランで始められます）
+
+1. プロジェクトを作る
+   https://console.firebase.google.com/ を開き「プロジェクトを追加」。
+   名前は自由（例：minigame-hiroba）。Googleアナリティクスはオフで大丈夫です。
+
+2. 匿名ログインをオンにする
+   左のメニュー「構築」→「Authentication」→「始める」
+   →「Sign-in method」タブ →「匿名」を選んで「有効にする」→ 保存。
+
+3. データベースを作る
+   「構築」→「Realtime Database」→「データベースを作成」
+   場所はどこでも可（日本から近いのは asia-southeast1 シンガポール）。
+   「ロックモードで開始」を選んで作成。
+
+4. ルールを貼り付ける
+   Realtime Database の「ルール」タブを開き、中身をすべて消して、
+   このフォルダの database.rules.json の中身をまるごと貼り付けて「公開」。
+
+5. 設定を firebase-config.js に写す
+   左上の歯車 →「プロジェクトの設定」→ 下のほう「マイアプリ」で「</>（ウェブ）」を押す。
+   アプリ名を入れて登録すると firebaseConfig = { apiKey: "...", ... } が表示されます。
+   その apiKey / authDomain / databaseURL / projectId / appId を
+   firebase-config.js の同じ名前の場所に書き写して保存。
+   ※ databaseURL が表示されない場合は、Realtime Database の画面上部にある
+     https://〜.firebasedatabase.app/ のアドレスを入れてください。
+
+6. 公開するサイトのドメインを許可する
+   「Authentication」→「設定」→「承認済みドメイン」→「ドメインを追加」
+   GitHub Pages なら「あなたのユーザー名.github.io」を追加。
+
+7. サイトを公開し直して、スマホとパソコンなど2台で
+   「ランダム対戦」を同時に押して試してください。
+   相手が20秒見つからないときは自動でCPU対戦になります。
+
+■ 補足
+・apiKey はページに書いて公開しても大丈夫な種類のものです（守りはルール側で行っています）。
+・無料プラン（Spark）の範囲で、小さなサイトなら十分動きます。
+・パソコンで index.html を直接ダブルクリックして開いた場合は、オンライン対戦は動きません（公開後に試してください）。

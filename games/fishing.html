@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>つりっこ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:#cde9e4;color:#20302c;font-family:"Mochiy Pop One",sans-serif;user-select:none}
+.wrap{max-width:560px;margin:0 auto;padding:10px}
+#cv{width:100%;aspect-ratio:3/4;max-height:70vh;display:block;border-radius:18px;touch-action:none;cursor:pointer}
+h2{font-size:18px;margin:14px 0 6px}
+#zk{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.z{background:#fff;border-radius:12px;padding:8px;text-align:center;font-size:12px;min-height:86px}
+.z.no{opacity:.4}.z b{display:block;font-size:13px}.z i{display:block;height:24px;margin:4px auto;border-radius:50% 40% 40% 50%;width:52px}
+.z .r{color:#c48a00}
+p{font-size:13px;opacity:.75;margin:6px 0}
+</style></head><body><div class="wrap">
+<canvas id="cv"></canvas>
+<p>タップで投げる → 「！」が出たらすぐタップ → 長押しで緑の枠を上げて魚を枠の中に入れつづけよう（スペースキーでもOK）</p>
+<h2 id="zh">つり図鑑</h2><div id="zk"></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let W,H;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.1,t='sine',v=.07)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const FISH=[{n:'フナ',c:'#8a9a5b',w:.55,d:1,r:'★'},{n:'オイカワ',c:'#7fb2c9',w:.5,d:1.3,r:'★'},{n:'ブルーギル',c:'#5a7fa8',w:.4,d:1.6,r:'★★'},{n:'コイ',c:'#d98c3a',w:.3,d:2,r:'★★'},{n:'ナマズ',c:'#5c5040',w:.22,d:2.4,r:'★★★'},{n:'ニジマス',c:'#e88aa0',w:.18,d:2.8,r:'★★★'},{n:'ブラックバス',c:'#3f6b3f',w:.12,d:3.2,r:'★★★★'},{n:'イトウ',c:'#a35a4a',w:.05,d:4,r:'★★★★'},{n:'金のコイ',c:'#ffcc00',w:.02,d:4.6,r:'★★★★★'},{n:'ぬし',c:'#2b2b44',w:.008,d:5.5,r:'★★★★★'}];
+let book;try{book=JSON.parse(localStorage.getItem('fishBook'))||{}}catch(e){book={}}
+const saveB=()=>{try{localStorage.setItem('fishBook',JSON.stringify(book))}catch(e){}};
+const renderBook=()=>{const got=FISH.filter(f=>book[f.n]).length;$('zh').textContent=`つり図鑑 ${got}/${FISH.length}`;
+ $('zk').innerHTML=FISH.map(f=>book[f.n]?`<div class="z"><b>${f.n}</b><i style="background:${f.c}"></i><span class="r">${f.r}</span><br>最大 ${book[f.n]}cm</div>`:`<div class="z no"><b>？？？</b><i style="background:#999"></i><span class="r">${f.r}</span></div>`).join('')};renderBook();
+let st='idle',t=0,timer=0,fish=null,bob={x:0,y:0},bar,prog,hold=false,msg='',msgT=0,shadows=[...Array(5)].map(()=>({x:Math.random(),y:.6+Math.random()*.3,v:(Math.random()-.5)*.05}));
+const pickFish=()=>{let r=Math.random()*FISH.reduce((s,f)=>s+f.w,0);for(const f of FISH){r-=f.w;if(r<=0)return f}return FISH[0]};
+const press=()=>{try{ac=ac||new AudioContext()}catch(e){}hold=true;
+ if(st==='idle'||st==='result'){st='cast';timer=.6;msgT=0;bob={x:W*(.3+Math.random()*.4),y:H*(.55+Math.random()*.2)};beep(300,.2,'sine',.05)}
+ else if(st==='wait'){st='idle';msg='早すぎた！';msgT=1.2}
+ else if(st==='bite'){st='fight';fish=pickFish();bar={y:.4,v:0,h:.28-fish.d*.025};prog=.3;fish.y=.5;fish.tgt=.5;beep(880,.1,'square',.05)}};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}});addEventListener('keyup',e=>{if(e.code==='Space')hold=false});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();press()});addEventListener('pointerup',()=>hold=false);addEventListener('pointercancel',()=>hold=false);
+const update=dt=>{t+=dt;msgT-=dt;for(const s of shadows){s.x+=s.v*dt;if(s.x<0||s.x>1)s.v*=-1}
+ if(st==='cast'){timer-=dt;if(timer<=0){st='wait';timer=1.5+Math.random()*4}}
+ else if(st==='wait'){timer-=dt;if(timer<=0){st='bite';timer=.75;beep(1200,.15,'square',.06)}}
+ else if(st==='bite'){timer-=dt;if(timer<=0){st='idle';msg='にげられた…';msgT=1.4}}
+ else if(st==='fight'){const f=fish;if(Math.random()<dt*f.d*.9)f.tgt=Math.random();f.y+=(f.tgt-f.y)*Math.min(1,dt*f.d*1.2);
+  bar.v+=(hold?2.2:-1.8)*dt;bar.v*=.96;bar.y+=bar.v*dt;if(bar.y<0){bar.y=0;bar.v=Math.max(0,bar.v)*-.3}if(bar.y>1-bar.h){bar.y=1-bar.h;bar.v=Math.min(0,bar.v)*-.3}
+  const inside=f.y>bar.y&&f.y<bar.y+bar.h;prog+=(inside?.28:-.2)*dt;if(inside&&Math.random()<dt*8)beep(500+prog*400,.03,'triangle',.02);
+  if(prog>=1){const cm=Math.round((10+Math.random()*20)*(1+f.d*.6));st='result';msg=`${f.n} ${cm}cm を釣った！`;msgT=99;const isNew=!book[f.n];if(!book[f.n]||cm>book[f.n])book[f.n]=cm;saveB();renderBook();if(isNew)msg+='（新発見）';[523,659,784,1046].forEach((x,i)=>setTimeout(()=>beep(x,.15,'triangle',.06),i*90))}
+  if(prog<=0){st='idle';msg='糸が切れた…';msgT=1.5;beep(200,.3,'sawtooth',.05)}}};
+const draw=()=>{if(!W)return;const sky=cx.createLinearGradient(0,0,0,H*.4);sky.addColorStop(0,'#ffb88a');sky.addColorStop(1,'#ffe3b8');cx.fillStyle=sky;cx.fillRect(0,0,W,H*.4);
+ cx.fillStyle='#6b8f5a';cx.beginPath();cx.moveTo(0,H*.4);for(let x=0;x<=W;x+=W/8)cx.lineTo(x,H*.4-20-Math.sin(x*.02)*14);cx.lineTo(W,H*.4);cx.fill();
+ const wat=cx.createLinearGradient(0,H*.4,0,H);wat.addColorStop(0,'#5fb3a8');wat.addColorStop(1,'#1f5f68');cx.fillStyle=wat;cx.fillRect(0,H*.4,W,H*.6);
+ cx.strokeStyle='#ffffff44';cx.lineWidth=2;for(let i=0;i<8;i++){const y=H*.45+i*H*.06,x=((t*20+i*90)%(W+80))-40;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+40,y);cx.stroke()}
+ cx.fillStyle='#0003';for(const s of shadows){cx.beginPath();cx.ellipse(s.x*W,s.y*H,22,8,0,0,7);cx.fill()}
+ cx.fillStyle='#8a5a2b';cx.fillRect(0,H*.9,W*.45,H*.1);cx.fillStyle='#6b4420';for(let x=0;x<W*.45;x+=24)cx.fillRect(x,H*.9,2,H*.1);
+ const rx=W*.18,ry=H*.88;cx.strokeStyle='#3b2a1a';cx.lineWidth=4;cx.beginPath();cx.moveTo(rx,ry);cx.lineTo(rx+W*.12,ry-H*.3);cx.stroke();
+ if(st!=='idle'){const bx=bob.x,by=bob.y+(st==='bite'?Math.sin(t*40)*6:st==='fight'?8:Math.sin(t*3)*2);cx.strokeStyle='#fff9';cx.lineWidth=1;cx.beginPath();cx.moveTo(rx+W*.12,ry-H*.3);cx.quadraticCurveTo(bx,ry-H*.35,bx,by);cx.stroke();
+  if(st!=='fight'&&st!=='result'){cx.fillStyle='#fff';cx.beginPath();cx.arc(bx,by,7,0,Math.PI);cx.fill();cx.fillStyle='#e53935';cx.beginPath();cx.arc(bx,by,7,Math.PI,0);cx.fill()}
+  if(st==='bite'){cx.fillStyle='#e53935';cx.font=`${W*.12}px "Mochiy Pop One"`;cx.textAlign='center';cx.fillText('！',bx,by-24)}}
+ if(st==='fight'){const gx=W*.82,gy=H*.12,gh=H*.7,gw=40;cx.fillStyle='#20302ccc';cx.beginPath();cx.roundRect(gx-8,gy-8,gw+30,gh+16,12);cx.fill();cx.fillStyle='#bfe3ef';cx.fillRect(gx,gy,gw,gh);
+  cx.fillStyle='#5bd16b99';cx.fillRect(gx,gy+gh*(1-bar.y-bar.h),gw,gh*bar.h);cx.fillStyle=fish.c;cx.beginPath();const fy=gy+gh*(1-fish.y);cx.ellipse(gx+gw/2,fy,14,8,0,0,7);cx.fill();cx.beginPath();cx.moveTo(gx+gw/2+10,fy);cx.lineTo(gx+gw/2+20,fy-7);cx.lineTo(gx+gw/2+20,fy+7);cx.fill();
+  cx.fillStyle='#333';cx.fillRect(gx+gw+6,gy,10,gh);cx.fillStyle=prog>.6?'#5bd16b':prog>.3?'#ffd23f':'#e53935';cx.fillRect(gx+gw+6,gy+gh*(1-prog),10,gh*prog)}
+ cx.textAlign='center';cx.fillStyle='#20302c';cx.font=`${Math.max(14,W*.04)}px "Mochiy Pop One"`;
+ if(st==='idle'&&msgT<=0)cx.fillText('タップで投げる',W/2,H*.3);if(st==='wait'||st==='cast')cx.fillText('……',W/2,H*.3);if(st==='fight')cx.fillText('長押しで枠を上げろ！',W*.4,H*.3);
+ if(msgT>0){cx.fillStyle='#fff';cx.strokeStyle='#20302c';cx.lineWidth=4;cx.strokeText(msg,W/2,H*.25);cx.fillText(msg,W/2,H*.25);if(st==='result'){cx.font=`${Math.max(12,W*.032)}px "Mochiy Pop One"`;cx.strokeText('タップでもう一度投げる',W/2,H*.31);cx.fillText('タップでもう一度投げる',W/2,H*.31)}}};
+let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>

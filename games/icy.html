@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>こおりすべり</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#d8f0fa;color:#1f3a5a;font-family:"Mochiy Pop One",sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;user-select:none;touch-action:none}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+button{font:inherit;border:0;border-radius:10px;background:#1f6fa8;color:#fff;padding:10px 14px;min-height:44px;cursor:pointer}
+#cv{width:min(94vw,520px);aspect-ratio:1}
+#m{min-height:1.4em;font-size:18px}
+p{margin:0;font-size:13px;opacity:.75;text-align:center}
+</style></head><body>
+<h2 style="margin:0">こおりすべり</h2>
+<div class="bar"><span id="lv"></span><span id="mv"></span><button id="rs">やり直す</button><button id="sk">次の問題</button></div>
+<canvas id="cv"></canvas><div id="m"></div>
+<p>矢印キー／スワイプですべる。岩にぶつかるまで止まれないよ。黄色い巣にぴったり止まればクリア。<br>問題は自動でつくり、最短手数を計算してから出しています。</p>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let S;
+const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width};new ResizeObserver(rs).observe(cv);
+let ac;const beep=(f,d=.06,t='triangle',v=.05)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+let lv;try{lv=+localStorage.getItem('icyL')||1}catch(e){lv=1}
+let N,rock,start,goal,p,anim,moves,best,done;
+const slide=(x,y,dx,dy)=>{while(true){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N||rock.has(X+','+Y))return[x,y];x=X;y=Y;if(x===goal[0]&&y===goal[1])return[x,y]}};
+const solve=()=>{const q=[[start[0],start[1],0]],seen=new Set([start.join()]);while(q.length){const[x,y,d]=q.shift();if(x===goal[0]&&y===goal[1])return d;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const[a,b]=slide(x,y,dx,dy),k=a+','+b;if(!seen.has(k)){seen.add(k);q.push([a,b,d+1])}}}return-1};
+const gen=()=>{N=Math.min(6+Math.floor(lv/3),12);const want=Math.min(3+Math.floor(lv/2),14);let bestTry=null;
+ for(let k=0;k<400;k++){rock=new Set();const n=Math.floor(N*N*(.12+Math.random()*.08));for(let i=0;i<n;i++)rock.add((Math.random()*N|0)+','+(Math.random()*N|0));
+  const free=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!rock.has(x+','+y))free.push([x,y]);start=free[Math.random()*free.length|0];goal=free[Math.random()*free.length|0];if(start.join()===goal.join())continue;
+  const d=solve();if(d>0&&(!bestTry||Math.abs(d-want)<Math.abs(bestTry.d-want)))bestTry={rock:new Set(rock),start,goal,d};if(bestTry&&bestTry.d>=want)break}
+ ({rock,start,goal}=bestTry);best=bestTry.d;reset()};
+const reset=()=>{p={x:start[0],y:start[1],rx:start[0],ry:start[1]};moves=0;done=0;$('lv').textContent=`ステージ ${lv}`;$('mv').textContent=`${moves} 手（最短 ${best} 手）`;$('m').textContent=''};
+const go=(dx,dy)=>{if(done||anim)return;const[x,y]=slide(p.x,p.y,dx,dy);if(x===p.x&&y===p.y)return;p.x=x;p.y=y;moves++;anim=1;beep(300,.2,'sine',.03);$('mv').textContent=`${moves} 手（最短 ${best} 手）`;
+ if(x===goal[0]&&y===goal[1]){done=1;setTimeout(()=>{$('m').textContent=moves===best?'パーフェクト！ 最短でクリア':`クリア！（${moves}手）`;[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square'),i*90));lv++;try{localStorage.setItem('icyL',lv)}catch(e){}setTimeout(gen,1600)},300)}};
+addEventListener('keydown',e=>{const d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];if(d){e.preventDefault();go(...d)}});
+let sp=null;addEventListener('pointerdown',e=>{if(e.target.tagName!=='BUTTON')sp=[e.clientX,e.clientY]});addEventListener('pointerup',e=>{if(!sp)return;const dx=e.clientX-sp[0],dy=e.clientY-sp[1];sp=null;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;Math.abs(dx)>Math.abs(dy)?go(Math.sign(dx),0):go(0,Math.sign(dy))});
+$('rs').onclick=reset;$('sk').onclick=()=>{gen()};
+const draw=()=>{if(S&&rock){const c=S/N;const g=cx.createLinearGradient(0,0,S,S);g.addColorStop(0,'#e8f8ff');g.addColorStop(1,'#9fd6f0');cx.fillStyle=g;cx.fillRect(0,0,S,S);cx.strokeStyle='#ffffff88';cx.lineWidth=1;for(let i=0;i<N*2;i++){cx.beginPath();cx.moveTo(i*c*.7,0);cx.lineTo(0,i*c*.7);cx.stroke()}
+ for(const k of rock){const[x,y]=k.split(',').map(Number);cx.fillStyle='#7a8a9a';cx.beginPath();cx.ellipse((x+.5)*c,(y+.55)*c,c*.45,c*.4,0,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.ellipse((x+.45)*c,(y+.35)*c,c*.3,c*.15,0,0,7);cx.fill()}
+ cx.fillStyle='#ffd23f';cx.beginPath();cx.ellipse((goal[0]+.5)*c,(goal[1]+.6)*c,c*.4,c*.28,0,0,7);cx.fill();cx.strokeStyle='#c48a00';cx.lineWidth=3;cx.stroke();
+ const k=.3;p.rx+=(p.x-p.rx)*k;p.ry+=(p.y-p.ry)*k;if(Math.abs(p.x-p.rx)+Math.abs(p.y-p.ry)<.02){p.rx=p.x;p.ry=p.y;anim=0}
+ const X=(p.rx+.5)*c,Y=(p.ry+.5)*c,r=c*.36;cx.fillStyle='#1f2633';cx.beginPath();cx.ellipse(X,Y,r*.85,r,0,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.ellipse(X,Y+r*.15,r*.55,r*.7,0,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(X-r*.25,Y-r*.4,r*.1,0,7);cx.arc(X+r*.25,Y-r*.4,r*.1,0,7);cx.fill();cx.fillStyle='#ff9f1c';cx.beginPath();cx.moveTo(X-r*.15,Y-r*.2);cx.lineTo(X+r*.15,Y-r*.2);cx.lineTo(X,Y);cx.fill()}
+ requestAnimationFrame(draw)};gen();requestAnimationFrame(draw);
+}
+</script></body></html>
