@@ -87,7 +87,7 @@ const cfgOk=()=>window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&!/X{4}/.t
 let fb=null;
 const loadFb=async()=>{if(fb)return fb;const V='10.12.2',base=`https://www.gstatic.com/firebasejs/${V}/`;
  const[app,auth,db]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js')]);
- const a=app.initializeApp(window.FIREBASE_CONFIG),au=auth.getAuth(a);const cred=await auth.signInAnonymously(au);
+ const a=app.initializeApp(window.FIREBASE_CONFIG),au=auth.initializeAuth(a,{persistence:auth.inMemoryPersistence});const cred=await auth.signInAnonymously(au);
  fb={db:db.getDatabase(a),uid:cred.user.uid,...db};return fb};
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,24);
 const setBusyMenu=on=>['goCpu','goRand','goPass'].forEach(k=>$(k).disabled=on);
