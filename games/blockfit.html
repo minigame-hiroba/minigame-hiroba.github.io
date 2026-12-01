@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ブロックはめ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#22223b;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ブロックはめ：下の3つのブロックを盤にドラッグしておく。横か縦が1列そろうと消える。置けなくなったらおしまい
+const {cx,GW,GH}=K,B=K.best('bfB'),N=8,CS=40,X0=(GW-N*CS)/2,Y0=110,COL=['#f72585','#7209b7','#3a0ca3','#4361ee','#4cc9f0','#06d6a0','#ffd166','#ef476f'];
+const SH=[[[0,0]],[[0,0],[1,0]],[[0,0],[0,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3]],[[0,0],[0,1],[1,1]],[[1,0],[0,1],[1,1]],[[0,0],[1,0],[1,1]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]],[[0,0],[0,1],[0,2],[1,2],[2,2]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[1,0],[2,0],[3,0],[4,0]]];
+let st='title',g,tray,score,drag=null,clr=[],combo=0;
+const piece=()=>({s:SH[Math.random()*SH.length|0],c:COL[Math.random()*COL.length|0]});
+const fill=()=>{tray=[piece(),piece(),piece()]};
+const reset=()=>{g=Array.from({length:N},()=>Array(N).fill(null));score=0;fill();clr=[];combo=0};
+const fits=(p,cx0,cy0)=>p.s.every(([x,y])=>{const c=cx0+x,r=cy0+y;return c>=0&&c<N&&r>=0&&r<N&&!g[r][c]});
+const anyFit=()=>tray.some(p=>p&&g.some((_,r)=>g[r].some((_,c)=>fits(p,c,r))));
+const TS=22,TY=520,tpos=i=>[45+i*110,TY];
+const drop=(i,c0,r0)=>{const p=tray[i];p.s.forEach(([x,y])=>g[r0+y][c0+x]=p.c);score+=p.s.length;tray[i]=null;K.beep(400,.05,'triangle');
+ const rows=[],cols=[];for(let k=0;k<N;k++){if(g[k].every(v=>v))rows.push(k);if(g.every(row=>row[k]))cols.push(k)}
+ const n=rows.length+cols.length;if(n){combo++;score+=n*10*n+(combo>1?combo*5:0);for(const r of rows)for(let c=0;c<N;c++){clr.push({c,r,col:g[r][c],t:.4})}for(const c of cols)for(let r=0;r<N;r++)clr.push({c,r,col:g[r][c],t:.4});
+  for(const r of rows)g[r].fill(null);for(const c of cols)for(let r=0;r<N;r++)g[r][c]=null;K.fan()}else combo=0;
+ if(tray.every(v=>!v))fill();if(score>B.get())B.set(score);if(!anyFit()){st='over';K.t=0;K.beep(160,.5,'sawtooth',.05)}};
+const cellAt=(x,y)=>[Math.floor((x-X0)/CS),Math.floor((y-Y0)/CS)];
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);
+ tray.forEach((p,i)=>{if(!p)return;const[tx,ty]=tpos(i);if(Math.abs(x-tx-30)<55&&Math.abs(y-ty-30)<60)drag={i,x,y}})});
+addEventListener('pointermove',e=>{if(drag){const[x,y]=K.pt(e);drag.x=x;drag.y=y}});
+addEventListener('pointerup',()=>{if(!drag)return;const p=tray[drag.i],[c,r]=cellAt(drag.x-CS,drag.y-90);if(fits(p,c,r))drop(drag.i,c,r);drag=null});
+const blk=(x,y,s,c)=>{cx.fillStyle=c;cx.beginPath();cx.roundRect(x+1,y+1,s-2,s-2,s*.2);cx.fill();cx.fillStyle='#fff3';cx.fillRect(x+3,y+3,s-6,s*.22)};
+const update=dt=>{clr=clr.filter(q=>(q.t-=dt)>0)};
+const draw=()=>{K.begin('#22223b');K.T(score+' 点',70,30);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=X0+c*CS,y=Y0+r*CS;if(g&&g[r][c])blk(x,y,CS,g[r][c]);else{cx.fillStyle='#4a4e69';cx.beginPath();cx.roundRect(x+1,y+1,CS-2,CS-2,6);cx.fill()}}
+ for(const q of clr){cx.globalAlpha=q.t*2.5;blk(X0+q.c*CS,Y0+q.r*CS,CS,'#fff');cx.globalAlpha=1}
+ if(st==='play'){if(drag){const p=tray[drag.i],[c,r]=cellAt(drag.x-CS,drag.y-90);if(fits(p,c,r)){cx.globalAlpha=.35;p.s.forEach(([a,b2])=>blk(X0+(c+a)*CS,Y0+(r+b2)*CS,CS,p.c));cx.globalAlpha=1}
+   p.s.forEach(([a,b2])=>blk(drag.x-CS*1.5+a*CS,drag.y-90-CS/2+b2*CS,CS,p.c))}
+  tray.forEach((p,i)=>{if(!p||(drag&&drag.i===i))return;const[tx,ty]=tpos(i);const w=Math.max(...p.s.map(q=>q[0]))+1,h=Math.max(...p.s.map(q=>q[1]))+1;p.s.forEach(([a,b2])=>blk(tx+30-w*TS/2+a*TS,ty+30-h*TS/2+b2*TS,TS,p.c))})}
+ if(st==='title')K.title('ブロックはめ',['下のブロックを盤へドラッグ','横か縦が1列そろうと消える','置けなくなったらおしまい'],B.get()?'ベスト '+B.get()+' 点':'','rgba(74,78,105,.95)');
+ if(st==='over')K.over('もう置けない！',score+' 点','ベスト '+B.get()+' 点','rgba(74,78,105,.95)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

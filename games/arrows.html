@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>やじるしラッシュ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#14213d;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// やじるしラッシュ：青い矢印は同じ向き、赤い矢印は逆向きを入力。時間切れかまちがえたらおしまい
+const {cx,GW,GH}=K,B=K.best('arrB'),DIRS=[[0,-1],[0,1],[-1,0],[1,0]],ANG=[-1.5708,1.5708,3.1416,0],OPP=[1,0,3,2];
+let st='title',cur,red,lim,left,score,flash=0,ok=0,sx=0,sy=0,down=false;
+const nxt=()=>{cur=Math.random()*4|0;red=score>=5&&Math.random()<Math.min(.5,.15+score*.01);lim=Math.max(.55,1.8-score*.025);left=lim};
+const reset=()=>{score=0;nxt()};
+const BT=[[GW/2,470],[GW/2,580],[GW/2-90,525],[GW/2+90,525]];
+const input=d=>{if(st!=='play')return;const want=red?OPP[cur]:cur;if(d===want){score++;ok=.15;K.beep(500+(score%10)*40,.05);if(score>B.get())B.set(score);nxt()}else{end()}};
+const end=()=>{st='over';K.t=0;flash=.4;if(score>B.get())B.set(score);K.beep(150,.5,'sawtooth',.06)};
+K.on('pointerdown',e=>{K.unlock();const[x,y]=K.pt(e);if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}
+ const i=BT.findIndex(b=>Math.hypot(b[0]-x,b[1]-y)<46);if(i>=0){input(i);return}down=true;sx=x;sy=y});
+addEventListener('pointerup',e=>{if(!down)return;down=false;const[x,y]=K.pt(e),dx=x-sx,dy=y-sy;if(Math.hypot(dx,dy)<25)return;input(Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?1:0))});
+addEventListener('keydown',e=>{const m={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,KeyW:0,KeyS:1,KeyA:2,KeyD:3}[e.code];if(m!=null){e.preventDefault();if(st==='play')input(m);else{K.unlock();reset();st='play'}}});
+const arrow=(x,y,s,ang,c)=>{cx.save();cx.translate(x,y);cx.rotate(ang);cx.fillStyle=c;cx.beginPath();cx.moveTo(s,0);cx.lineTo(0,-s*.8);cx.lineTo(0,-s*.35);cx.lineTo(-s,-s*.35);cx.lineTo(-s,s*.35);cx.lineTo(0,s*.35);cx.lineTo(0,s*.8);cx.fill();cx.restore()};
+const update=dt=>{flash=Math.max(0,flash-dt);ok=Math.max(0,ok-dt);if(st!=='play')return;left-=dt;if(left<=0)end()};
+const draw=()=>{K.begin(flash>0?'#7a1020':'#14213d');
+ if(st==='play'||st==='over'){K.T(score,80,44);cx.fillStyle='#fff2';cx.fillRect(40,110,GW-80,10);cx.fillStyle=left/lim<.3?'#ff4d6d':'#fca311';cx.fillRect(40,110,(GW-80)*Math.max(0,left/lim),10);
+  arrow(GW/2,270,80+ok*60,ANG[cur],red?'#ff4d6d':'#4cc9f0');K.T(red?'逆向き！':'同じ向き',380,18,red?'#ff4d6d':'#4cc9f0');
+  BT.forEach((b,i)=>{cx.fillStyle='#ffffff22';cx.beginPath();cx.arc(b[0],b[1],40,0,7);cx.fill();arrow(b[0],b[1],20,ANG[i],'#fff')})}
+ if(st==='title')K.title('やじるしラッシュ',['青い矢印は同じ向きを入力','赤い矢印は逆向きを入力','ボタン・スワイプ・矢印キーでOK'],B.get()?'ベスト '+B.get():'');
+ if(st==='over')K.over('ミス！',score+' こ','ベスト '+B.get()+' こ');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

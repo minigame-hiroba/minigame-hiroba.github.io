@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ぷちぷちタイムアタック</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#dff3ff;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ぷちぷちタイムアタック：48個のぷちぷちを全部つぶすまでのタイム。指でなぞってもつぶせる
+const {cx,GW,GH}=K,B=K.best('puchiB'),C=6,R=8,S=52,X0=(GW-S*(C-1))/2,Y0=170;
+let st='title',P,t0,tm,down=false,pops;
+const reset=()=>{P=[];for(let i=0;i<C*R;i++)P.push(0);t0=0;tm=0;pops=[]};reset();
+const hit=(x,y)=>{const c=Math.round((x-X0)/S),r=Math.round((y-Y0)/S);if(c<0||c>=C||r<0||r>=R)return;if(Math.hypot(X0+c*S-x,Y0+r*S-y)>24)return;const i=r*C+c;if(P[i])return;P[i]=1;if(!t0)t0=performance.now();pops.push({x:X0+c*S,y:Y0+r*S,t:.3});K.beep(900+Math.random()*500,.03,'square',.04);
+ if(P.every(v=>v)){tm=performance.now()-t0;st='over';K.t=0;const b=B.get();if(!b||tm<b)B.set(Math.round(tm));K.fan()}};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}down=true;hit(...K.pt(e))});
+addEventListener('pointermove',e=>{if(down&&st==='play')hit(...K.pt(e))});addEventListener('pointerup',()=>down=false);
+const update=dt=>{pops=pops.filter(p=>(p.t-=dt)>0)};
+const draw=()=>{K.begin('#dff3ff');const now=st==='play'&&t0?(performance.now()-t0)/1000:tm/1000;
+ if(st!=='title'){K.T(now.toFixed(2)+' 秒',90,36,'#1b6ca8');K.T('のこり '+P.filter(v=>!v).length,125,16,'#1b6ca8')}
+ cx.fillStyle='#ffffffaa';cx.beginPath();cx.roundRect(X0-34,Y0-34,S*(C-1)+68,S*(R-1)+68,20);cx.fill();
+ P.forEach((v,i)=>{const x=X0+(i%C)*S,y=Y0+(i/C|0)*S;if(v){cx.strokeStyle='#9ccbe8';cx.lineWidth=2;cx.beginPath();cx.moveTo(x-12,y-6);cx.lineTo(x+10,y+8);cx.moveTo(x-8,y+10);cx.lineTo(x+12,y-10);cx.stroke()}
+  else{const g=cx.createRadialGradient(x-6,y-6,2,x,y,22);g.addColorStop(0,'#fff');g.addColorStop(1,'#b8e0ff');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,21,0,7);cx.fill()}});
+ for(const p of pops){cx.strokeStyle=`rgba(27,108,168,${p.t*3})`;cx.lineWidth=2;cx.beginPath();cx.arc(p.x,p.y,22+(.3-p.t)*60,0,7);cx.stroke()}
+ if(st==='title')K.title('ぷちぷちタイムアタック',['48個のぷちぷちを全部つぶそう','指でなぞってもつぶせる','はやさで勝負！'],B.get()?'ベスト '+(B.get()/1000).toFixed(2)+' 秒':'','rgba(27,108,168,.9)');
+ if(st==='over')K.over('ぜんぶつぶした！',(tm/1000).toFixed(2)+' 秒','ベスト '+(B.get()/1000).toFixed(2)+' 秒','rgba(27,108,168,.9)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

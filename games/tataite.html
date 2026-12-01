@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>たたいてかぶって</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe5d9;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// たたいてかぶってジャンケンポン：じゃんけんに勝ったらハンマー、負けたらヘルメットをすばやく押す。まちがえるかおそいと負け
+const {cx,GW,GH}=K,B=K.best('tatB'),HN=['グー','チョキ','パー'],HE=['✊','✌️','🖐️'];
+let st='title',me,cpu,phase,tm,win,score,msg,lim,act;
+const round=()=>{phase='jan';tm=.9;me=null;cpu=null;act=null;msg=''};
+const reset=()=>{score=0;round()};
+const BT=[[95,540,'ハンマー','🔨','#e63946'],[265,540,'ヘルメット','⛑️','#457b9d']];
+const judge=k=>{if(phase!=='react')return;const need=win?0:1,ok=k===need;act=k;
+ if(ok){score++;phase='res';tm=.8;msg=win?'ピコッ！ 1本！':'セーフ！';K.beep(win?1000:700,.1,'triangle');if(score>B.get())B.set(score)}else{phase='lose';tm=1;msg=win?'まちがえた！':'まちがえた！';K.beep(160,.5,'sawtooth',.06)}};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);const i=BT.findIndex(b=>Math.abs(b[0]-x)<80&&Math.abs(b[1]-y)<60);if(i>=0)judge(i)});
+addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')judge(0);if(e.code==='ArrowRight'||e.code==='KeyD')judge(1);if(e.code==='Space'&&st!=='play'){e.preventDefault();K.unlock();reset();st='play'}});
+const update=dt=>{if(st!=='play')return;tm-=dt;if(tm>0)return;
+ if(phase==='jan'){me=Math.random()*3|0;cpu=Math.random()*3|0;const r=(me-cpu+3)%3;K.beep(500,.06);if(r===0){phase='aiko';tm=.7;msg='あいこ'}else{win=r===2;phase='react';lim=Math.max(.42,1.2-score*.035);tm=lim;msg=win?'勝った！ たたけ！':'負けた！ かぶれ！'}}
+ else if(phase==='aiko')round();else if(phase==='react'){phase='lose';tm=1;msg='おそい！';K.beep(160,.5,'sawtooth',.06)}else if(phase==='res')round();else if(phase==='lose'){st='over';K.t=0}};
+const draw=()=>{K.begin('#ffe5d9');
+ if(st==='play'||st==='over'){K.T(score+' 連続',60,30,'#6d2e46');
+  K.T('CPU',130,16,'#6d2e46');K.T(cpu!=null?HE[cpu]:'❔',200,64,'#000');K.T('あなた',290,16,'#6d2e46');K.T(me!=null?HE[me]:'❔',360,64,'#000');
+  K.T(phase==='jan'?'じゃんけん…':msg,440,24,phase==='react'?(win?'#e63946':'#457b9d'):'#6d2e46');
+  if(phase==='react'){cx.fillStyle='#0002';cx.fillRect(40,460,GW-80,8);cx.fillStyle='#e85d04';cx.fillRect(40,460,(GW-80)*Math.max(0,tm/lim),8)}
+  BT.forEach(([x,y,t,ic,c],i)=>{cx.globalAlpha=phase==='react'||act===i?1:.55;cx.fillStyle=c;cx.beginPath();cx.roundRect(x-78,y-56,156,112,20);cx.fill();K.T(ic,y+4,40,'#000',x);K.T(t,y+38,15,'#fff',x);cx.globalAlpha=1})}
+ if(st==='title')K.title('たたいてかぶって',['じゃんけんに勝ったら🔨ハンマー','負けたら⛑️ヘルメットを押す','おそい・まちがえると負け'],B.get()?'ベスト '+B.get()+' 連続':'','rgba(109,46,70,.9)');
+ if(st==='over')K.over(msg||'負け！',score+' 連続','ベスト '+B.get()+' 連続','rgba(109,46,70,.9)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

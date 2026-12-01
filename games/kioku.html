@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>すうじおぼえ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f1faee;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// すうじおぼえ：表示された数字をおぼえて、消えたら同じ順に入力。1けたずつふえていく
+const {cx,GW,GH}=K,B=K.best('kiokuB');
+let st='title',L,num,inp,phase,tm,res,resT;
+const KP=[];for(let i=0;i<9;i++)KP.push([String(i+1),70+(i%3)*110,330+(i/3|0)*76]);KP.push(['けす',70,558],['0',180,558],['OK',290,558]);
+const round=()=>{num='';for(let i=0;i<L;i++)num+=Math.random()*10|0;inp='';phase='show';tm=.8+L*.4;res=null};
+const reset=()=>{L=3;round()};
+const press=k=>{if(st!=='play'||phase!=='input'||res)return;K.beep(600,.03);if(k==='けす')inp=inp.slice(0,-1);else if(k==='OK'||inp.length+1>=L&&k.length===1){if(k.length===1)inp+=k;const ok=inp===num;res={ok};resT=1;if(ok){K.beep(880,.1,'triangle');if(L>B.get())B.set(L)}else K.beep(180,.4,'sawtooth')}else inp+=k};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);const k=KP.find(b=>Math.abs(b[1]-x)<50&&Math.abs(b[2]-y)<32);if(k)press(k[0])});
+addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))press(e.key);if(e.code==='Backspace')press('けす');if(e.code==='Enter'){if(st!=='play'){reset();st='play'}else press('OK')}});
+const update=dt=>{if(st!=='play')return;if(res){resT-=dt;if(resT<=0){if(res.ok){L++;round()}else{st='over';K.t=0}}return}if(phase==='show'){tm-=dt;if(tm<=0)phase='input'}};
+const draw=()=>{K.begin('#f1faee');
+ if(st==='play'||st==='over'){K.T(L+' けた',70,20,'#457b9d');
+  cx.fillStyle='#fff';cx.beginPath();cx.roundRect(24,110,GW-48,120,18);cx.fill();
+  const z=Math.min(54,(GW-70)/L*1.6);if(phase==='show')K.T(num,190,z,'#1d3557');else if(res)K.T(res.ok?'せいかい！':'正解は '+num,190,res.ok?40:Math.min(30,z),res.ok?'#2a9d8f':'#e63946');else K.T(inp.padEnd(L,'・'),190,z,'#1d3557');
+  if(phase==='show'){cx.fillStyle='#a8dadc';cx.fillRect(24,240,(GW-48)*(tm/(.8+L*.4)),6)}
+  KP.forEach(([k,x,y])=>{cx.fillStyle=phase==='input'&&!res?'#1d3557':'#1d355755';cx.beginPath();cx.roundRect(x-48,y-30,96,60,14);cx.fill();K.T(k,y+9,k.length>1?18:26,'#fff',x)})}
+ if(st==='title')K.title('すうじおぼえ',['出てきた数字をおぼえて','消えたら同じ数字を入力','1回ごとに1けたふえる'],B.get()?'ベスト '+B.get()+' けた':'','rgba(29,53,87,.9)');
+ if(st==='over')K.over('ざんねん！',(L-1)+' けたまで','ベスト '+B.get()+' けた','rgba(29,53,87,.9)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>
