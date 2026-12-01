@@ -24,7 +24,9 @@ const css=`.mhp{width:min(94vw,520px);background:var(--card,light-dark(#fff,#262
 .mhp .mhp-pl i{width:12px;height:12px;border-radius:50%;display:inline-block}.mhp .mhp-pl .mhp-me{outline:2px solid currentColor}.mhp .mhp-pl .mhp-gone{opacity:.4;text-decoration:line-through}
 .mhp .mhp-bb{display:inline-block;margin-left:4px;background:#ffd23f;color:#3a2a0a;border-radius:12px;padding:0 8px;font-size:12px;animation:ptp .2s}
 .mhp table{border-collapse:collapse;width:100%}.mhp td{padding:4px 6px;border-bottom:1px solid #8883}.mhp td:first-child{width:3em;font-weight:700}
-@keyframes ptp{from{transform:scale(.5)}}[hidden]{display:none!important}`;
+@keyframes ptp{from{transform:scale(.5)}}[hidden]{display:none!important}
+.mhp.mhp-f{position:fixed;top:54px;right:8px;z-index:60;max-height:calc(100vh - 64px);overflow:auto;box-shadow:0 4px 16px #0006}
+.mhp-tg{position:fixed;top:8px;right:8px;z-index:61;font:700 14px "Zen Kaku Gothic New",system-ui,sans-serif;border:0;border-radius:99px;padding:9px 14px;background:#1f6b3a;color:#fff;box-shadow:0 2px 8px #0005;cursor:pointer;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
 
 const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
  // opts: {game, max, after, title, onStart(info), onMove(i, seat), onLeft(seat), onCpu(), onExit(), race:{dir:1|-1, fmt(v), onRound()}}
@@ -36,21 +38,24 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   <div class="mhp-room" hidden><div class="mhp-r"><b class="mhp-ttl">部屋</b><button data-a="start" hidden>スタート</button><button data-a="quit">やめる</button></div>
   <div class="mhp-pl"></div><div class="mhp-r mhp-st" hidden>${STAMPS.map((s,k)=>`<button data-s="${k}">${s}</button>`).join('')}</div><div class="mhp-res"></div></div>
   <p class="mhp-msg"></p>`;
-  (o.after||document.body.lastElementChild).insertAdjacentElement('afterend',d);this.el=d;
+  this.el=d;if(o.float){d.classList.add('mhp-f');d.hidden=true;const t=document.createElement('button');t.className='mhp-tg';t.textContent='👥 オンライン対戦';if(o.pos)t.style.cssText=o.pos;document.body.append(d,t);this.tg=t;
+   t.onclick=()=>{d.hidden=!d.hidden;this.tgText()};['pointerdown','pointerup','pointermove','mousedown','mouseup','touchstart','touchend','keydown','keyup'].forEach(ev=>{d.addEventListener(ev,e=>e.stopPropagation());t.addEventListener(ev,e=>e.stopPropagation())})}
+  else (o.after||document.body.lastElementChild).insertAdjacentElement('afterend',d);
   d.querySelector('input').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')this.pass()});
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
    if(a==='rand')this.rand();else if(a==='pass')this.pass();else if(a==='quit')this.quit();else if(a==='start')this.start();else if(a==='again')this.again();
    else if(b.dataset.s!=null&&this.net)this.net.push('stamps',{s:+b.dataset.s})});
   if(!cfgOk())this.msg('※ オンラインは準備中です。いまは1人で遊べます。')},
- msg(t){this.el.querySelector('.mhp-msg').textContent=t},
+ msg(t){this.el.querySelector('.mhp-msg').textContent=t;this.tgText(t)},
+ tgText(t){if(!this.tg)return;if(!this.el.hidden){this.tg.textContent='✕ とじる';return}this.tg.textContent=t&&!this.active?'👥 '+t:this.active?'👥 対戦中（スタンプ）':this.room?'👥 部屋で待機中':'👥 オンライン対戦'},
  busy(on){this.el.querySelectorAll('.mhp-menu button').forEach(b=>b.disabled=on)},
  view(v){this.el.querySelector('.mhp-menu').hidden=v!=='menu';this.el.querySelector('.mhp-room').hidden=v==='menu'},
  nameOf(seat){const p=this.players.find(p=>p.s===seat);return p?(p.n||`プレイヤー${seat+1}`):'?'},
  renderPlayers(){const pl=this.el.querySelector('.mhp-pl');pl.innerHTML=this.players.map(p=>`<span class="${p.uid===fb.uid?'mhp-me':''} ${p.gone?'mhp-gone':''}" data-seat="${p.s}"><i style="background:${COLORS[p.s]}"></i>${esc(p.n||`プレイヤー${p.s+1}`)}${p.uid===fb.uid?'（あなた）':''}<em class="mhp-sb"></em></span>`).join('')},
- bubble(seat,t){const e=this.el.querySelector(`.mhp-pl [data-seat="${seat}"] .mhp-sb`);if(!e)return;e.innerHTML=`<span class="mhp-bb">${t}</span>`;clearTimeout(e._t);e._t=setTimeout(()=>e.innerHTML='',3000)},
+ bubble(seat,t){const e=this.el.querySelector(`.mhp-pl [data-seat="${seat}"] .mhp-sb`);if(!e)return;e.innerHTML=`<span class="mhp-bb">${t}</span>`;if(this.tg&&this.el.hidden){this.tg.textContent=`💬 ${this.nameOf(seat)}：${t}`;clearTimeout(this._tt);this._tt=setTimeout(()=>this.tgText(),3000)}clearTimeout(e._t);e._t=setTimeout(()=>e.innerHTML='',3000)},
  send(i){if(this.net)this.net.push('moves',{i})},
  result(v){if(this.net&&this.active)this.net.set(`results/${this.round}/${fb.uid}`,v)},
- end(){if(this.net)this.net.set('over',true)},
+ end(){if(this.net)this.net.set('over',true);this.msg('対戦おわり！「やめる」で1人用にもどります');if(this.tg)setTimeout(()=>{if(this.room){this.el.hidden=false;this.tgText()}},1800)},
  async connect(){if(!cfgOk()){this.msg('オンラインはまだ準備中です');return null}this.busy(true);this.msg('接続中…');
   try{return await loadFb()}catch(e){this.busy(false);this.msg('サーバーにつながりませんでした');return null}},
  // 部屋に入る（players に自分を追加）。席番号は空いている一番小さい番号
@@ -73,10 +78,10 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   this.net={push:(k,v)=>F.push(F.ref(F.db,`parties/${id}/${k}`),{...v,by:F.uid}).catch(()=>{}),set:(k,v)=>F.set(F.ref(F.db,`parties/${id}/${k}`),v).catch(()=>{})};
   this.msg(asHost?'仲間を待っています…（2人以上でスタートできます）':'ホストのスタートを待っています…');return true},
  async start(){if(!this.isHost||this.active||this.players.length<2)return;clearInterval(this.tk);const F=fb;
-  await F.update(F.ref(F.db,`parties/${this.room}`),{started:true,seed:Math.floor(Math.random()*1e9),round:0})},
+  await F.update(F.ref(F.db,`parties/${this.room}`),{seed:Math.floor(Math.random()*1e9),round:0,started:true})},
  async begin(){const F=fb;clearInterval(this.tk);const s=(await F.get(F.ref(F.db,`parties/${this.room}`))).val()||{};
   this.players=Object.entries(s.players||{}).map(([uid,p])=>({uid,...p})).sort((a,b)=>a.s-b.s);if(!this.players.find(p=>p.uid===F.uid))return this.quit(true);
-  this.active=true;this.renderPlayers();this.el.querySelector('[data-a=start]').hidden=true;this.el.querySelector('.mhp-st').hidden=false;
+  this.active=true;if(this.o.float)this.el.hidden=true;this.tgText();this.renderPlayers();this.el.querySelector('[data-a=start]').hidden=true;this.el.querySelector('.mhp-st').hidden=false;
   // 退出を知らせる（ゲーム開始後は players から自分を消す）
   this.unsub.push(F.onChildAdded(F.ref(F.db,`parties/${this.room}/moves`),m=>{const v=m.val();if(!v||!this.active)return;const p=this.players.find(p=>p.uid===v.by);if(p)this.o.onMove&&this.o.onMove(v.i,p.s,v.by===F.uid)}));
   if(this.o.race)this.watchRound();
@@ -97,7 +102,7 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   if(fb&&this.room){const F=fb;F.remove(F.ref(F.db,`parties/${this.room}/players/${F.uid}`)).catch(()=>{});F.onDisconnect(F.ref(F.db,`parties/${this.room}/players/${F.uid}`)).cancel();
    if(this.isHost&&!this.active)F.set(F.ref(F.db,`parties/${this.room}/host`),null).catch(()=>{})}
   const was=this.active;this.room=null;this.active=false;this.seat=-1;this.players=[];this.net=null;this.isHost=false;
-  this.view('menu');this.busy(false);this.el.querySelector('.mhp-st').hidden=true;this.el.querySelector('.mhp-res').innerHTML='';if(!silent)this.msg('');
+  this.view('menu');this.busy(false);this.el.querySelector('.mhp-st').hidden=true;this.tgText();this.el.querySelector('.mhp-res').innerHTML='';if(!silent)this.msg('');
   this.o.onExit&&this.o.onExit(was)},
  async create(id,pub){const F=fb;await F.set(F.ref(F.db,`parties/${id}`),{host:F.uid,t:Date.now(),max:this.o.max||4,started:false});return this.enter(id,true)},
  // ランダム：公開中の部屋に入る。なければ自分で作って30秒待つ（2人以上いれば自動スタート、1人なら1人用へ）
