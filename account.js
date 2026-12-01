@@ -30,7 +30,7 @@ const fmt=(g,v)=>(SC[g][4]?SC[g][4](v):v)+SC[g][2];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---- ニックネームのチェック（悪口・個人情報っぽいものをはじく）----
-const NG=['しね','ころす','ころせ','きえろ','ばか','あほ','くず','かす','ぶす','でぶ','はげ','きもい','うざい','ちんこ','ちんぽ','まんこ','おっぱい','せっくす','えっち','れいぷ','きちがい','がいじ','しょうがい','ちょん','しなじん','fuck','shit','bitch','sex','porn','nigger','nigga','kill','die','penis','pussy','dick','死ね','殺','氏ね','糞','障害','池沼','在日'];
+const NG=['しね','ころす','ころせ','きえろ','ばか','あほ','くず','かす','ぶす','でぶ','はげ','きもい','うざい','ちんこ','ちんぽ','まんこ','おっぱい','せっくす','えっち','れいぷ','きちがい','がいじ','しょうがい','ちょん','しなじん','fuck','shit','bitch','sex','porn','nigger','nigga','kill','die','penis','pussy','dick','死ね','殺','氏ね','糞','障害','池沼','在日','大麻','麻薬','まやく','覚醒剤','覚せい剤','かくせいざい','こかいん','へろいん','ますかっと','脱法','危険ドラッグ','weed','cocaine','heroin','drug','marijuana'];
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s\-_・.。、,!！?？~〜ー]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 const nameError=n=>{n=n.trim();if(!n)return'名前を入れてください';if([...n].length>12)return'12文字までにしてください';
  if(/https?:|www\.|\.com|\.jp|@/i.test(n))return'URLやメールアドレスは使えません';if(/\d{5,}/.test(n.normalize('NFKC')))return'長い数字は使えません（電話番号などの個人情報を守るため）';
