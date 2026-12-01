@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ぼうバランス</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#cfeaff;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
+<script>
+{
+// ぼうバランス：手のひら（台）を左右に動かして、ぼうをたおさないようにする。時間がたつほど風が強くなる
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.1,t='triangle',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+// 記録は 0.1秒単位の整数で保存
+const gb=()=>{try{return+localStorage.getItem('balB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('balB',v)}catch(e){}};
+const BASE=520,LEN=230;
+let st='title',x,vx,th,om,time,wind,windT,keys={},touch=0,t=0,why='',fallA=0;
+const reset=()=>{x=GW/2;vx=0;th=(Math.random()-.5)*.06;om=0;time=0;wind=0;windT=1.5};
+reset();
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}reset();st='play'};
+addEventListener('keydown',e=>{keys[e.code]=1;if((e.code==='Space'||e.code==='Enter')&&st!=='play'){e.preventDefault();if(st==='over'&&t<.6)return;start()}});addEventListener('keyup',e=>keys[e.code]=0);
+addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(st!=='play'){if(st==='over'&&t<.6)return;start();return}touch=(e.clientX-ox)/s<GW/2?-1:1});
+addEventListener('pointerup',()=>touch=0);addEventListener('pointercancel',()=>touch=0);
+const update=dt=>{t+=dt;if(st==='fall'){fallA+=dt*3;if(fallA>1.2){st='over';t=0}return}if(st!=='play')return;time+=dt;
+ const dir=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)||touch;
+ const acc=dir*1500-vx*5;vx+=acc*dt;x+=vx*dt;if(x<40){x=40;vx=0}if(x>GW-40){x=GW-40;vx=0}
+ windT-=dt;if(windT<=0){windT=1.2+Math.random()*2;wind=(Math.random()<.5?-1:1)*(.4+Math.random()*.6)*Math.min(2.6,.5+time/16);if(Math.abs(wind)>1)beep(180,.25,'sine',.03)}
+ // 倒立振子：重力でたおれる＋台の加速で逆向きに
+ const al=(9.8/ (LEN/100))*Math.sin(th)-(acc/100)/(LEN/100)*Math.cos(th)+wind*Math.cos(th);
+ om+=al*dt;om*=.999;th+=om*dt;
+ if(Math.abs(th)>1.25){st='fall';fallA=0;why='';const sc=Math.floor(time*10);if(sc>gb())sb(sc);beep(220,.5,'sawtooth',.05)}};
+const draw=()=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#9fd6ff');g.addColorStop(1,'#e8f6ff');cx.fillStyle=g;cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#7cc46a';cx.fillRect(0,BASE+60,GW,GH-BASE-60);
+ // 風のすじ
+ if(st==='play'&&Math.abs(wind)>.2){cx.strokeStyle=`rgba(255,255,255,${Math.min(.8,Math.abs(wind)*.3)})`;cx.lineWidth=2;for(let i=0;i<6;i++){const yy=180+i*55,xx=((t*260*Math.sign(wind)+i*97)%(GW+80)+GW+80)%(GW+80)-40;cx.beginPath();cx.moveTo(xx,yy);cx.lineTo(xx-Math.sign(wind)*40,yy);cx.stroke()}}
+ const a=st==='fall'||st==='over'?th+Math.sign(th)*fallA*.6:th;
+ cx.save();cx.translate(x,BASE);cx.rotate(a);cx.fillStyle='#b5651d';cx.fillRect(-6,-LEN,12,LEN);cx.fillStyle='#e94f6b';cx.beginPath();cx.arc(0,-LEN,16,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(-5,-LEN-3,3,0,7);cx.arc(5,-LEN-3,3,0,7);cx.fill();cx.restore();
+ cx.fillStyle='#f6c9a0';cx.beginPath();cx.ellipse(x,BASE+8,40,12,0,0,7);cx.fill();cx.fillStyle='#e0a57a';cx.fillRect(x-14,BASE+14,28,46);
+ cx.textAlign='center';cx.fillStyle='#204060';const T=(s2,y,z)=>{cx.font=`${z}px "Mochiy Pop One"`;cx.fillText(s2,GW/2,y)};
+ if(st==='play'||st==='fall'){T(time.toFixed(1)+' 秒',50,30);if(st==='play'&&time<3)T('← → で台を動かす（画面の左右を長押し）',90,13)}
+ if(st==='title'||st==='over'){cx.fillStyle='rgba(32,64,96,.82)';cx.beginPath();cx.roundRect(30,120,300,250,22);cx.fill();cx.fillStyle='#fff'}
+ if(st==='title'){T('ぼうバランス',175,30);T('台を左右に動かして',220,14);T('ぼうをたおさないように！',244,14);T('風がだんだん強くなるよ',268,14);T('タップでスタート',320,20);if(gb())T('ベスト '+(gb()/10).toFixed(1)+' 秒',350,14)}
+ if(st==='over'){T('たおれた！',175,28);T(time.toFixed(1)+' 秒',240,40);T('ベスト '+(gb()/10).toFixed(1)+' 秒',282,16);T('タップでもう一回',335,18)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script><script src="back.js?v=1"></script></body></html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ドットつなぎ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f7f3ea;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
+<script>
+{
+// ドットつなぎ：となり合う同じ色の点をなぞってつなぐと消える。四角く囲むとその色が全部消える。30手でどれだけ消せるか
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.07,t='sine',v=.07)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('dotsB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('dotsB',v)}catch(e){}};
+const N=6,CS=52,X0=(GW-CS*(N-1))/2,Y0=200,COL=['#e8573a','#2f7ad6','#2e9e45','#f2b705','#9b59d0'],MOVES=30;
+let st='title',g,path=[],moves,score,t=0,anim=[],loop=false,drag=false,px=0,py=0,shake=0;
+const rc=()=>Math.random()*COL.length|0;
+// 各点：色と表示用のy（落ちるアニメ）
+const reset=()=>{g=[];for(let c=0;c<N;c++){g.push([]);for(let r=0;r<N;r++)g[c].push({k:rc(),y:r})}moves=MOVES;score=0;path=[];anim=[]};
+const pos=(c,r)=>[X0+c*CS,Y0+r*CS];
+const hit=(x,y)=>{for(let c=0;c<N;c++)for(let r=0;r<N;r++){const[a,b]=pos(c,r);if(Math.hypot(a-x,b-y)<CS*.42)return[c,r]}return null};
+const inPath=(c,r)=>path.findIndex(p=>p[0]===c&&p[1]===r);
+const pt=e=>[(e.clientX-ox)/s,(e.clientY-oy)/s];
+addEventListener('pointerdown',e=>{if(e.target!==cv)return;try{ac=ac||new AudioContext()}catch(_){}if(st!=='play'){if(st==='over'&&t<.6)return;reset();st='play';return}
+ const[x,y]=pt(e);const h=hit(x,y);if(!h)return;drag=true;path=[h];loop=false;px=x;py=y;beep(400+g[h[0]][h[1]].k*60)});
+addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pt(e);px=x;py=y;const h=hit(x,y);if(!h)return;const last=path[path.length-1];if(h[0]===last[0]&&h[1]===last[1])return;
+ if(Math.abs(h[0]-last[0])+Math.abs(h[1]-last[1])!==1)return;const k=g[path[0][0]][path[0][1]].k;if(g[h[0]][h[1]].k!==k)return;
+ if(path.length>1){const pv=path[path.length-2];if(pv[0]===h[0]&&pv[1]===h[1]){path.pop();loop=false;beep(300);return}}
+ if(loop)return;const i=inPath(h[0],h[1]);if(i>=0){if(path.length>=4){path.push(h);loop=true;beep(900,.12,'triangle')}return}
+ path.push(h);beep(400+path.length*40)});
+addEventListener('pointerup',()=>{if(!drag)return;drag=false;if(st!=='play'||path.length<2){path=[];return}
+ const k=g[path[0][0]][path[0][1]].k;let rm=new Set(path.map(p=>p[0]+','+p[1]));
+ if(loop){for(let c=0;c<N;c++)for(let r=0;r<N;r++)if(g[c][r].k===k)rm.add(c+','+r);shake=.3;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.1,'triangle'),i*60))}else beep(600,.1,'triangle');
+ for(const key of rm){const[c,r]=key.split(',').map(Number);const[x,y]=pos(c,r);anim.push({x,y,k,t:.35})}
+ score+=rm.size;moves--;
+ // 消えた分を上から落とす。四角で消した色は次に出にくくする
+ for(let c=0;c<N;c++){const keep=g[c].filter((d,r)=>!rm.has(c+','+r));const add=N-keep.length;const nw=[];for(let i=0;i<add;i++){let nk=rc();if(loop&&nk===k)nk=rc();nw.push({k:nk,y:-add+i})}g[c]=[...nw,...keep]}
+ path=[];loop=false;if(moves<=0){st='over';t=0;if(score>gb())sb(score);setTimeout(()=>beep(330,.4,'triangle'),300)}});
+const update=dt=>{t+=dt;shake=Math.max(0,shake-dt);anim=anim.filter(a=>(a.t-=dt)>0);if(!g)return;for(let c=0;c<N;c++)g[c].forEach((d,r)=>{d.y+=(r-d.y)*Math.min(1,dt*14)})};
+const draw=()=>{cx.fillStyle='#f7f3ea';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ const T=(s2,y,z,c)=>{cx.font=`${z}px "Mochiy Pop One"`;cx.fillStyle=c||'#3a3226';cx.textAlign='center';cx.fillText(s2,GW/2,y)};
+ if(st==='play'||st==='over'){cx.font='16px "Mochiy Pop One"';cx.fillStyle='#8a7f6a';cx.textAlign='center';cx.fillText('のこり手数',90,70);cx.fillText('消した数',270,70);cx.font='38px "Mochiy Pop One"';cx.fillStyle=moves<=5?'#e8573a':'#3a3226';cx.fillText(moves,90,115);cx.fillStyle='#3a3226';cx.fillText(score,270,115)}
+ if(g){const sx=shake?Math.sin(t*90)*4:0;
+  if(path.length){const k=g[path[0][0]][path[0][1]].k;cx.strokeStyle=COL[k];cx.lineWidth=8;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();path.forEach((p,i)=>{const[x,y]=pos(p[0],p[1]);i?cx.lineTo(x+sx,y):cx.moveTo(x+sx,y)});if(drag&&!loop)cx.lineTo(px,py);cx.stroke();
+   if(loop){cx.fillStyle=COL[k]+'22';cx.fillRect(0,0,GW,GH)}}
+  for(let c=0;c<N;c++)for(let r=0;r<N;r++){const d=g[c][r],x=X0+c*CS+sx,y=Y0+d.y*CS;if(d.y<-.5)continue;const on=inPath(c,r)>=0;cx.fillStyle=COL[d.k];cx.beginPath();cx.arc(x,y,on?15:12,0,7);cx.fill()}
+  for(const a of anim){cx.strokeStyle=COL[a.k];cx.globalAlpha=a.t*2.5;cx.lineWidth=3;cx.beginPath();cx.arc(a.x,a.y,12+(.35-a.t)*60,0,7);cx.stroke();cx.globalAlpha=1}}
+ if(st==='play'&&moves===MOVES)T('同じ色をなぞってつなげよう',GH-70,14,'#8a7f6a');
+ if(st!=='play'){cx.fillStyle='rgba(58,50,38,.86)';cx.beginPath();cx.roundRect(30,170,300,290,22);cx.fill()}
+ if(st==='title'){T('ドットつなぎ',230,30,'#fff');T('となりの同じ色をなぞってつなぐ',272,14,'#fff');T('四角く囲むとその色が全部消える！',296,14,'#ffd23f');T('30手でたくさん消そう',320,14,'#fff');T('タップでスタート',378,20,'#fff');if(gb())T('ベスト '+gb()+' 個',412,14,'#fff')}
+ if(st==='over'){T('おしまい！',230,28,'#fff');T(score+' 個',300,42,'#fff');T('ベスト '+gb()+' 個',345,16,'#fff');T('タップでもう一回',405,18,'#fff')}
+ cx.restore()};
+let last=performance.now();const lp=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(lp)};requestAnimationFrame(lp);
+}
+</script><script src="back.js?v=1"></script></body></html>

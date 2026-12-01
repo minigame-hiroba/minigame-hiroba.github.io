@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ハイ＆ロー</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:radial-gradient(#1f7a4a,#0f4a2c);color:#fff;font-family:"Mochiy Pop One",sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 12px 70px;user-select:none}
+h1{margin:0;font-weight:400;font-size:28px}
+#st{font-size:16px;opacity:.9}
+.tb{display:flex;gap:18px;align-items:center;min-height:200px}
+.card{width:120px;height:170px;border-radius:14px;background:#fff;color:#222;box-shadow:0 6px 0 #0004;position:relative;display:grid;place-items:center;font-size:56px;transition:transform .25s}
+.card.r{color:#d32f2f}.card .c{position:absolute;font-size:18px;line-height:1.05;text-align:center}.card .c1{left:8px;top:6px}.card .c2{right:8px;bottom:6px;transform:rotate(180deg)}
+.card.back{background:repeating-linear-gradient(45deg,#c33 0 8px,#a22 8px 16px);border:6px solid #fff}
+.card.flip{transform:rotateY(90deg)}
+.bt{display:flex;gap:14px}
+.bt button{font:inherit;font-size:22px;border:0;border-radius:16px;padding:14px 26px;cursor:pointer;color:#fff;box-shadow:0 5px 0 #0005}
+#hi{background:#e8573a}#lo{background:#2f7ad6}.bt button:disabled{opacity:.4}
+#m{font-size:22px;min-height:1.4em;text-align:center}
+#go{font:inherit;font-size:18px;border:0;border-radius:14px;padding:12px 24px;background:#ffd23f;color:#3a2a00;cursor:pointer}
+p{margin:0;font-size:13px;opacity:.8;text-align:center;max-width:28em}
+.hist{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:360px;min-height:26px}.hist span{background:#fff2;border-radius:6px;padding:2px 6px;font-size:13px}
+</style></head><body>
+<h1>ハイ＆ロー</h1><div id="st"></div>
+<div class="tb"><div class="card" id="a"></div><div style="font-size:30px">→</div><div class="card back" id="b"></div></div>
+<div id="m">次のカードは大きい？小さい？</div>
+<div class="bt"><button id="hi">ハイ ▲</button><button id="lo">ロー ▼</button></div>
+<button id="go" hidden>もう一回</button>
+<div class="hist" id="h"></div>
+<p>A（1）がいちばん小さく、K（13）がいちばん大きい。同じ数字のときは引き分けでそのまま続く。何回連続で当てられるかな？（キー ↑ ↓ でもOK）</p>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+let ac;const beep=(f,d=.1,t='triangle',v=.06)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('hlB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('hlB',v)}catch(e){}};
+const SU=[['♠',0],['♥',1],['♦',1],['♣',0]],NM=v=>({1:'A',11:'J',12:'Q',13:'K'}[v]||v);
+let deck,cur,streak,busy=0,over=0;
+const shuffle=()=>{deck=[];for(const s of SU)for(let v=1;v<=13;v++)deck.push([v,s]);for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}};
+const show=(el,c)=>{if(!c){el.className='card back';el.innerHTML='';return}const[v,[s,red]]=c;el.className='card'+(red?' r':'');el.innerHTML=`<span class="c c1">${NM(v)}<br>${s}</span>${s}<span class="c c2">${NM(v)}<br>${s}</span>`};
+const stat=()=>$('st').textContent=`連続 ${streak}　ベスト ${gb()}　山札 ${deck.length}`;
+const start=()=>{shuffle();cur=deck.pop();streak=0;over=0;busy=0;show($('a'),cur);show($('b'),null);$('h').innerHTML='';$('m').textContent='次のカードは大きい？小さい？';$('go').hidden=true;$('hi').disabled=$('lo').disabled=false;stat()};
+const guess=up=>{if(busy||over)return;busy=1;if(!deck.length)shuffle();const nx=deck.pop();const b=$('b');b.classList.add('flip');beep(500,.05);
+ setTimeout(()=>{show(b,nx);b.classList.remove('flip');const d=nx[0]-cur[0];
+  setTimeout(()=>{if(d===0){$('m').textContent='同じ数字！ 引き分けでセーフ';beep(440,.1)}
+   else if((d>0)===up){streak++;$('m').textContent=`当たり！ ${streak}連続`;beep(660,.08);setTimeout(()=>beep(880,.1),80);if(streak>gb())sb(streak)}
+   else{over=1;$('m').textContent=`ざんねん！ ${streak}連続でおしまい`;beep(180,.4,'sawtooth');$('go').hidden=false;$('hi').disabled=$('lo').disabled=true;stat();return}
+   const sp=document.createElement('span');sp.textContent=NM(cur[0])+(up?'▲':'▼');$('h').appendChild(sp);
+   setTimeout(()=>{cur=nx;show($('a'),cur);show(b,null);busy=0;stat()},650)},250)},250)};
+$('hi').onclick=()=>guess(true);$('lo').onclick=()=>guess(false);$('go').onclick=start;
+addEventListener('keydown',e=>{if(e.code==='ArrowUp'){e.preventDefault();guess(true)}if(e.code==='ArrowDown'){e.preventDefault();guess(false)}if((e.code==='Space'||e.code==='Enter')&&over){e.preventDefault();start()}});
+start();
+}
+</script><script src="back.js?v=1"></script></body></html>

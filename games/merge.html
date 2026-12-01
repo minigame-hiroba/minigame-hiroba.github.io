@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>フルーツがったい</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe9c7;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
+<script>
+{
+// フルーツがったい：同じフルーツどうしがぶつかると大きいフルーツに。線をこえて積み上がったらおしまい
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='sine',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('mergeB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('mergeB',v)}catch(e){}};
+const F=[['さくらんぼ',13,'#e53950'],['いちご',17,'#ff5a6e'],['ぶどう',22,'#8e5bd6'],['みかん',27,'#ffa31a'],['かき',33,'#f07a1a'],['りんご',39,'#e8333a'],['なし',46,'#d9cf5a'],['もも',53,'#ffa3b8'],['パイン',61,'#f2c230'],['メロン',70,'#8fd16a'],['すいか',80,'#3e9b3a']];
+const L=26,R=334,FL=604,LINE=138;
+let st='title',B=[],cur,nxt,dropX=GW/2,cool=0,score=0,danger=0,t=0,pops=[];
+const rnd=()=>Math.random()*5|0;
+const reset=()=>{B=[];cur=rnd();nxt=rnd();score=0;danger=0;cool=0;pops=[]};
+const drop=()=>{if(st!=='play'||cool>0)return;const r=F[cur][1];B.push({x:Math.max(L+r,Math.min(R-r,dropX)),y:LINE-30,vx:0,vy:0,k:cur,age:0});cur=nxt;nxt=rnd();cool=.55;beep(300,.05)};
+const pt=e=>(e.clientX-ox)/s;
+addEventListener('pointermove',e=>{dropX=pt(e)});
+addEventListener('pointerdown',e=>{if(e.target!==cv)return;try{ac=ac||new AudioContext()}catch(_){}dropX=pt(e);if(st!=='play'){if(st==='over'&&t<.6)return;reset();st='play';return}});
+addEventListener('pointerup',e=>{if(e.target!==cv||st!=='play')return;dropX=pt(e);drop()});
+addEventListener('keydown',e=>{if(e.code==='ArrowLeft')dropX-=18;if(e.code==='ArrowRight')dropX+=18;if(e.code==='Space'||e.code==='ArrowDown'){e.preventDefault();if(st!=='play'){reset();st='play'}else drop()}});
+const step=dt=>{for(const b of B){b.vy+=900*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.age+=dt;b.vx*=.995}
+ for(let it=0;it<4;it++){for(const b of B){const r=F[b.k][1];if(b.x<L+r){b.x=L+r;b.vx*=-.3}if(b.x>R-r){b.x=R-r;b.vx*=-.3}if(b.y>FL-r){b.y=FL-r;b.vy*=-.2;b.vx*=.9}}
+  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],c=B[j];if(a.dead||c.dead)continue;const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||.01,m=F[a.k][1]+F[c.k][1];if(d>=m)continue;
+   if(a.k===c.k&&a.k<F.length-1){a.dead=c.dead=1;const k=a.k+1;B.push({x:(a.x+c.x)/2,y:(a.y+c.y)/2,vx:0,vy:-60,k,age:1});score+=(k+1)*(k+2)/2*2;pops.push({x:(a.x+c.x)/2,y:(a.y+c.y)/2,r:F[k][1],t:.4});beep(400+k*70,.15,'triangle',.07);continue}
+   const o=(m-d)/2,nx=dx/d,ny=dy/d;a.x-=nx*o;a.y-=ny*o;c.x+=nx*o;c.y+=ny*o;const rv=(c.vx-a.vx)*nx+(c.vy-a.vy)*ny;if(rv<0){const j2=-rv*.6;a.vx-=j2*nx;a.vy-=j2*ny;c.vx+=j2*nx;c.vy+=j2*ny}}
+  B=B.filter(b=>!b.dead)}};
+const update=dt=>{t+=dt;if(st!=='play')return;cool-=dt;for(let k=0;k<3;k++)step(dt/3);pops=pops.filter(p=>(p.t-=dt)>0);
+ const over=B.some(b=>b.age>1.2&&b.y-F[b.k][1]<LINE);danger=over?danger+dt:Math.max(0,danger-dt*2);
+ if(danger>2){st='over';t=0;if(score>gb())sb(score);beep(200,.6,'sawtooth',.05)}};
+const fruit=(x,y,k,a)=>{const[n,r,c]=F[k];cx.save();cx.globalAlpha=a||1;cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.fillStyle='#fff6';cx.beginPath();cx.arc(x-r*.35,y-r*.35,r*.28,0,7);cx.fill();
+ if(k===10){cx.strokeStyle='#1f5a1c';cx.lineWidth=4;for(let i=-2;i<=2;i++){cx.beginPath();cx.ellipse(x+i*r*.33,y,r*.12,r*.95,0,0,7);cx.stroke()}}
+ cx.fillStyle='#3a2415';const e=Math.max(2,r*.11);cx.beginPath();cx.arc(x-r*.3,y-r*.05,e,0,7);cx.arc(x+r*.3,y-r*.05,e,0,7);cx.fill();cx.strokeStyle='#3a2415';cx.lineWidth=Math.max(1.5,r*.06);cx.beginPath();cx.arc(x,y+r*.12,r*.18,.2,2.9);cx.stroke();
+ cx.fillStyle='#4a8a2a';cx.beginPath();cx.ellipse(x+r*.15,y-r*.95,r*.25,r*.12,-.5,0,7);cx.fill();cx.restore()};
+const draw=()=>{cx.fillStyle='#ffe9c7';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ cx.fillStyle='#fff4df';cx.fillRect(L,LINE-60,R-L,FL-LINE+60);cx.strokeStyle='#b57a3a';cx.lineWidth=8;cx.beginPath();cx.moveTo(L-4,LINE-60);cx.lineTo(L-4,FL+4);cx.lineTo(R+4,FL+4);cx.lineTo(R+4,LINE-60);cx.stroke();
+ cx.setLineDash([8,8]);cx.strokeStyle=danger>0?`rgba(230,40,40,${.5+.5*Math.sin(t*20)})`:'#e0a0a0';cx.lineWidth=2;cx.beginPath();cx.moveTo(L,LINE);cx.lineTo(R,LINE);cx.stroke();cx.setLineDash([]);
+ for(const b of B)fruit(b.x,b.y,b.k);for(const p of pops){cx.strokeStyle=`rgba(255,255,255,${p.t*2})`;cx.lineWidth=4;cx.beginPath();cx.arc(p.x,p.y,p.r*(1.6-p.t),0,7);cx.stroke()}
+ cx.textAlign='center';cx.fillStyle='#5a3416';
+ if(st==='play'){const r=F[cur][1],x=Math.max(L+r,Math.min(R-r,dropX));cx.strokeStyle='#5a341633';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,LINE-30);cx.lineTo(x,FL);cx.stroke();if(cool<=0)fruit(x,LINE-30-0,cur,.9);
+  cx.font='22px "Mochiy Pop One"';cx.textAlign='left';cx.fillText(score+' 点',L,40);cx.font='12px "Mochiy Pop One"';cx.textAlign='right';cx.fillText('つぎ',R-34,24);fruit(R-14,36,nxt);cx.textAlign='center'}
+ const T=(s2,y,z)=>{cx.font=`${z}px "Mochiy Pop One"`;cx.fillText(s2,GW/2,y)};
+ if(st!=='play'){cx.fillStyle='rgba(90,52,22,.82)';cx.beginPath();cx.roundRect(30,150,300,300,24);cx.fill();cx.fillStyle='#fff'}
+ if(st==='title'){T('フルーツがったい',210,28);T('タップした場所にフルーツを落とす',260,13);T('同じフルーツがくっつくと大きくなる',284,13);T('点線より上に積もるとおしまい',308,13);T('タップでスタート',370,20);if(gb())T('ベスト '+gb()+' 点',405,14);for(let k=0;k<6;k++)fruit(70+k*44,560,k)}
+ if(st==='over'){T('あふれちゃった！',220,26);T(score+' 点',290,40);T('ベスト '+gb()+' 点',335,16);T('タップでもう一回',400,18)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script><script src="back.js?v=1"></script></body></html>

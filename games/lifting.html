@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>リフティング</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2f8f3a;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
+<script>
+{
+// リフティング：落ちてくるボールをタップでけり上げる。ボールの左をたたくと右へ、右をたたくと左へとぶ
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('liftB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('liftB',v)}catch(e){}};
+const FLOOR=600;
+let st='title',b,n=0,t=0,miss=[],fx=[];
+const R=()=>Math.max(20,34-n*.12),G=()=>n?Math.min(1500,700+n*14):300;
+const reset=()=>{b={x:GW/2,y:260,vx:0,vy:-200,rot:0};n=0;miss=[];fx=[]};reset();
+const tap=(x,y)=>{if(st!=='play'){if(st==='over'&&t<.7)return;try{ac=ac||new AudioContext()}catch(e){}reset();st='play';return}
+ const r=R(),d=Math.hypot(x-b.x,y-b.y);if(d>r*1.9){miss.push({x,y,t:.4});return}
+ if(b.vy<-150)return; // 上がっている最中はけれない
+ const off=(b.x-x)/r;b.vx=off*230+(Math.random()-.5)*40;b.vy=-(560+Math.random()*120+Math.min(n*3,160));n++;beep(330+(n%8)*45,.06);fx.push({x:b.x,y:b.y+r,t:.3});
+ if(n%25===0)[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.1),i*80))};
+addEventListener('pointerdown',e=>{if(e.target!==cv)return;e.preventDefault();tap((e.clientX-ox)/s,(e.clientY-oy)/s)});
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(st!=='play')tap(0,0);else tap(b.x,b.y+R()*.5)}});
+const update=dt=>{t+=dt;miss=miss.filter(m=>(m.t-=dt)>0);fx=fx.filter(f=>(f.t-=dt)>0);if(st!=='play')return;const r=R();
+ b.vy+=G()*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vx*dt*.05;
+ if(b.x<r){b.x=r;b.vx=Math.abs(b.vx)*.8;beep(200,.04)}if(b.x>GW-r){b.x=GW-r;b.vx=-Math.abs(b.vx)*.8;beep(200,.04)}if(b.y<r){b.y=r;b.vy=Math.abs(b.vy)*.5}
+ if(b.y>FLOOR-r){b.y=FLOOR-r;st='over';t=0;if(n>gb())sb(n);beep(150,.5,'sawtooth')}};
+const ball=(x,y,r,a)=>{cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle='#fff';cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.fillStyle='#222';
+ const p=(ang,rr)=>{cx.beginPath();for(let i=0;i<5;i++){const q=ang+i*1.2566;cx.lineTo(Math.cos(q)*rr,Math.sin(q)*rr)}cx.fill()};p(0,r*.32);for(let i=0;i<5;i++){const q=i*1.2566+.63;cx.save();cx.translate(Math.cos(q)*r*.78,Math.sin(q)*r*.78);p(q,r*.2);cx.restore()}
+ cx.strokeStyle='#0003';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,r,0,7);cx.stroke();cx.restore()};
+const draw=()=>{cx.fillStyle='#2f8f3a';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
+ for(let i=0;i<8;i++){cx.fillStyle=i%2?'#3a9a44':'#34903e';cx.fillRect(0,i*80,GW,80)}cx.strokeStyle='#ffffffaa';cx.lineWidth=4;cx.beginPath();cx.arc(GW/2,FLOOR+80,90,Math.PI,0);cx.stroke();cx.fillStyle='#22662a';cx.fillRect(0,FLOOR,GW,GH-FLOOR);
+ const r=R();cx.fillStyle='#0003';const sh=Math.max(.3,1-(FLOOR-b.y)/600);cx.beginPath();cx.ellipse(b.x,FLOOR+4,r*sh,r*.3*sh,0,0,7);cx.fill();
+ ball(b.x,b.y,r,b.rot);
+ for(const f of fx){cx.strokeStyle=`rgba(255,240,120,${f.t*3})`;cx.lineWidth=3;cx.beginPath();cx.arc(f.x,f.y,30*(1.3-f.t*2),Math.PI*.15,Math.PI*.85);cx.stroke()}
+ for(const m of miss){cx.strokeStyle=`rgba(255,255,255,${m.t*2})`;cx.lineWidth=2;cx.beginPath();cx.arc(m.x,m.y,14*(1.4-m.t),0,7);cx.stroke()}
+ cx.textAlign='center';cx.fillStyle='#fff';const T=(s2,y,z)=>{cx.font=`${z}px "Mochiy Pop One"`;cx.fillText(s2,GW/2,y)};
+ if(st==='play'){T(n+' 回',60,38);if(n===0)T('ボールの下のほうをタップ！',110,15)}
+ if(st!=='play'){cx.fillStyle='rgba(20,60,25,.8)';cx.beginPath();cx.roundRect(30,120,300,260,22);cx.fill();cx.fillStyle='#fff'}
+ if(st==='title'){T('リフティング',180,32);T('ボールをタップしてけり上げよう',225,14);T('左をけると右へ、右をけると左へ',250,14);T('続けるほどボールが小さく速くなる',275,14);T('タップでスタート',330,20);if(gb())T('ベスト '+gb()+' 回',360,14)}
+ if(st==='over'){T('おちた！',180,30);T(n+' 回',250,44);T('ベスト '+gb()+' 回',292,16);T('タップでもう一回',345,18)}
+ cx.restore()};
+let last=performance.now();const loop=k=>{const dt=Math.min(.033,(k-last)/1000);last=k;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script><script src="back.js?v=1"></script></body></html>
