@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ギリギリふくらまし</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff0f6;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ギリギリふくらまし：押している間ふうせんがふくらむ。はなすとその大きさが点数。割れたら0点。5個の合計で勝負
+const {cx,GW,GH}=K,B=K.best('fukuB');
+let st='title',n,total,size,limit,hold=false,res,resT,hist;
+const next=()=>{size=0;limit=55+Math.random()*45;res=null};
+const reset=()=>{n=0;total=0;hist=[];next()};reset();
+const down=()=>{K.unlock();if(st==='play'){if(!res)hold=true;return}if(st==='over'&&K.t<.6)return;reset();st='play'};
+const up=()=>{if(st!=='play'||!hold)return;hold=false;if(res||size<1)return;const p=Math.round(size);total+=p;hist.push(p);res={ok:1,p};resT=1.1;K.beep(700,.1,'triangle')};
+K.on('pointerdown',down);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();down()}});addEventListener('keyup',e=>{if(e.code==='Space')up()});
+const update=dt=>{if(st!=='play')return;if(res){resT-=dt;if(resT<=0){n++;if(n>=5){st='over';K.t=0;if(total>B.get())B.set(total);K.fan()}else next()}return}
+ if(hold){size+=dt*(22+size*.25);if(Math.random()<.3)K.beep(200+size*6,.03,'sine',.02);if(size>=limit){hold=false;hist.push(0);res={ok:0};resT=1.1;K.beep(120,.4,'sawtooth',.08)}}};
+const draw=()=>{K.begin('#fff0f6');
+ if(st==='play'||st==='over'){K.T(`${Math.min(n+1,5)} / 5 こ目`,60,18,'#9d4edd');K.T('合計 '+total+' 点',100,30,'#5a189a');
+  hist.forEach((p,i)=>K.T(p?p:'×',140,16,p?'#5a189a':'#d62828',GW/2-80+i*40));
+  if(st==='play'){const r=20+size*1.25,cy=360;if(res&&!res.ok){for(let i=0;i<14;i++){cx.fillStyle='#ff4d8d';cx.save();cx.translate(GW/2+Math.cos(i*.45)*(1.1-resT)*200,cy+Math.sin(i*.45)*(1.1-resT)*200);cx.rotate(i);cx.fillRect(-6,-3,12,6);cx.restore()}K.T('パーン！ 0点',560,26,'#d62828')}
+   else{cx.strokeStyle='#888';cx.lineWidth=2;cx.beginPath();cx.moveTo(GW/2,cy+r);cx.quadraticCurveTo(GW/2+10,cy+r+60,GW/2,cy+r+110);cx.stroke();
+    cx.fillStyle=size>limit*.85?'#ff2d6f':'#ff4d8d';cx.beginPath();cx.ellipse(GW/2,cy,r*.92,r,0,0,7);cx.fill();cx.fillStyle='#fff6';cx.beginPath();cx.ellipse(GW/2-r*.35,cy-r*.4,r*.18,r*.28,-.5,0,7);cx.fill();
+    K.T(Math.round(size)+' 点',cy+6,22,'#fff');if(res)K.T('セーフ！ +'+res.p,560,26,'#2e9e45');else K.T(hold?'ふくらませ中…':'押してふくらます',560,16,'#9d4edd')}}}
+ if(st==='title')K.title('ギリギリふくらまし',['押している間ふうせんがふくらむ','はなすと大きさがそのまま点数','割れたら0点！ 5個の合計で勝負'],B.get()?'ベスト '+B.get()+' 点':'','rgba(90,24,154,.86)');
+ if(st==='over')K.over('5個おわり！',total+' 点','ベスト '+B.get()+' 点','rgba(90,24,154,.86)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

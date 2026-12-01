@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ハードルジャンプ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffd6a5;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ハードルジャンプ：タップでジャンプ。長押しすると高くとぶ。どんどん速くなるハードルをこえていく
+const {cx,GW,GH}=K,B=K.best('hurB'),GY=470,PX=80;
+let st='title',y,vy,hold=false,hT=0,obs,sp,score,next,fallT,trackX=0;
+const reset=()=>{y=0;vy=0;obs=[];sp=220;score=0;next=1.2;trackX=0};reset();
+const down=()=>{K.unlock();if(st==='play'){if(y>=0){vy=-560;hold=true;hT=0;K.beep(520,.05,'triangle')}return}if(st==='over'&&K.t<.6)return;reset();st='play'};
+K.on('pointerdown',down);addEventListener('pointerup',()=>hold=false);addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();down()}});addEventListener('keyup',e=>{if(e.code==='Space')hold=false});
+const update=dt=>{if(st==='fall'){fallT+=dt;if(fallT>.9){st='over';K.t=0}return}if(st!=='play')return;sp=Math.min(560,sp+dt*7);trackX+=sp*dt;
+ if(hold&&hT<.22){hT+=dt;vy-=1500*dt}vy+=2000*dt;y+=vy*dt;if(y>=0){y=0;vy=0}
+ next-=dt;if(next<=0){const tall=Math.random()<Math.min(.4,score*.02);obs.push({x:GW+30,h:tall?62:38,w:14});next=.55+Math.random()*1.1*(260/sp)+(Math.random()<.2?.6:0)}
+ for(const o of obs){o.x-=sp*dt;if(!o.ok&&o.x<PX-12){o.ok=1;score++;if(score%10===0)K.fan();else K.beep(880,.04)}
+  if(!o.hit&&Math.abs(o.x-PX)<o.w/2+10&&-y<o.h-4){o.hit=1;st='fall';fallT=0;if(score>B.get())B.set(score);K.beep(160,.5,'sawtooth',.06)}}
+ obs=obs.filter(o=>o.x>-30)};
+const draw=()=>{K.begin('#ffd6a5');cx.fillStyle='#c0603a';cx.fillRect(0,GY,GW,40);cx.fillStyle='#8ac926';cx.fillRect(0,GY+40,GW,GH);
+ cx.strokeStyle='#fff8';cx.lineWidth=2;for(let i=0;i<10;i++){const x=((i*60-trackX)%600+600)%600-60;cx.beginPath();cx.moveTo(x,GY+20);cx.lineTo(x+30,GY+20);cx.stroke()}
+ for(const o of obs){cx.fillStyle='#fff';cx.fillRect(o.x-o.w/2,GY-o.h,4,o.h);cx.fillRect(o.x+o.w/2-4,GY-o.h,4,o.h);cx.fillStyle=o.hit?'#888':'#e63946';cx.fillRect(o.x-o.w/2-4,GY-o.h,o.w+8,8)}
+ const fy=st==='fall'?Math.min(fallT*200,20):0,ang=st==='fall'?Math.min(fallT*4,1.5):0;cx.save();cx.translate(PX,GY+y-24+fy);cx.rotate(ang);
+ cx.fillStyle='#3a86ff';cx.fillRect(-9,-14,18,22);cx.fillStyle='#ffcda8';cx.beginPath();cx.arc(0,-24,10,0,7);cx.fill();cx.strokeStyle='#1d3557';cx.lineWidth=5;cx.lineCap='round';
+ const k=y<0?.8:Math.sin(K.t*20);cx.beginPath();cx.moveTo(-4,8);cx.lineTo(-8-k*6,24);cx.moveTo(4,8);cx.lineTo(8+k*6,24);cx.stroke();cx.restore();
+ if(st==='play'||st==='fall'){K.T(score+' 本',60,32,'#6a2c0a');if(st==='play'&&score<2)K.T('タップでジャンプ（長押しで高く）',100,14,'#6a2c0a')}
+ if(st==='title')K.title('ハードルジャンプ',['タップでジャンプ','長押しすると高くとべる','どんどん速くなるよ'],B.get()?'ベスト '+B.get()+' 本':'','rgba(106,44,10,.86)');
+ if(st==='over')K.over('ころんだ！',score+' 本','ベスト '+B.get()+' 本','rgba(106,44,10,.86)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

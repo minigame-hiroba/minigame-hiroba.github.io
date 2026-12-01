@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>どうくつヘリ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1d14;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// どうくつヘリ：押している間は上がり、はなすと下がる。かべと岩にぶつからずに、どこまで進めるか
+const {cx,GW,GH}=K,B=K.best('caveB'),CW=12,HX=90;
+let st='title',cols,rocks,y,vy,hold=false,dist,sp,gap,mid,tgt,smoke,boom;
+const nc=()=>{if(Math.random()<.04)tgt=150+Math.random()*(GH-300);mid+=(tgt-mid)*.08;gap=Math.max(170,gap-.15);cols.push({t:mid-gap/2,b:mid+gap/2})};
+const reset=()=>{cols=[];rocks=[];smoke=[];mid=GH/2;tgt=GH/2;gap=380;for(let i=0;i<GW/CW+4;i++)nc();y=GH/2;vy=0;dist=0;sp=170;boom=0};reset();
+const down=()=>{K.unlock();if(st==='play'){hold=true;return}if(st==='over'&&K.t<.6)return;reset();st='play';hold=true};
+K.on('pointerdown',down);addEventListener('pointerup',()=>hold=false);addEventListener('pointercancel',()=>hold=false);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();down()}});addEventListener('keyup',e=>{if(e.code==='Space')hold=false});
+let off=0;
+const update=dt=>{smoke=smoke.filter(s=>(s.t-=dt)>0);if(st==='boom'){boom+=dt;if(boom>1){st='over';K.t=0}return}if(st!=='play')return;
+ sp=Math.min(340,sp+dt*5);dist+=sp*dt;off+=sp*dt;while(off>=CW){off-=CW;cols.shift();nc();if(Math.random()<.025&&dist>300){const c=cols[cols.length-1];rocks.push({x:GW+20,y:c.t+30+Math.random()*(c.b-c.t-60),h:40+Math.random()*40})}}
+ for(const r of rocks)r.x-=sp*dt;rocks=rocks.filter(r=>r.x>-30);
+ vy+=(hold?-900:700)*dt;vy=Math.max(-320,Math.min(380,vy));y+=vy*dt;if(Math.random()<.5)smoke.push({x:HX-18,y,t:.5});
+ const c=cols[Math.floor((HX+off)/CW)];let hit=y-10<c.t||y+10>c.b;for(const r of rocks)if(Math.abs(r.x-HX)<20&&Math.abs(r.y-y)<r.h/2+8)hit=true;
+ if(hit){st='boom';boom=0;const sc=Math.floor(dist/10);if(sc>B.get())B.set(sc);K.beep(120,.6,'sawtooth',.07,-60)}};
+const draw=()=>{K.begin('#2a1d14');cx.fillStyle='#6b4a2e';
+ cx.beginPath();cx.moveTo(0,0);cols.forEach((c,i)=>cx.lineTo(i*CW-off,c.t));cx.lineTo(GW+40,0);cx.fill();
+ cx.beginPath();cx.moveTo(0,GH);cols.forEach((c,i)=>cx.lineTo(i*CW-off,c.b));cx.lineTo(GW+40,GH);cx.fill();
+ cx.fillStyle='#8a6a48';for(const r of rocks){cx.beginPath();cx.roundRect(r.x-14,r.y-r.h/2,28,r.h,8);cx.fill()}
+ for(const s of smoke){cx.fillStyle=`rgba(220,220,220,${s.t})`;cx.beginPath();cx.arc(s.x-(.5-s.t)*60,s.y,6*(1.5-s.t),0,7);cx.fill()}
+ if(st!=='boom'){cx.save();cx.translate(HX,y);cx.rotate(vy/1500);cx.fillStyle='#ffd23f';cx.beginPath();cx.ellipse(0,0,18,11,0,0,7);cx.fill();cx.fillStyle='#8ecae6';cx.beginPath();cx.ellipse(7,-2,7,6,0,0,7);cx.fill();cx.fillStyle='#ffd23f';cx.fillRect(-32,-3,16,5);
+  cx.strokeStyle='#ddd';cx.lineWidth=3;const w=Math.sin(K.t*60)*20;cx.beginPath();cx.moveTo(-w,-14);cx.lineTo(w,-14);cx.stroke();cx.restore()}
+ else for(let i=0;i<12;i++){cx.fillStyle=i%2?'#ff7b00':'#ffd23f';cx.beginPath();cx.arc(HX+Math.cos(i*.52)*boom*70,y+Math.sin(i*.52)*boom*70,6*(1-boom)+1,0,7);cx.fill()}
+ if(st==='play'||st==='boom')K.T(Math.floor(dist/10)+' m',50,30);
+ if(st==='title')K.title('どうくつヘリ',['押している間は上がる','はなすと下がる','かべと岩をよけて進もう'],B.get()?'ベスト '+B.get()+' m':'');
+ if(st==='over')K.over('ドカーン！',Math.floor(dist/10)+' m','ベスト '+B.get()+' m');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

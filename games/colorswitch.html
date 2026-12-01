@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>カラースイッチ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1b2f;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// カラースイッチ：タップでジャンプ。回るリングは、ボールと同じ色のところだけ通れる。★で色が変わる
+const {cx,GW,GH}=K,B=K.best('csB'),C=['#ff4d6d','#ffd23f','#3ddc97','#4cc9f0'];
+let st='title',ball,cam,rings,stars,score,col,dead;
+const add=y=>{rings.push({y,rot:Math.random()*6.28,sp:(Math.random()<.5?-1:1)*(1.2+Math.min(score*.06,1.8)),R:62+Math.random()*12});stars.push({y:y-130,got:0})};
+const reset=()=>{ball={y:GH-120,vy:0};cam=0;rings=[];stars=[];score=0;col=Math.random()*4|0;dead=0;for(let i=0;i<4;i++)add(GH-330-i*260)};reset();
+const jump=()=>{K.unlock();if(st==='play'){ball.vy=-430;K.beep(600,.04,'triangle');return}if(st==='over'&&K.t<.6)return;reset();st='play';ball.vy=-430};
+K.on('pointerdown',jump);addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump()}});
+const segCol=(r,ang)=>{let a=((ang-r.rot)%6.2832+6.2832)%6.2832;return a/1.5708|0};
+const update=dt=>{if(st==='dead'){dead+=dt;if(dead>.8){st='over';K.t=0}return}if(st!=='play')return;
+ ball.vy+=1300*dt;ball.y+=ball.vy*dt;cam=Math.min(cam,ball.y-GH*.55);
+ for(const r of rings){r.rot+=r.sp*dt;for(const[s,ang] of [[-1,-1.5708],[1,1.5708]]){const ey=r.y+s*r.R;if(Math.abs(ball.y-ey)<9+7&&segCol(r,ang)!==col){st='dead';dead=0;if(score>B.get())B.set(score);K.beep(200,.5,'sawtooth',.06,-120)}}
+  if(!r.pass&&ball.y<r.y-r.R-10){r.pass=1;score++;K.beep(800,.06)}}
+ for(const s of stars)if(!s.got&&Math.abs(ball.y-s.y)<16){s.got=1;let n;do n=Math.random()*4|0;while(n===col);col=n;K.beep(1000,.1,'sine')}
+ if(rings[rings.length-1].y>cam-200)add(rings[rings.length-1].y-260);rings=rings.filter(r=>r.y-cam<GH+120);stars=stars.filter(s=>s.y-cam<GH+80);
+ if(ball.y-cam>GH+20){st='dead';dead=0;if(score>B.get())B.set(score)}};
+const draw=()=>{K.begin('#1b1b2f');const Y=y=>y-cam;
+ for(const r of rings){cx.lineWidth=14;for(let i=0;i<4;i++){cx.strokeStyle=C[i];cx.beginPath();cx.arc(GW/2,Y(r.y),r.R,r.rot+i*1.5708+.02,r.rot+(i+1)*1.5708-.02);cx.stroke()}}
+ for(const s of stars)if(!s.got){const y=Y(s.y);for(let i=0;i<4;i++){cx.fillStyle=C[i];cx.beginPath();cx.moveTo(GW/2,y);cx.arc(GW/2,y,11,i*1.5708,(i+1)*1.5708);cx.fill()}}
+ if(st!=='dead'||dead<.1){cx.fillStyle=C[col];cx.beginPath();cx.arc(GW/2,Y(ball.y),9,0,7);cx.fill()}else for(let i=0;i<10;i++){cx.fillStyle=C[i%4];cx.beginPath();cx.arc(GW/2+Math.cos(i)*dead*120,Y(ball.y)+Math.sin(i)*dead*120,4,0,7);cx.fill()}
+ if(st==='play'||st==='dead')K.T(score,60,40);
+ if(st==='title')K.title('カラースイッチ',['タップでジャンプ','リングはボールと同じ色だけ通れる','★をとるとボールの色が変わる'],B.get()?'ベスト '+B.get():'');
+ if(st==='over')K.over('ざんねん！',score+' 点','ベスト '+B.get()+' 点');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

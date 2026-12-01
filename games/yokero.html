@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>おちものよけ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#bde0fe;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// おちものよけ：上から落ちてくる石をよける。コインをとるとボーナス。ドラッグか ←→ で動く
+const {cx,GW,GH}=K,B=K.best('yokeB'),GY=560;
+let st='title',px,tx,objs,score,tm,spawn,keys={},hitT,pops;
+const reset=()=>{px=tx=GW/2;objs=[];score=0;tm=0;spawn=.8;pops=[]};reset();
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}tx=K.pt(e)[0]});
+addEventListener('pointermove',e=>{if(st==='play'&&(e.buttons||e.pointerType==='touch'))tx=K.pt(e)[0]});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play'){e.preventDefault();reset();st='play'}});addEventListener('keyup',e=>keys[e.code]=0);
+const update=dt=>{pops=pops.filter(p=>(p.t-=dt)>0);if(st==='hit'){hitT+=dt;if(hitT>.9){st='over';K.t=0}return}if(st!=='play')return;tm+=dt;
+ const kd=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(kd)tx=px+kd*60;px+=(Math.max(24,Math.min(GW-24,tx))-px)*Math.min(1,dt*14);
+ spawn-=dt;if(spawn<=0){spawn=Math.max(.16,.75-tm*.012);const c=Math.random()<.15;objs.push({x:20+Math.random()*(GW-40),y:-20,vy:(c?140:180)+tm*4+Math.random()*80,r:c?11:10+Math.random()*12,c})}
+ for(const o of objs){o.y+=o.vy*dt;if(!o.done&&Math.abs(o.x-px)<o.r+16&&Math.abs(o.y-(GY-18))<o.r+18){o.done=1;if(o.c){score+=5;pops.push({x:o.x,y:o.y,t:.6});K.beep(1300,.08,'triangle')}else{st='hit';hitT=0;if(score>B.get())B.set(score);K.beep(150,.5,'sawtooth',.06)}}
+  if(!o.done&&!o.c&&o.y>GH){o.done=1;score++}}
+ objs=objs.filter(o=>o.y<GH+40&&!(o.c&&o.done))};
+const draw=()=>{K.begin('#bde0fe');cx.fillStyle='#8ac926';cx.fillRect(0,GY,GW,GH-GY);
+ for(const o of objs){if(o.c){cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(o.x,o.y,o.r,0,7);cx.fill();cx.fillStyle='#e6a700';cx.font='bold 12px sans-serif';cx.textAlign='center';cx.fillText('¥',o.x,o.y+4)}
+  else{cx.fillStyle='#6c757d';cx.beginPath();cx.arc(o.x,o.y,o.r,0,7);cx.fill();cx.fillStyle='#adb5bd';cx.beginPath();cx.arc(o.x-o.r*.3,o.y-o.r*.3,o.r*.3,0,7);cx.fill()}}
+ for(const p of pops)K.T('+5',p.y-40*(1-p.t),16,'#e6a700',p.x);
+ const sh=st==='hit'?Math.sin(hitT*60)*4:0;cx.fillStyle='#ff6b6b';cx.beginPath();cx.roundRect(px-16+sh,GY-36,32,36,10);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(px-6+sh,GY-24,4,0,7);cx.arc(px+6+sh,GY-24,4,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(px-6+sh,GY-24,2,0,7);cx.arc(px+6+sh,GY-24,2,0,7);cx.fill();
+ if(st==='play'||st==='hit'){K.T(score+' 点',50,30,'#1d3557');if(st==='play'&&tm<3)K.T('ドラッグか ← → で動かそう',90,14,'#1d3557')}
+ if(st==='title')K.title('おちものよけ',['落ちてくる石をよけよう','よけるごとに1点','コインをとると5点'],B.get()?'ベスト '+B.get()+' 点':'','rgba(29,53,87,.86)');
+ if(st==='over')K.over('ゴツン！',score+' 点','ベスト '+B.get()+' 点','rgba(29,53,87,.86)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

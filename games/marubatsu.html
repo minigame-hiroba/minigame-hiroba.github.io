@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>まるばつ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#e9f5db;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// まるばつ（三目並べ）：CPUと対戦。勝つたびにCPUが強くなる。何連勝できるか（引き分けは連勝が続く）
+const {cx,GW,GH}=K,B=K.best('mbB'),S=96,X0=(GW-S*3)/2,Y0=200,L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let st='title',bd,turn,win,streak,msg,line,wait;
+const won=b=>{for(const l of L)if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]])return[b[l[0]],l];return b.every(v=>v)?['draw',null]:null};
+const mm=(b,p)=>{const w=won(b);if(w)return w[0]==='draw'?0:(w[0]===2?10:-10);let best=p===2?-99:99;for(let i=0;i<9;i++)if(!b[i]){b[i]=p;const v=mm(b,3-p);b[i]=0;best=p===2?Math.max(best,v):Math.min(best,v)}return best};
+const cpu=()=>{const free=[...Array(9).keys()].filter(i=>!bd[i]);const miss=Math.max(.05,.45-streak*.08);let mv;
+ if(Math.random()<miss)mv=free[Math.random()*free.length|0];else{let bv=-99;for(const i of free){bd[i]=2;const v=mm(bd,1)+Math.random()*.1;bd[i]=0;if(v>bv){bv=v;mv=i}}}
+ bd[mv]=2;K.beep(330,.06);check()};
+const check=()=>{const w=won(bd);if(!w){turn=3-turn;if(turn===2){wait=.45}return}line=w[1];
+ if(w[0]===1){streak++;msg='あなたの勝ち！';K.fan();if(streak>B.get())B.set(streak)}else if(w[0]===2){msg='CPUの勝ち…';K.beep(180,.5,'sawtooth',.05);st='over';K.t=0;return}else{msg='引き分け';K.beep(440,.2,'triangle')}
+ st='res';K.t=0};
+const round=()=>{bd=Array(9).fill(0);turn=streak%2?2:1;line=null;msg='';st='play';if(turn===2)wait=.5};
+const reset=()=>{streak=0;round()};
+K.on('pointerdown',e=>{K.unlock();if(st==='title'){reset();return}if(st==='res'){if(K.t>.4)round();return}if(st==='over'){if(K.t<.6)return;reset();return}
+ if(turn!==1)return;const[x,y]=K.pt(e);const c=Math.floor((x-X0)/S),r=Math.floor((y-Y0)/S);if(c<0||c>2||r<0||r>2||bd[r*3+c])return;bd[r*3+c]=1;K.beep(600,.06);check()});
+const update=dt=>{if(st==='play'&&turn===2){wait-=dt;if(wait<=0)cpu()}};
+const draw=()=>{K.begin('#e9f5db');
+ if(st!=='title'){K.T(streak+' 連勝中',110,28,'#2d6a4f');K.T(st==='play'?(turn===1?'あなたの番（○）':'CPU考え中…'):msg,160,18,'#40916c');
+  cx.strokeStyle='#2d6a4f';cx.lineWidth=6;cx.lineCap='round';for(let i=1;i<3;i++){cx.beginPath();cx.moveTo(X0+i*S,Y0+8);cx.lineTo(X0+i*S,Y0+S*3-8);cx.moveTo(X0+8,Y0+i*S);cx.lineTo(X0+S*3-8,Y0+i*S);cx.stroke()}
+  bd.forEach((v,i)=>{const x=X0+(i%3)*S+S/2,y=Y0+(i/3|0)*S+S/2;cx.lineWidth=9;if(v===1){cx.strokeStyle='#e63946';cx.beginPath();cx.arc(x,y,28,0,7);cx.stroke()}else if(v===2){cx.strokeStyle='#1d3557';cx.beginPath();cx.moveTo(x-26,y-26);cx.lineTo(x+26,y+26);cx.moveTo(x+26,y-26);cx.lineTo(x-26,y+26);cx.stroke()}});
+  if(line){const p=i=>[X0+(i%3)*S+S/2,Y0+(i/3|0)*S+S/2],[a,b2]=[p(line[0]),p(line[2])];cx.strokeStyle='#ffb703aa';cx.lineWidth=12;cx.beginPath();cx.moveTo(...a);cx.lineTo(...b2);cx.stroke()}
+  if(st==='res')K.T('タップで次の勝負',Y0+S*3+60,16,'#40916c')}
+ if(st==='title')K.title('まるばつ',['CPUと三目並べで勝負','勝つたびにCPUが強くなる','何連勝できるかな？'],B.get()?'ベスト '+B.get()+' 連勝':'','rgba(45,106,79,.9)');
+ if(st==='over')K.over('負けちゃった…',streak+' 連勝','ベスト '+B.get()+' 連勝','rgba(45,106,79,.9)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

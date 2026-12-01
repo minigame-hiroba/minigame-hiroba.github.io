@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ジグザグ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2b2d42;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ジグザグ：ボールは道をななめに進む。タップで向きを左右に切りかえて、道から落ちないように
+const {cx,GW,GH}=K,B=K.best('zigB'),WD=46;
+let st='title',P,ball,dir,sp,score,cam,fall,gems,pops;
+const gen=()=>{while(P[P.length-1].y>cam-200){const l=P[P.length-1],d=P.length%2?1:-1;let len=40+Math.random()*150;let nx=l.x+(l.d||d)*len;if(nx<60||nx>GW-60){len=Math.max(30,Math.min(len,(l.d>0?GW-60-l.x:l.x-60)));nx=l.x+l.d*len}
+ const n={x:nx,y:l.y-len,d:-l.d};P.push(n);if(Math.random()<.35){const k=Math.random();gems.push({x:l.x+(nx-l.x)*k,y:l.y-len*k,got:0})}}};
+const reset=()=>{P=[{x:GW/2,y:GH*.75,d:1}];gems=[];pops=[];cam=0;gen();ball={x:GW/2,y:GH*.75};dir=1;sp=110;score=0;fall=0};reset();
+const seg=()=>{let best=1e9;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(a.y<ball.y-300||b.y>ball.y+300)continue;const vx=b.x-a.x,vy=b.y-a.y,L=vx*vx+vy*vy,t=Math.max(0,Math.min(1,((ball.x-a.x)*vx+(ball.y-a.y)*vy)/L));best=Math.min(best,Math.hypot(a.x+vx*t-ball.x,a.y+vy*t-ball.y))}return best};
+K.on('pointerdown',()=>{K.unlock();if(st==='play'){dir=-dir;score++;K.beep(500+(score%8)*30,.04);return}if(st==='over'&&K.t<.6)return;reset();st='play'});
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(st==='play'){dir=-dir;score++;K.beep(500,.04)}else{reset();st='play'}}});
+const update=dt=>{pops=pops.filter(p=>(p.t-=dt)>0);if(st==='fall'){fall+=dt;if(fall>1){st='over';K.t=0}return}if(st!=='play')return;sp=Math.min(260,sp+dt*4);
+ ball.y-=sp*dt;ball.x+=dir*sp*dt;cam=Math.min(cam,ball.y-GH*.7);gen();P=P.filter((p,i)=>i>=P.length-2||P[i+1].y<cam+GH+100);
+ for(const g of gems)if(!g.got&&Math.hypot(g.x-ball.x,g.y-ball.y)<18){g.got=1;score+=3;pops.push({x:g.x,y:g.y,t:.6});K.beep(1200,.08,'triangle')}
+ if(seg()>WD/2){st='fall';fall=0;if(score>B.get())B.set(score);K.beep(300,.5,'sawtooth',.05,-200)}};
+const draw=()=>{K.begin('#2b2d42');const Y=y=>y-cam;
+ cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#1a1b2e';cx.lineWidth=WD+10;cx.beginPath();P.forEach((p,i)=>i?cx.lineTo(p.x,Y(p.y)+8):cx.moveTo(p.x,Y(p.y)+8));cx.stroke();
+ cx.strokeStyle='#8ecae6';cx.lineWidth=WD;cx.beginPath();P.forEach((p,i)=>i?cx.lineTo(p.x,Y(p.y)):cx.moveTo(p.x,Y(p.y)));cx.stroke();
+ for(const g of gems)if(!g.got){cx.fillStyle='#ff4d8d';cx.beginPath();const y=Y(g.y);cx.moveTo(g.x,y-8);cx.lineTo(g.x+7,y);cx.lineTo(g.x,y+8);cx.lineTo(g.x-7,y);cx.fill()}
+ for(const p of pops)K.T('+3',Y(p.y)-30*(1-p.t),14,'#ff4d8d',p.x);
+ const r=st==='fall'?Math.max(0,10-fall*12):10;cx.fillStyle='#ffb703';cx.beginPath();cx.arc(ball.x,Y(ball.y)+(st==='fall'?fall*80:0),r,0,7);cx.fill();
+ if(st==='play'||st==='fall')K.T(score,70,44);
+ if(st==='title')K.title('ジグザグ',['ボールは道をななめに進む','タップで向きを切りかえ','道から落ちたらおしまい'],B.get()?'ベスト '+B.get():'');
+ if(st==='over')K.over('落ちた！',score+' 点','ベスト '+B.get()+' 点');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>
