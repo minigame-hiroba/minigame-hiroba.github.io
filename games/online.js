@@ -10,7 +10,7 @@ const loadFb=async()=>{if(fb)return fb;const base='https://www.gstatic.com/fireb
  const cred=await auth.signInAnonymously(au);fb={db:db.getDatabase(a),uid:cred.user.uid,...db};return fb};
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,24);
 
-const css=`.ol{width:min(94vw,520px);background:var(--card,#fff);color:inherit;border-radius:12px;padding:10px;display:grid;gap:8px;font-size:15px;box-shadow:0 2px 6px #0002}
+const css=`.ol{width:min(94vw,520px);background:var(--card,light-dark(#fff,#26231d));color:inherit;border-radius:12px;padding:10px;display:grid;gap:8px;font-size:15px;box-shadow:0 2px 6px #0002}
 .ol .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ol b{flex:1;min-width:7em}
 .ol button,.ol input{font:inherit;font-size:15px;border-radius:10px;min-height:42px;padding:8px 14px}
 .ol button{background:#1f6b3a;color:#fff;border:0;cursor:pointer}.ol button:disabled{opacity:.45;cursor:default}
