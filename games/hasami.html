@@ -10,8 +10,8 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font-famil
 h1{font:400 32px "Yuji Syuku";margin:0}
 .bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
 button.s{font:inherit;border:0;border-radius:10px;background:#5a3e1b;color:#fff;padding:10px 16px;min-height:44px;cursor:pointer}
-#b{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,520px);aspect-ratio:1;background:#e3b866;border:8px solid #6b4420;gap:1px;padding:1px;background-image:linear-gradient(#3a2a12,#3a2a12);}
-.c{background:#e8c27a;border:0;padding:0;display:grid;place-items:center;cursor:pointer}
+#b{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));width:min(94vw,520px);height:min(94vw,520px);aspect-ratio:1;background:#e3b866;border:8px solid #6b4420;gap:1px;padding:1px;background-image:linear-gradient(#3a2a12,#3a2a12);}
+.c{background:#e8c27a;border:0;padding:0;min-width:0;min-height:0;overflow:hidden;display:grid;place-items:center;cursor:pointer}
 .c.s{background:#ffd98a}.c.m::after{content:"";width:24%;height:24%;border-radius:50%;background:#5a3e1b55}.c.l{background:#f0d08f}
 .k{width:84%;height:90%;background:#f3d9a4;clip-path:polygon(50% 0,88% 18%,100% 100%,0 100%,12% 18%);display:grid;place-items:center;font:400 clamp(16px,5vw,30px) "Yuji Syuku";color:#1a1209;padding-top:12%}
 .k.e{transform:rotate(180deg)}.k.red{color:#a11}
