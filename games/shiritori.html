@@ -11,15 +11,18 @@ h1{font:400 22px "Mochiy Pop One";margin:10px 0 4px}
 .b{max-width:75%;padding:10px 14px;border-radius:16px;font:400 20px "Mochiy Pop One"}.me{align-self:flex-end;background:#ff9f40;color:#fff;border-bottom-right-radius:4px}.cpu{align-self:flex-start;background:#bfe9ff;border-bottom-left-radius:4px}.sys{align-self:center;font:700 14px "Zen Maru Gothic";color:#c0392b}
 form{display:flex;gap:8px;width:min(100%,520px);padding:10px}input{flex:1;font:400 20px "Mochiy Pop One";padding:10px;border:3px solid #3a2a12;border-radius:12px}button{font:400 18px "Mochiy Pop One";border:0;border-radius:12px;background:#3a2a12;color:#fff;padding:0 18px;cursor:pointer}
 #nx{font:400 16px "Mochiy Pop One";color:#c0392b;min-height:1.3em}
+#cd{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(100%,520px);padding:6px 10px}#cd button{padding:10px 14px;background:#ff9f40}#cd button:disabled{opacity:.4}
+.mhp{margin:0 0 54px}
 </style></head><body>
 <h1>しりとりバトル</h1><div id="st"></div><div id="nx"></div>
 <div id="log"></div>
+<div id="cd" hidden></div>
 <form id="f"><input id="in" placeholder="ひらがなで入力" autocomplete="off"><button>出す</button></form>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
-const DICT='りんご ごりら らっぱ ぱんだ だちょう うさぎ ぎんこう うし しまうま まくら らくだ だんご ごま まり りす すいか かめ めだか かえる るすばん ばなな なす すずめ すし しか かき きつね ねこ こあら らいおん いぬ ぬいぐるみ みかん かさ さる るびー びーだま まど どんぐり りぼん ぼうし しんごう うみ みず ずぼん ぼーる るーる るす すな なみ みみ みち ちず ずかん かに にわとり りか かば ばす すいか からす すずり りょこう うどん どーなつ つくえ えんぴつ つき きりん にんじん じかん かぜ ぜりー りっぱ はさみ みそ そら らーめん めがね ねずみ みつばち ちくわ わに にじ じしゃく くも もも もぐら らんどせる るーぺ ぺんぎん たまご ごはん はと とけい いちご ごぼう うちわ わさび びわ わたあめ めろん とまと ときょうそう いか かいだん たこ こま まつり りんどう うなぎ ぎゅうにゅう うきわ わなげ げた たいこ こけし しお おにぎり りょうり りくじょう うんどう うま まめ めじろ ろうそく くつ つばめ めんこ こたつ つる るりいろ ろけっと とり りゅう うぐいす すいせん せんす すみれ れもん もみじ じてんしゃ やかん やさい いちょう うめ めいし しっぽ ぽすと とんぼ ぼたん たぬき きって てがみ みどり りんか かぶ ぶた たいやき きのこ こい いのしし しろ ろば ばら らっこ こおり りそう うさぎ ぎたー たんぽぽ ぽんず ずこう うた たけのこ こうえん えき きく くま まぐろ ろうか かがみ みかづき きもの のり りす すきー きゃべつ つみき きゅうり りんぐ ぐみ みのむし しゃしん'.split(' ');
+const DICT='りんご ごりら らっぱ ぱんだ だちょう うさぎ ぎんこう うし しまうま まくら らくだ だんご ごま まり りす すいか かめ めだか かえる るすばん ばなな なす すずめ すし しか かき きつね ねこ こあら らいおん いぬ ぬいぐるみ みかん かさ さる るびー びーだま まど どんぐり りぼん ぼうし しんごう うみ みず ずぼん ぼーる るーる るす すな なみ みみ みち ちず ずかん かに にわとり りか かば ばす からす すずり りょこう うどん どーなつ つくえ えんぴつ つき きりん にんじん じかん かぜ ぜりー りっぱ はさみ みそ そら らーめん めがね ねずみ みつばち ちくわ わに にじ じしゃく くも もも もぐら らんどせる るーぺ ぺんぎん たまご ごはん はと とけい いちご ごぼう うちわ わさび びわ わたあめ めろん とまと ときょうそう いか かいだん たこ こま まつり りんどう うなぎ ぎゅうにゅう うきわ わなげ げた たいこ こけし しお おにぎり りょうり りくじょう うんどう うま まめ めじろ ろうそく くつ つばめ めんこ こたつ つる るりいろ ろけっと とり りゅう うぐいす すいせん せんす すみれ れもん もみじ じてんしゃ やかん やさい いちょう うめ めいし しっぽ ぽすと とんぼ ぼたん たぬき きって てがみ みどり りんか かぶ ぶた たいやき きのこ こい いのしし しろ ろば ばら らっこ こおり りそう ぎたー たんぽぽ ぽんず ずこう うた たけのこ こうえん えき きく くま まぐろ ろうか かがみ みかづき きもの のり すきー きゃべつ つみき きゅうり りんぐ ぐみ みのむし しゃしん あり あめ あさがお あひる いし いるか えび えほん おに おばけ おもち おんがく かお かたつむり かぶとむし くじら くり けいと けむし けしごむ こども こんぶ さかな さくら さつまいも さめ しんかんせん すいとう すべりだい せみ せっけん そうじき そり ちょう ちゅーりっぷ てぶくろ てんとうむし とうもろこし ながぐつ なまず にもつ ぬりえ ねぎ のこぎり はがき はなび ひこうき ひまわり ふうせん ふね へび ほし ほたる まいく むし むぎちゃ めだまやき やぎ やま ゆき ゆびわ よーよー らくがき れいぞうこ ろぼっと わらい あじさい いちじく えだまめ おでん くるま けーき こーひー さとう しいたけ すいはんき せんたくき そば ちーず つくし とびばこ なべ にんぎょう のはら はくちょう ひよこ ふくろう へちま ほうき まつぼっくり みずうみ むかで めだま もやし やきいも ゆうひ よる れんこん わかめ げーむ ござ ざりがに ぞう だるま でんわ ばった ぶどう べんとう ぱじゃま ぴあの ぷりん ぺんち ぽっぷこーん がっこう じゃがいも ぜんまい ぞうきん どあ ねじ ぬま ぬの おちゃ おかし おふろ のど ゆかた ゆうびん'.split(' ');
 const small={'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','ゃ':'や','ゅ':'ゆ','ょ':'よ','っ':'つ','ゎ':'わ'};
 const toH=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).trim();
 const tail=w=>{let c=w[w.length-1];if(c==='ー')c=w[w.length-2];return small[c]||c};
@@ -35,5 +38,28 @@ $('f').onsubmit=e=>{e.preventDefault();if(over){init();$('in').value='';return}c
   if(!pick||(Math.random()<Math.min(.25,score*.01)&&c.some(x=>tail(x)==='ん'))){if(!pick){end('CPU「うーん…思いつかない」　あなたの勝ち！');return}pick=c.find(x=>tail(x)==='ん')||pick}
   used.add(pick);say(pick,'cpu');if(tail(pick)==='ん')return end('CPUが「ん」で終わった！ あなたの勝ち！');need=tail(pick);$('nx').textContent=`「${need}」から始まる言葉`},600)};
 init();
+// オンライン：入力のかわりに、辞書の言葉から候補を選んで出す（自由な文章は送れない）。番の人は15秒以内に選ぶ
+const D=[...new Set(DICT)].sort();let on=false,me=0,pl=[],turn=0,tmr,left=0;
+const nm=t=>t===me?'あなた':Party.nameOf(pl[t].s);
+const adv=()=>{for(let n=0;n<pl.length;n++){turn=(turn+1)%pl.length;if(!pl[turn].gone)return}};
+const showTurn=()=>{clearInterval(tmr);$('cd').innerHTML='';if(over)return;if(turn!==me){$('nx').textContent=`「${need}」… ${nm(turn)}が考え中`;return}
+ const c=D.filter(x=>x[0]===need&&!used.has(x));if(!c.length){$('nx').textContent='思いつく言葉がない…';setTimeout(()=>{if(on&&turn===me&&!over)Party.send(-1)},1200);return}
+ const n=c.filter(x=>tail(x)==='ん'),ok=c.filter(x=>tail(x)!=='ん'),sh=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+ const pick=sh([...sh(n).slice(0,2),...sh(ok).slice(0,6-Math.min(2,n.length))]);
+ $('cd').innerHTML=pick.map(w=>`<button data-k="${D.indexOf(w)}">${w}</button>`).join('');left=15;
+ const tick=()=>{$('nx').textContent=`あなたの番！「${need}」から始まる言葉をえらんでね（${left}）`;if(left--<=0){clearInterval(tmr);$('cd').innerHTML='';Party.send(-1)}};tick();tmr=setInterval(tick,1000)};
+$('cd').onclick=e=>{const b=e.target.closest('button');if(!b||!on||turn!==me)return;clearInterval(tmr);$('cd').querySelectorAll('button').forEach(x=>x.disabled=true);Party.send(+b.dataset.k)};
+const lose=(t,m)=>{over=1;clearInterval(tmr);$('cd').innerHTML='';say(m,'sys');$('nx').textContent=t===me?'あなたの負け…':pl.length===2?'あなたの勝ち！':`${nm(t)}の負け！`;Party.end()};
+const onMv=(k,seat)=>{if(!on||over||pl[turn].s!==seat)return;const t=turn;
+ if(k<0||!D[k])return lose(t,`${nm(t)}は思いつかなかった！`);const w=D[k];if(w[0]!==need)return;
+ say(t===me||pl.length===2?w:`${Party.nameOf(pl[t].s)}：${w}`,t===me?'me':'cpu');
+ if(used.has(w))return lose(t,'その言葉はもう出たよ！');if(tail(w)==='ん')return lose(t,'「ん」で終わった！');
+ used.add(w);need=tail(w);adv();showTurn()};
+const goOn=i=>{on=true;me=i.me;pl=i.players.map(p=>({s:p.s,gone:false}));turn=0;init();$('f').hidden=true;$('cd').hidden=false;
+ $('st').textContent=`オンライン（${pl.length}人）：${pl.map((p,k)=>nm(k)).join(' → ')}`;showTurn()};
+const toCpu=()=>{on=false;clearInterval(tmr);$('cd').hidden=true;$('f').hidden=false;init()};
+Party.mount({game:'shiritori',max:4,after:$('f'),onStart:goOn,onMove:onMv,onCpu:toCpu,onExit:toCpu,
+ onLeft:seat=>{if(!on)return;const t=pl.findIndex(p=>p.s===seat);if(t<0)return;pl[t].gone=true;if(over)return;say(`${Party.nameOf(seat)}が退出しました`,'sys');
+  if(pl.filter(p=>!p.gone).length<2){over=1;clearInterval(tmr);$('cd').innerHTML='';$('nx').textContent='相手がいなくなりました';return}if(t===turn){adv();showTurn()}}});
 }
 </script></body></html>
