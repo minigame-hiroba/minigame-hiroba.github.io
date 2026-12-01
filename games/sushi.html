@@ -24,6 +24,7 @@ body{margin:0;min-height:100dvh;background:#efe0c2;color:#2b2015;font-family:"Ze
 button{font:700 20px "Zen Kaku Gothic New";border:0;border-radius:12px;background:#c8102e;color:#fff;padding:14px 32px;box-shadow:0 5px 0 #7d0a1d;cursor:pointer;margin-top:10px}
 input{position:fixed;opacity:0;left:-100px}
 p{margin:6px 0}
+.ov{overflow-y:auto;place-items:safe center}
 </style></head><body>
 <div class="nr">回転すしタイピング</div>
 <div class="lane" id="lane"></div>
@@ -31,7 +32,7 @@ p{margin:6px 0}
 <div class="hud"><span id="tm">60 秒</span><span id="sc">0 円</span><span id="ms">ミス 0</span></div>
 <input id="inp" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
 <div class="ov" id="ov"><div><h2 id="oh">回転すしタイピング</h2><p id="od">ネタの名前をローマ字で打とう。60秒でいくら分食べられる？<br>「し」は shi / si、「ん」は nn など、いろんな打ち方OK。</p><p id="ob"></p><button id="go">スタート（スペース）</button></div></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -62,11 +63,14 @@ let last=performance.now(),acc=0;
 const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;acc+=dt;if(acc>1.1){acc=0;addPlate()}
  for(const p of plates){p.x+=90*dt;p.el.style.left=p.x+'px'}plates=plates.filter(p=>{if(p.x>innerWidth+20||(p.gone&&p.x>innerWidth)){p.el.remove();return false}return true});
  if(run){time-=dt;$('tm').textContent=Math.ceil(Math.max(0,time))+' 秒';if(time<=0)end()}requestAnimationFrame(loop)};requestAnimationFrame(loop);
-const end=()=>{run=0;const b=gb();if(score>b)sb(score);$('oh').textContent='お会計';$('od').innerHTML=`<b>${score.toLocaleString()} 円</b>ミス ${miss} 回`;$('ob').textContent=score>b?'ベスト更新！':'ベスト '+b.toLocaleString()+' 円';$('go').textContent='もう一回（スペース）';$('ov').hidden=false};
-const start=()=>{try{ac=ac||new AudioContext()}catch(e){}score=0;miss=0;time=60;combo=0;run=1;$('sc').textContent='0 円';$('ms').textContent='ミス 0';$('ov').hidden=true;nextW();$('inp').focus()};
+const end=()=>{run=0;const b=gb();if(score>b)sb(score);$('oh').textContent='お会計';$('od').innerHTML=`<b>${score.toLocaleString()} 円</b>ミス ${miss} 回`;$('ob').textContent=score>b?'ベスト更新！':'ベスト '+b.toLocaleString()+' 円';$('go').textContent='もう一回（スペース）';$('ov').hidden=false;if(Party.active){olock=1;Party.result(score);$('go').hidden=true;$('ob').textContent='みんなの結果を待っています…'}};
+let olock=0;const start=()=>{if(olock)return;try{ac=ac||new AudioContext()}catch(e){}score=0;miss=0;time=60;combo=0;run=1;$('sc').textContent='0 円';$('ms').textContent='ミス 0';$('ov').hidden=true;nextW();$('inp').focus()};
 $('go').onclick=start;$('ob').textContent=gb()?'ベスト '+gb().toLocaleString()+' 円':'';
 addEventListener('keydown',e=>{if(!run){if(e.code==='Space'){e.preventDefault();start()}return}const c=e.key.toLowerCase();if(c.length===1&&/[a-z\-]/.test(c)){e.preventDefault();key(c)}});
 document.body.addEventListener('pointerdown',()=>{if(run)$('inp').focus()});
+const ready=t=>{run=0;olock=0;$('oh').textContent='回転すしタイピング';$('od').innerHTML=t;$('go').textContent='スタート（スペース）';$('go').hidden=false;$('ov').hidden=false};
+Party.mount({game:'sushi',max:4,after:$('go'),race:{dir:1,fmt:v=>(+v).toLocaleString()+'円',onRound:()=>ready('もう一回勝負！')},
+ onStart:()=>ready('勝負！ 60秒でいちばん多く食べた人の勝ち'),onCpu:()=>ready('ネタの名前をローマ字で打とう'),onExit:()=>ready('ネタの名前をローマ字で打とう')});
 nextW();
 }
 </script></body></html>
