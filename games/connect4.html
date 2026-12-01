@@ -19,9 +19,10 @@ select,button{font:inherit;border:0;border-radius:10px;background:#1e5bd6;color:
 <h1>四目ならべ</h1>
 <div class="bar"><select id="lv"><option value="2">よわい</option><option value="4" selected>ふつう</option><option value="6">つよい</option></select><button id="nw">新しく</button><span id="sc"></span></div>
 <div id="b"></div><div id="m">あなたは赤。列を選んでコマを落とそう</div>
+<script src="../firebase-config.js?v=2"></script><script src="online.js?v=1"></script>
 <script>
 {
-const $=i=>document.getElementById(i),C=7,R=6;let g,turn,over,last,wins=[0,0];
+const $=i=>document.getElementById(i),C=7,R=6;let g,turn,over,last,wins=[0,0],mode='cpu',me=1;
 const drop=(b,c)=>{for(let r=R-1;r>=0;r--)if(!b[r*C+c])return r;return-1};
 const lines=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[dr,dc]of[[0,1],[1,0],[1,1],[1,-1]]){const l=[];for(let k=0;k<4;k++){const R2=r+dr*k,C2=c+dc*k;if(R2<0||R2>=R||C2<0||C2>=C)break;l.push(R2*C+C2)}if(l.length===4)lines.push(l)}
 const winner=b=>{for(const l of lines){const v=b[l[0]];if(v&&l.every(i=>b[i]===v))return[v,l]}return null};
@@ -30,9 +31,16 @@ const mm=(b,d,al,be,maxi)=>{const w=winner(b);if(w)return w[0]===2?1e6+d:-1e6-d;
  if(maxi){let v=-1e9;for(const c of cols){const r=drop(b,c);b[r*C+c]=2;v=Math.max(v,mm(b,d-1,al,be,false));b[r*C+c]=0;al=Math.max(al,v);if(al>=be)break}return v}
  let v=1e9;for(const c of cols){const r=drop(b,c);b[r*C+c]=1;v=Math.min(v,mm(b,d-1,al,be,true));b[r*C+c]=0;be=Math.min(be,v);if(al>=be)break}return v};
 const cpu=()=>{const d=+$('lv').value;let best=3,bv=-1e12;for(const c of[3,2,4,1,5,0,6]){const r=drop(g,c);if(r<0)continue;g[r*C+c]=2;const v=mm(g,d-1,-1e12,1e12,false)+(d<=2?Math.random()*30:0);g[r*C+c]=0;if(v>bv){bv=v;best=c}}return best};
-const draw=(wl=[])=>{$('b').innerHTML=g.map((v,i)=>`<button class="c ${v===1?'r':v===2?'y':''} ${wl.includes(i)?'w':''} ${i===last?'n':''}" data-c="${i%C}" aria-label="列${i%C+1}"></button>`).join('');$('sc').textContent=`あなた ${wins[0]} － ${wins[1]} CPU`};
-const play=(c,p)=>{const r=drop(g,c);if(r<0)return false;g[r*C+c]=p;last=r*C+c;const w=winner(g);if(w){over=1;wins[p-1]++;draw(w[1]);$('m').textContent=p===1?'あなたの勝ち！':'CPUの勝ち…';return true}if(g.every(v=>v)){over=1;$('m').textContent='引き分け';draw();return true}draw();return true};
-$('b').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b||over||turn!==1)return;if(!play(+b.dataset.c,1))return;if(over)return;turn=2;$('m').textContent='CPU考え中…';setTimeout(()=>{play(cpu(),2);turn=1;if(!over)$('m').textContent='あなたの番'},300)});
-const init=()=>{g=Array(C*R).fill(0);turn=1;over=0;last=-1;$('m').textContent='あなたは赤。列を選んでコマを落とそう';draw()};$('nw').onclick=init;init();
+const draw=(wl=[])=>{$('b').innerHTML=g.map((v,i)=>`<button class="c ${v===1?'r':v===2?'y':''} ${wl.includes(i)?'w':''} ${i===last?'n':''}" data-c="${i%C}" aria-label="列${i%C+1}"></button>`).join('');$('sc').textContent=mode==='cpu'?`あなた ${wins[0]} － ${wins[1]} CPU`:`あなた ${wins[me-1]} － ${wins[2-me]} 相手`};
+const play=(c,p)=>{const r=drop(g,c);if(r<0)return false;g[r*C+c]=p;last=r*C+c;const w=winner(g);if(w){over=1;wins[p-1]++;draw(w[1]);$('m').textContent=p===me?'あなたの勝ち！':(mode==='cpu'?'CPU':'相手')+'の勝ち…';if(mode==='online')Online.end();return true}if(g.every(v=>v)){over=1;$('m').textContent='引き分け';if(mode==='online')Online.end();draw();return true}draw();return true};
+$('b').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b||over)return;
+ if(mode==='online'){if(turn!==me)return;const c=+b.dataset.c;if(!play(c,me))return;Online.send(c);turn=3-me;if(!over)$('m').textContent='相手の番…';return}
+ if(turn!==1)return;if(!play(+b.dataset.c,1))return;if(over)return;turn=2;$('m').textContent='CPU考え中…';setTimeout(()=>{play(cpu(),2);turn=1;if(!over)$('m').textContent='あなたの番'},300)});
+const init=()=>{g=Array(C*R).fill(0);turn=1;over=0;last=-1;$('m').textContent='あなたは赤。列を選んでコマを落とそう';draw()};
+const setMode=(md,side)=>{if(md!==mode)wins=[0,0];mode=md;me=side||1;init();$('nw').disabled=$('lv').disabled=mode==='online';if(mode==='online')$('m').textContent=me===1?'あなたは赤（先手）。あなたの番':'あなたは黄（後手）。相手の番…'};
+$('nw').onclick=init;init();
+Online.mount({game:'connect4',after:$('m'),onStart:side=>setMode('online',side),
+ onMove:c=>{if(mode!=='online'||over||turn===me||!(c>=0&&c<C))return;if(!play(c,3-me))return;turn=me;if(!over)$('m').textContent='あなたの番'},
+ onLeft:()=>{over=1},onCpu:()=>setMode('cpu'),onExit:()=>setMode('cpu')});
 }
 </script></body></html>
