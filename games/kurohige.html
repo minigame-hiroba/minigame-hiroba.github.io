@@ -11,17 +11,23 @@ select,button{font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:p
 </style></head><body>
 <h2 style="margin:0">たる海賊ドッキリ</h2><div><select id="np"><option value="2">2人</option><option value="3" selected>3人</option><option value="4">4人</option></select> <button id="nw">はじめる</button></div>
 <canvas id="cv"></canvas><div id="m">穴をタップして剣を刺そう。海賊が飛び出したら負け！</div>
+<script src="../firebase-config.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let S;
 const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width};new ResizeObserver(rs).observe(cv);
 let ac;const beep=(f,d=.1,t='triangle',v=.06)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
 const PC=['#e53935','#1e63d6','#2e9e45','#f5b400'],NM=['あか','あお','みどり','きいろ'];
-let holes,bad,turn,np,pop=0,popT=0,done;
-const init=()=>{np=+$('np').value;holes=[];for(let r=0;r<2;r++)for(let i=0;i<12;i++)holes.push({a:i/12*6.283+r*.26,r,s:-1});bad=Math.random()*holes.length|0;turn=0;pop=0;done=0;$('m').textContent=`${NM[0]}の番`};
+let holes,bad,turn,np,pop=0,popT=0,done,on=false,me=0,pl=[],wait=0;
+// オンライン：当たりの穴は共通の seed から決め、刺した穴の番号を送り合う（順番は部屋の席順）
+const who=t=>on?(t===me?'あなた':Party.nameOf(pl[t].s)):NM[t],col=t=>on?pl[t].s:t;
+const turnMsg=()=>on?(turn===me?'あなたの番！ 穴をタップして刺そう':`${who(turn)}の番…`):`${NM[turn]}の番`;
+const adv=()=>{for(let n=0;n<np;n++){turn=(turn+1)%np;if(!on||!pl[turn].gone)return}};
+const init=()=>{np=+$('np').value;holes=[];for(let r=0;r<2;r++)for(let i=0;i<12;i++)holes.push({a:i/12*6.283+r*.26,r,s:-1});bad=Math.random()*holes.length|0;turn=0;pop=0;done=0;wait=0;$('m').textContent=turnMsg()};
 const tap=e=>{if(done||!holes)return;const rc=cv.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width*S,y=(e.clientY-rc.top)/rc.width*S;
- const k=holes.findIndex(h=>{const[hx,hy]=hp(h);return Math.hypot(hx-x,hy-y)<S*.045});if(k<0||holes[k].s>=0)return;holes[k].s=turn;beep(400+Math.random()*200,.08,'square',.04);
- if(k===bad){done=1;pop=1;popT=0;$('m').textContent=`ポーン！ ${NM[turn]}の負け！`;beep(200,.1);setTimeout(()=>beep(900,.4,'sawtooth',.06),80)}else{turn=(turn+1)%np;$('m').textContent=`セーフ！ 次は${NM[turn]}の番`}};
+ const k=holes.findIndex(h=>{const[hx,hy]=hp(h);return Math.hypot(hx-x,hy-y)<S*.045});if(k<0||holes[k].s>=0)return;if(on){if(turn!==me||wait)return;wait=1;Party.send(k);return}stab(k)};
+const stab=k=>{if(done||holes[k].s>=0)return;wait=0;holes[k].s=col(turn);beep(400+Math.random()*200,.08,'square',.04);
+ if(k===bad){done=1;pop=1;popT=0;$('m').textContent=on?(turn===me?'ポーン！ あなたの負け…':`ポーン！ ${who(turn)}の負け！`):`ポーン！ ${NM[turn]}の負け！`;if(on)Party.end();beep(200,.1);setTimeout(()=>beep(900,.4,'sawtooth',.06),80)}else{adv();$('m').textContent='セーフ！ '+(on?turnMsg():`次は${NM[turn]}の番`)}};
 const hp=h=>{const ry=h.r?.62:.5;return[S/2+Math.cos(h.a)*S*.3,S*ry+Math.sin(h.a)*S*.06]};
 cv.addEventListener('pointerdown',tap);
 const draw=()=>{if(!S||!holes){requestAnimationFrame(draw);return}cx.clearRect(0,0,S,S);popT+=1/60;
@@ -33,6 +39,12 @@ const draw=()=>{if(!S||!holes){requestAnimationFrame(draw);return}cx.clearRect(0
  cx.fillStyle='#222';cx.fillRect(-S*.05,-S*.01,S*.04,S*.025);cx.beginPath();cx.arc(S*.03,0,S*.012,0,7);cx.fill();cx.fillStyle='#3a2414';cx.beginPath();cx.ellipse(0,S*.05,S*.05,S*.025,0,0,7);cx.fill();cx.restore();
  for(const h of holes){const[x,y]=hp(h),front=Math.sin(h.a)>-.2;if(!front)continue;cx.fillStyle='#2a1a0a';cx.beginPath();cx.arc(x,y,S*.022,0,7);cx.fill();if(h.s>=0){cx.fillStyle='#ccd';cx.fillRect(x-S*.06*Math.cos(h.a)-2,y-2,S*.06,4);cx.fillStyle=PC[h.s];cx.fillRect(x+Math.cos(h.a)*S*.02-S*.012,y-S*.015,S*.024,S*.03)}}
  requestAnimationFrame(draw)};
-$('nw').onclick=init;init();requestAnimationFrame(draw);
+$('nw').onclick=()=>{if(!on)init()};init();
+const toLocal=()=>{on=false;$('np').disabled=$('nw').disabled=false;init()};
+Party.mount({game:'kurohige',max:4,after:$('m'),onStart:i=>{on=true;me=i.me;pl=i.players.map(p=>({s:p.s,gone:false}));$('np').disabled=$('nw').disabled=true;
+  init();np=pl.length;let x=((i.seed||1)*2654435761)>>>0;x^=x<<13;x>>>=0;x^=x>>17;bad=(x>>>0)%holes.length;$('m').textContent=turnMsg()},
+ onMove:(k,seat)=>{if(!on||done)return;if(pl[turn].s!==seat)return;stab(k)},
+ onLeft:seat=>{if(!on)return;const t=pl.findIndex(p=>p.s===seat);if(t<0)return;pl[t].gone=true;if(done)return;if(pl.filter(p=>!p.gone).length<2){done=1;$('m').textContent='みんな退出しました';return}if(t===turn){adv();$('m').textContent=turnMsg()}},
+ onCpu:toLocal,onExit:toLocal});requestAnimationFrame(draw);
 }
 </script></body></html>
