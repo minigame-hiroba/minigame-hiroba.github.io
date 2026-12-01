@@ -11,7 +11,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 {
 // アーチェリー：ゆれる照準をよく見てタップで発射。風で矢が流される。6本の合計点で勝負（最高60点）
 const {cx,GW,GH}=K,B=K.best('arcB'),TX=GW/2,TY=260,TR=120;
-let st='title',n,total,wind,ph,amp,fly,hits,res,resT;
+let st='title',n=0,total=0,wind=0,ph=0,amp=40,fly=null,hits=[],res=null,resT=0;
 const nxt=()=>{wind=(Math.random()-.5)*2*(1+n*.25);ph=Math.random()*6;amp=40+n*8;fly=null;res=null};
 const reset=()=>{n=0;total=0;hits=[];nxt()};
 const aim=()=>[TX+Math.sin(K.t*1.7+ph)*amp+Math.sin(K.t*3.1)*amp*.35,TY+Math.cos(K.t*1.3+ph)*amp*.8+Math.sin(K.t*2.3)*amp*.3];
