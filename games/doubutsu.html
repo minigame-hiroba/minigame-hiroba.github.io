@@ -23,6 +23,7 @@ p{font-size:12px;opacity:.75;max-width:30em;text-align:center;margin:0}
 <div id="m">あなたの番（下側）</div>
 <div class="bar"><button id="nw">新しく</button></div>
 <p>ライオンを取るか、ライオンが相手の一番奥に入って逃げ切れば勝ち。ひよこは奥に入るとにわとりになる。取った駒は自分の駒として打てる。</p>
+<script src="../firebase-config.js?v=2"></script><script src="online.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -30,7 +31,7 @@ const $=i=>document.getElementById(i);
 const NM={L:'ライ',G:'キリ',E:'ゾウ',C:'ひよ',H:'にわ'},CH={L:'獅',G:'麒',E:'象',C:'雛',H:'鶏'};
 const MV={L:[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]],G:[[0,-1],[-1,0],[1,0],[0,1]],E:[[-1,-1],[1,-1],[-1,1],[1,1]],C:[[0,-1]],H:[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[0,1]]};
 const VAL={L:1000,G:5,E:5,C:1,H:6};
-let B,hands,sel,turn,over,last;
+let B,hands,sel,turn,over,last,mode='cpu',me=1;const opN=()=>mode==='cpu'?'CPU':'相手';
 const init=()=>{B=Array(12).fill(null);const put=(i,t,p)=>B[i]={t,p};put(0,'G',-1);put(1,'L',-1);put(2,'E',-1);put(4,'C',-1);put(7,'C',1);put(9,'E',1);put(10,'L',1);put(11,'G',1);hands={1:[],'-1':[]};sel=null;turn=1;over=0;last=-1;$('m').textContent='あなたの番（下側）';draw()};
 const moves=(b,h,p)=>{const r=[];b.forEach((c,i)=>{if(!c||c.p!==p)return;const x=i%3,y=i/3|0;for(const[dx,dy0]of MV[c.t]){const dy=dy0*p,X=x+dx,Y=y+dy;if(X<0||X>2||Y<0||Y>3)continue;const t=b[Y*3+X];if(t&&t.p===p)continue;r.push([i,Y*3+X])}});
  [...new Set(h[p])].forEach(t=>b.forEach((c,i)=>{if(!c&&!(t==='C'&&(p===1?i<3:i>8)))r.push(['d'+t,i])}));return r};
@@ -42,16 +43,25 @@ const attacked=(b,i,p)=>moves(b,{1:[],'-1':[]},-p).some(m=>m[1]===i);
 const evalB=(b,h)=>{let s=0;b.forEach((c,i)=>{if(c)s+=VAL[c.t]*c.p*-1});for(const t of h[-1])s+=VAL[t]*.9;for(const t of h[1])s-=VAL[t]*.9;return s};
 const search=(b,h,p,d,al,be)=>{if(!d)return p===-1?evalB(b,h):-evalB(b,h);let best=-1e9;for(const m of moves(b,h,p)){const[nb,nh,win]=apply(b,h,m,p);let v;if(win)v=1e5+d;else if(lionTry(nb,p)&&!attacked(nb,nb.findIndex(c=>c&&c.t==='L'&&c.p===p),p))v=9e4+d;else v=-search(nb,nh,-p,d-1,-be,-al);if(v>best)best=v;if(v>al)al=v;if(al>=be)break}return best===-1e9?-1e5:best};
 const cpuMove=()=>{let best=null,bv=-1e9;const ms=moves(B,hands,-1).sort(()=>Math.random()-.5);for(const m of ms){const[nb,nh,win]=apply(B,hands,m,-1);let v=win?1e6:-search(nb,nh,1,3,-1e9,1e9);if(v>bv){bv=v;best=m}}return best};
-const check=p=>{const li=B.findIndex(c=>c&&c.t==='L'&&c.p===-p);if(li<0){over=1;$('m').textContent=p===1?'ライオンを取った！ あなたの勝ち':'ライオンを取られた… CPUの勝ち';return true}
- if(lionTry(B,p)&&!attacked(B,B.findIndex(c=>c&&c.t==='L'&&c.p===p),p)){over=1;$('m').textContent=p===1?'トライ成功！ あなたの勝ち':'トライされた… CPUの勝ち';return true}return false};
-const pk=(c,i)=>{const dots=MV[c.t].map(([dx,dy])=>`<i style="left:${50+dx*38}%;top:${50+dy*38}%;transform:translate(-50%,-50%)"></i>`).join('');return`<span class="k ${c.p<0?'e':''}">${dots}${CH[c.t]}</span>`};
-const draw=()=>{const tg=sel!=null?moves(B,hands,1).filter(m=>m[0]===sel).map(m=>m[1]):[];
- $('b').innerHTML=B.map((c,i)=>`<button class="c ${sel===i?'s':''} ${tg.includes(i)?'m':''} ${i===last?'l':''}" data-i="${i}">${c?pk(c,i):''}</button>`).join('');
- $('mh').innerHTML='あなた：'+hands[1].map(t=>`<button class="${sel==='d'+t?'s':''}" data-d="${t}">${CH[t]}</button>`).join('');$('eh').innerHTML='CPU：'+hands[-1].map(t=>`<button disabled>${CH[t]}</button>`).join('')};
-$('mh').onclick=e=>{const b=e.target.closest('button');if(!b||over||turn!==1)return;sel='d'+b.dataset.d;draw()};
-$('b').onclick=e=>{const b=e.target.closest('.c');if(!b||over||turn!==1)return;const i=+b.dataset.i;const m=moves(B,hands,1).find(m=>m[0]===sel&&m[1]===i);
+const fin=t=>{over=1;$('m').textContent=t;if(mode==='online')Online.end();return true};
+const check=p=>{const li=B.findIndex(c=>c&&c.t==='L'&&c.p===-p);if(li<0)return fin(p===me?'ライオンを取った！ あなたの勝ち':`ライオンを取られた… ${opN()}の勝ち`);
+ if(lionTry(B,p)&&!attacked(B,B.findIndex(c=>c&&c.t==='L'&&c.p===p),p))return fin(p===me?'トライ成功！ あなたの勝ち':`トライされた… ${opN()}の勝ち`);return false};
+const pk=(c,i)=>{const dots=MV[c.t].map(([dx,dy])=>`<i style="left:${50+dx*38}%;top:${50+dy*38}%;transform:translate(-50%,-50%)"></i>`).join('');return`<span class="k ${c.p!==me?'e':''}">${dots}${CH[c.t]}</span>`};
+const draw=()=>{const tg=sel!=null?moves(B,hands,me).filter(m=>m[0]===sel).map(m=>m[1]):[];const idx=[...B.keys()];if(me<0)idx.reverse();
+ $('b').innerHTML=idx.map(i=>{const c=B[i];return`<button class="c ${sel===i?'s':''} ${tg.includes(i)?'m':''} ${i===last?'l':''}" data-i="${i}">${c?pk(c,i):''}</button>`}).join('');
+ $('mh').innerHTML='あなた：'+hands[me].map(t=>`<button class="${sel==='d'+t?'s':''}" data-d="${t}">${CH[t]}</button>`).join('');$('eh').innerHTML=opN()+'：'+hands[-me].map(t=>`<button disabled>${CH[t]}</button>`).join('')};
+$('mh').onclick=e=>{const b=e.target.closest('button');if(!b||over||turn!==me)return;sel='d'+b.dataset.d;draw()};
+const enc=m=>typeof m[0]==='string'?200+'GEC'.indexOf(m[0][1])*12+m[1]:m[0]*12+m[1];
+const dec=n=>n>=200?['d'+'GEC'[Math.floor((n-200)/12)],(n-200)%12]:[Math.floor(n/12),n%12];
+$('b').onclick=e=>{const b=e.target.closest('.c');if(!b||over||turn!==me)return;const i=+b.dataset.i;const m=moves(B,hands,me).find(m=>m[0]===sel&&m[1]===i);
+ if(m&&mode==='online'){Online.send(enc(m));[B,hands]=apply(B,hands,m,me);last=i;sel=null;draw();if(check(me))return;turn=-me;$('m').textContent='相手の番…';return}
  if(m){[B,hands]=apply(B,hands,m,1);last=i;sel=null;draw();if(check(1))return;turn=-1;$('m').textContent='CPU考え中…';setTimeout(()=>{const cm=cpuMove();if(!cm){over=1;$('m').textContent='CPUは動けない。あなたの勝ち';return}[B,hands]=apply(B,hands,cm,-1);last=cm[1];draw();if(!check(-1)){turn=1;$('m').textContent='あなたの番'}},300);return}
- sel=B[i]&&B[i].p===1?i:null;draw()};
+ sel=B[i]&&B[i].p===me?i:null;draw()};
+const setMode=(md,side)=>{mode=md;me=side===2?-1:1;init();$('nw').disabled=mode==='online';if(mode==='online')$('m').textContent=me===1?'あなたが先手。あなたの番':'あなたは後手。相手の番…'};
 $('nw').onclick=init;init();
+Online.mount({game:'doubutsu',after:$('m'),onStart:side=>setMode('online',side),
+ onMove:n=>{if(mode!=='online'||over||turn===me||!(n>=0&&n<236))return;const d=dec(n),m=moves(B,hands,-me).find(x=>x[0]===d[0]&&x[1]===d[1]);if(!m)return;
+  [B,hands]=apply(B,hands,m,-me);last=m[1];draw();if(check(-me))return;turn=me;$('m').textContent='あなたの番'},
+ onLeft:()=>{over=1},onCpu:()=>setMode('cpu'),onExit:()=>setMode('cpu')});
 }
 </script></body></html>
