@@ -95,7 +95,7 @@ const css=`.mh-m{position:fixed;inset:0;background:#0007;display:grid;place-item
 .mh-m button,.mh-m .btn{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;background:#8883;color:inherit;text-align:center;text-decoration:none}
 .mh-m .pri,.mh-m .btn{background:#d63c3c;color:#fff}.mh-m .warn{background:transparent;color:#e0453a;border:2px solid #e0453a}
 .mh-t{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222e;color:#fff;padding:10px 16px;border-radius:99px;font:700 14px system-ui,sans-serif;z-index:10000;max-width:92vw;text-align:center}
-.mh-b{position:fixed;left:8px;bottom:8px;z-index:9000;display:flex;align-items:center;gap:2px;background:#000a;color:#fff;border-radius:99px;font:700 12px system-ui,sans-serif;padding:2px;opacity:.85}
+.mh-b{position:fixed;left:98px;bottom:8px;z-index:9000;display:flex;align-items:center;gap:2px;background:#000a;color:#fff;border-radius:99px;font:700 12px system-ui,sans-serif;padding:2px;opacity:.85}
 .mh-b a,.mh-b button{color:#fff;background:none;border:0;font:inherit;padding:6px 9px;cursor:pointer;text-decoration:none;border-radius:99px;min-height:30px}.mh-b a:hover,.mh-b button:hover{background:#fff2}`;
 const st=document.createElement('style');st.textContent=css;(document.head||document.documentElement).appendChild(st);
 let modalEl=null;const close=()=>{if(modalEl){modalEl.remove();modalEl=null}};
