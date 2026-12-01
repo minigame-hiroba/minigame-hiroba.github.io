@@ -21,7 +21,7 @@ p{margin:0;opacity:.8;text-align:center}
 <div class="ans" id="an"></div>
 <p id="m">60秒で何問解ける？ 正解するとちょっと時間が増える。キー 1〜4 でも答えられるよ。</p>
 <button id="go">スタート</button>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);let ac;const beep=(f,d=.08,t='sine',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
@@ -36,6 +36,9 @@ const pick=b=>{if(!run||lock)return;const v=+b.dataset.v;lock=1;if(v===ans){b.cl
 $('an').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)pick(b)});addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key)){const b=$('an').children[+e.key-1];if(b)pick(b)}});
 $('bs').textContent=gb()?'ベスト '+gb():'';
 $('go').onclick=()=>{try{ac=ac||new AudioContext()}catch(e){}score=0;combo=0;time=60;run=1;$('go').hidden=true;$('m').textContent='';$('sc').textContent='0 問';make();let l=performance.now();
- const lp=n=>{time-=(n-l)/1000;l=n;$('tb').style.width=Math.max(0,time/60*100)+'%';if(time<=0){run=0;const b=gb();if(score>b)sb(score);$('q').textContent=score+' 問正解！';$('an').innerHTML='';$('m').textContent=score>b?'ベスト更新！':'ベスト '+b+' 問';$('bs').textContent='ベスト '+Math.max(b,score);$('go').textContent='もう一回';$('go').hidden=false;return}requestAnimationFrame(lp)};requestAnimationFrame(lp)};
+ const lp=n=>{time-=(n-l)/1000;l=n;$('tb').style.width=Math.max(0,time/60*100)+'%';if(time<=0){run=0;const b=gb();if(score>b)sb(score);$('q').textContent=score+' 問正解！';$('an').innerHTML='';$('m').textContent=score>b?'ベスト更新！':'ベスト '+b+' 問';$('bs').textContent='ベスト '+Math.max(b,score);$('go').textContent='もう一回';$('go').hidden=false;if(Party.active){Party.result(score);$('go').hidden=true;$('m').textContent='みんなの結果を待っています…'}return}requestAnimationFrame(lp)};requestAnimationFrame(lp)};
+const ready=t=>{run=0;$('q').textContent='計算バトル';$('an').innerHTML='';$('go').textContent='スタート';$('go').hidden=false;$('m').textContent=t;$('tb').style.width='100%'};
+Party.mount({game:'math',max:4,after:$('go'),race:{dir:1,fmt:v=>v+'問',onRound:()=>ready('もう一回勝負！ スタートを押してね')},
+ onStart:()=>ready('勝負！ 60秒で何問解けるか。スタートを押してね'),onCpu:()=>ready('60秒で何問解ける？'),onExit:()=>ready('60秒で何問解ける？')});
 }
 </script></body></html>
