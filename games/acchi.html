@@ -13,22 +13,37 @@ body{margin:0;min-height:100dvh;background:#ffe27a;color:#3a2a12;font-family:"Mo
 #sc{font-size:16px}
 </style></head><body>
 <div id="sc"></div><canvas id="cv"></canvas><div id="m">じゃんけん…</div><div class="row" id="r"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let S;
 const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width};new ResizeObserver(rs).observe(cv);
 let ac;const beep=(f,d=.1,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
-let phase='janken',hand=null,cpuHand=null,winner=null,look=null,point=null,streak=0,best,anim=0;try{best=+localStorage.getItem('acchiB')||0}catch(e){best=0}
+let phase='janken',hand=null,cpuHand=null,winner=null,look=null,point=null,streak=0,best,anim=0,mode='cpu',mine=[],opp=[],step=0,wins=[0,0],hoiT;try{best=+localStorage.getItem('acchiB')||0}catch(e){best=0}
 const HN=['グー','チョキ','パー'],DIR=['上','下','左','右'];
 const btns=list=>{$('r').innerHTML=list.map((l,i)=>`<button data-i="${i}">${l}</button>`).join('')};
-const sc=()=>$('sc').textContent=`連勝 ${streak}　最高 ${best}`;
-const janken=i=>{try{ac=ac||new AudioContext()}catch(e){}hand=i;cpuHand=Math.random()*3|0;beep(600);const r=(i-cpuHand+3)%3;if(r===0){$('m').textContent=`あいこで…（${HN[cpuHand]}）`;setTimeout(()=>{hand=cpuHand=null;$('m').textContent='しょ！'},700);return}
- winner=r===2?'me':'cpu';phase='hoi';$('m').textContent=winner==='me'?`勝った！ 指をさせ！`:`負けた… 顔をそらせ！`;btns(DIR);setTimeout(()=>{if(phase==='hoi'&&!point){resolve(Math.random()*4|0)}},1300)};
-const resolve=d=>{if(phase!=='hoi')return;phase='res';const c=Math.random()*4|0;if(winner==='me'){point=d;look=c}else{point=c;look=d}anim=1;beep(900,.15);
- const hit=point===look;let t;if(hit&&winner==='me'){streak++;if(streak>best){best=streak;try{localStorage.setItem('acchiB',best)}catch(e){}}t='やった！ あなたの勝ち！';[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*90))}
+const sc=()=>$('sc').textContent=mode==='online'?`あなた ${wins[0]} － ${wins[1]} 相手（3本先取）`:`連勝 ${streak}　最高 ${best}`;
+const janken=i=>{try{ac=ac||new AudioContext()}catch(e){}if(mode==='online'){if(hand!=null)return;hand=i;$('m').textContent=`${HN[i]}を出した。相手を待っています…`;Party.send(10+i);return}jres(i,Math.random()*3|0)};
+const jres=(i,c)=>{hand=i;cpuHand=c;beep(600);const r=(i-cpuHand+3)%3;if(r===0){$('m').textContent=`あいこで…（${HN[cpuHand]}）`;setTimeout(()=>{hand=cpuHand=null;$('m').textContent='しょ！'},700);return}
+ winner=r===2?'me':'cpu';phase='hoi';$('m').textContent=winner==='me'?`勝った！ 指をさせ！`:`負けた… 顔をそらせ！`;btns(DIR);
+ if(mode==='online'){let pick=null;hoiT=setTimeout(()=>{if(phase==='hoi'&&point==null&&!picked)resolve(Math.random()*4|0)},3000);return}setTimeout(()=>{if(phase==='hoi'&&!point){resolve(Math.random()*4|0)}},1300)};
+let picked=0;
+const resolve=d=>{if(phase!=='hoi')return;if(mode==='online'){if(picked)return;picked=1;clearTimeout(hoiT);$('m').textContent=`${DIR[d]}！ 相手を待っています…`;Party.send(20+d);return}hres(d,Math.random()*4|0)};
+const hres=(d,c)=>{phase='res';picked=0;if(winner==='me'){point=d;look=c}else{point=c;look=d}anim=1;beep(900,.15);
+ const hit=point===look;let t;if(mode==='online'){if(hit)wins[winner==='me'?0:1]++;t=hit?(winner==='me'?'やった！ 1本取った！':'つられた！ 1本取られた…'):`セーフ（${DIR[point]}をさして${DIR[look]}を向いた）`;
+  if(hit)(winner==='me'?[523,659,784]:[200]).forEach((f,i)=>setTimeout(()=>beep(f,.12),i*90));$('m').textContent=t;sc();
+  if(wins[0]>=3||wins[1]>=3){$('m').textContent=wins[0]>=3?'3本先取！ あなたの勝ち！':'3本取られた… 相手の勝ち';phase='over';Party.end();return}
+  setTimeout(()=>{phase='janken';hand=cpuHand=winner=point=look=null;$('m').textContent='じゃんけん…';btns(HN)},1700);return}
+ if(hit&&winner==='me'){streak++;if(streak>best){best=streak;try{localStorage.setItem('acchiB',best)}catch(e){}}t='やった！ あなたの勝ち！';[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.12),i*90))}
  else if(hit){streak=0;t='つられた！ あなたの負け…';beep(150,.4,'sawtooth')}else{t=`セーフ（${DIR[point]}をさして${DIR[look]}を向いた）もう一回！`}$('m').textContent=t;sc();
  setTimeout(()=>{phase='janken';hand=cpuHand=winner=point=look=null;$('m').textContent='じゃんけん…';btns(HN)},1700)};
+// オンライン：自分と相手の k 回目の手をそろえて順に判定する
+const pump=()=>{while(step<mine.length&&step<opp.length){const a=mine[step],b=opp[step];step++;
+  if(a<20&&b<20)jres(a-10,b-10);else if(a>=20&&b>=20)hres(a-20,b-20)}};
+const toCpu=()=>{mode='cpu';clearTimeout(hoiT);picked=0;phase='janken';hand=cpuHand=winner=point=look=null;$('m').textContent='じゃんけん…';btns(HN);sc()};
+Party.mount({game:'acchi',max:2,after:$('r'),
+ onStart:()=>{mode='online';mine=[];opp=[];step=0;wins=[0,0];picked=0;phase='janken';hand=cpuHand=winner=point=look=null;btns(HN);sc();$('m').textContent='3本先取で勝負！ じゃんけん…'},
+ onMove:(i,seat,me)=>{if(mode!=='online')return;(me?mine:opp).push(i);pump()},onLeft:()=>{if(phase!=='over'){phase='over';$('m').textContent='相手が退出しました'}},onCpu:toCpu,onExit:toCpu});
 $('r').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(phase==='janken')janken(i);else if(phase==='hoi'){resolve(i)}};
 addEventListener('keydown',e=>{const k={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3}[e.code];if(phase==='hoi'&&k!=null)resolve(k);if(phase==='janken'&&'123'.includes(e.key))janken(+e.key-1)});
 const draw=()=>{if(!S){requestAnimationFrame(draw);return}const t=performance.now()/1000;cx.clearRect(0,0,S,S);const c=S/2;
