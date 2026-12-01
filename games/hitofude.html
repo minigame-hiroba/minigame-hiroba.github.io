@@ -17,7 +17,7 @@ const gen=()=>{n=Math.min(7,4+Math.floor(lv/3));for(let tries=0;tries<200;tries+
    nb.sort((A,B2)=>{const f=([x,y])=>D.filter(([a,b])=>{const X=x+a,Y=y+b;return X>=0&&Y>=0&&X<n&&Y<n&&!vis.has(X+','+Y)}).length;return f(A)-f(B2)+Math.random()*1.6-.8});[c,r]=nb[0];vis.add(c+','+r);p.push([c,r])}
   if(p.length>=n*n*.7){open=vis;path=[p[0]];return}}};
 const reset=()=>{lv=0;tm=90;gen()};
-const CS=()=>Math.min(46,300/n),X0=()=>(GW-CS()*n)/2,Y0=150;
+const CS=()=>Math.min(72,300/n),X0=()=>(GW-CS()*n)/2,Y0=150;
 const cell=(x,y)=>{const s=CS(),c=Math.floor((x-X0())/s),r=Math.floor((y-Y0)/s);return c>=0&&r>=0&&c<n&&r<n?[c,r]:null};
 const go=h=>{if(!h||clr>0)return;const last=path[path.length-1];if(h[0]===last[0]&&h[1]===last[1])return;
  if(path.length>1){const pv=path[path.length-2];if(pv[0]===h[0]&&pv[1]===h[1]){path.pop();K.beep(300,.03);return}}
