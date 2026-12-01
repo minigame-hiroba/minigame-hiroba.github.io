@@ -13,17 +13,14 @@ label{color:#fff8;font-size:14px}
 </style></head><body>
 <div id="d">0.00</div><div id="m">押してスタート、もう一度押してストップ</div><button id="b">スタート</button>
 <label><input type="checkbox" id="hd" checked> 3秒すぎたら表示を消す</label><div id="bs" style="color:#fff8;font-size:14px"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
 <script>
 {
-const $=i=>document.getElementById(i);let t0=0,run=0,raf,lock=0;let ac;const beep=(f,d=.1)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.08,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const $=i=>document.getElementById(i);let t0=0,run=0,raf;let ac;const beep=(f,d=.1)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.08,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
 const gb=()=>{try{return+localStorage.getItem('s10B')||99}catch(e){return 99}},sb=v=>{try{localStorage.setItem('s10B',v)}catch(e){}};const sh=()=>$('bs').textContent=gb()<99?`ベスト誤差 ${gb().toFixed(2)}秒`:'';sh();
 const tick=()=>{const t=(performance.now()-t0)/1000;$('d').textContent=$('hd').checked&&t>3?'?.??':t.toFixed(2);raf=requestAnimationFrame(tick)};
-const press=()=>{if(lock)return;if(!run){run=1;t0=performance.now();$('m').textContent='10.00秒だと思ったら押す！';$('b').textContent='ストップ';beep(660);tick()}else{run=0;cancelAnimationFrame(raf);const t=(performance.now()-t0)/1000,e=Math.abs(t-10);$('d').textContent=t.toFixed(2);beep(e<.05?1320:440,.2);
- $('m').textContent=e<.005?'ぴったり！！ 奇跡！':e<.05?'すごい！ ほぼぴったり':e<.2?'おしい！':e<.5?'まあまあ':`${t<10?'早すぎ':'遅すぎ'}…`;if(e<gb())sb(e);sh();$('b').textContent='もう一回';if(Party.active){lock=1;Party.result(Math.round(e*1000)/1000);$('b').textContent='結果待ち…'}}};
-const ready=t=>{run=0;lock=0;cancelAnimationFrame(raf);$('d').textContent='0.00';$('b').textContent='スタート';$('m').textContent=t};
-Party.mount({game:'stop10',max:4,after:$('bs'),race:{dir:-1,fmt:v=>(+v).toFixed(3)+'秒差',onRound:()=>ready('もう一回勝負！ 押してスタート')},
- onStart:()=>ready('勝負！ 10.00秒にいちばん近い人の勝ち'),onCpu:()=>ready('押してスタート、もう一度押してストップ'),onExit:()=>ready('押してスタート、もう一度押してストップ')});
+const press=()=>{if(!run){run=1;t0=performance.now();$('m').textContent='10.00秒だと思ったら押す！';$('b').textContent='ストップ';beep(660);tick()}else{run=0;cancelAnimationFrame(raf);const t=(performance.now()-t0)/1000,e=Math.abs(t-10);$('d').textContent=t.toFixed(2);beep(e<.05?1320:440,.2);
+ $('m').textContent=e<.005?'ぴったり！！ 奇跡！':e<.05?'すごい！ ほぼぴったり':e<.2?'おしい！':e<.5?'まあまあ':`${t<10?'早すぎ':'遅すぎ'}…`;if(e<gb())sb(e);sh();$('b').textContent='もう一回'}};
 $('b').addEventListener('pointerdown',e=>{e.preventDefault();press()});addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();press()}});
 }
 </script></body></html>
