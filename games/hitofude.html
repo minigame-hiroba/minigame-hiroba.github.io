@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ひとふでぬり</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fdf0d5;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ひとふでぬり：スタートのマスから、となりのマスへなぞって全部のマスを1回ずつぬる。90秒で何ステージ行けるか
+const {cx,GW,GH}=K,B=K.best('hfB'),D=[[1,0],[-1,0],[0,1],[0,-1]];
+let st='title',lv,n,open,path,tm,down=false,clr=0;
+const gen=()=>{n=Math.min(7,4+Math.floor(lv/3));for(let tries=0;tries<200;tries++){const vis=new Set();let c=Math.random()*n|0,r=Math.random()*n|0;const p=[[c,r]];vis.add(c+','+r);
+  for(;;){const nb=D.map(([a,b])=>[c+a,r+b]).filter(([x,y])=>x>=0&&y>=0&&x<n&&y<n&&!vis.has(x+','+y));if(!nb.length)break;
+   nb.sort((A,B2)=>{const f=([x,y])=>D.filter(([a,b])=>{const X=x+a,Y=y+b;return X>=0&&Y>=0&&X<n&&Y<n&&!vis.has(X+','+Y)}).length;return f(A)-f(B2)+Math.random()*1.6-.8});[c,r]=nb[0];vis.add(c+','+r);p.push([c,r])}
+  if(p.length>=n*n*.7){open=vis;path=[p[0]];return}}};
+const reset=()=>{lv=0;tm=90;gen()};
+const CS=()=>Math.min(46,300/n),X0=()=>(GW-CS()*n)/2,Y0=150;
+const cell=(x,y)=>{const s=CS(),c=Math.floor((x-X0())/s),r=Math.floor((y-Y0)/s);return c>=0&&r>=0&&c<n&&r<n?[c,r]:null};
+const go=h=>{if(!h||clr>0)return;const last=path[path.length-1];if(h[0]===last[0]&&h[1]===last[1])return;
+ if(path.length>1){const pv=path[path.length-2];if(pv[0]===h[0]&&pv[1]===h[1]){path.pop();K.beep(300,.03);return}}
+ if(Math.abs(h[0]-last[0])+Math.abs(h[1]-last[1])!==1||!open.has(h[0]+','+h[1])||path.some(p=>p[0]===h[0]&&p[1]===h[1]))return;
+ path.push(h);K.beep(400+path.length*12,.03,'triangle');if(path.length===open.size){lv++;clr=.8;K.fan();if(lv>B.get())B.set(lv)}};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);
+ if(y>GH-110&&Math.abs(x-GW/2)<80){path=[path[0]];K.beep(250,.08);return}down=true;go(cell(x,y))});
+addEventListener('pointermove',e=>{if(down&&st==='play')go(cell(...K.pt(e)))});addEventListener('pointerup',()=>down=false);
+const update=dt=>{if(st!=='play')return;if(clr>0){clr-=dt;if(clr<=0)gen();return}tm-=dt;if(tm<=0){st='over';K.t=0;K.beep(200,.5,'sawtooth')}};
+const draw=()=>{K.begin('#fdf0d5');
+ if(st==='play'||st==='over'){K.T('ステージ '+(lv+1),50,24,'#780000');K.T('のこり '+Math.max(0,Math.ceil(tm))+' 秒',90,18,tm<15?'#c1121f':'#669bbc');
+  const s=CS(),x0=X0();for(let r=0;r<n;r++)for(let c=0;c<n;c++){const x=x0+c*s,y=Y0+r*s;if(!open.has(c+','+r)){cx.fillStyle='#3d405b';cx.fillRect(x+1,y+1,s-2,s-2);continue}
+   const on=path.findIndex(p=>p[0]===c&&p[1]===r);cx.fillStyle=on>=0?`hsl(${(on*9)%360},75%,62%)`:'#fff';cx.beginPath();cx.roundRect(x+2,y+2,s-4,s-4,8);cx.fill()}
+  cx.strokeStyle='#780000';cx.lineWidth=5;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();path.forEach(([c,r],i)=>{const x=x0+c*s+s/2,y=Y0+r*s+s/2;i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();
+  const[c0,r0]=path[0];cx.fillStyle='#780000';cx.beginPath();cx.arc(x0+c0*s+s/2,Y0+r0*s+s/2,s*.22,0,7);cx.fill();
+  if(clr>0)K.T('クリア！',Y0+s*n+50,30,'#c1121f');
+  cx.fillStyle='#669bbc';cx.beginPath();cx.roundRect(GW/2-80,GH-100,160,48,14);cx.fill();K.T('やりなおし',GH-69,16,'#fff')}
+ if(st==='title')K.title('ひとふでぬり',['●のマスからとなりへなぞって','全部のマスを1回ずつぬろう','90秒で何ステージ行けるかな'],B.get()?'ベスト '+B.get()+' ステージ':'','rgba(120,0,0,.88)');
+ if(st==='over')K.over('時間切れ！',lv+' ステージ','ベスト '+B.get()+' ステージ','rgba(120,0,0,.88)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ワニのは</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#caf0f8;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ワニのは：ワニの歯をひとつずつ押す。1本だけかまれる歯がある！かまれずに押せた歯の数で勝負。全部セーフなら次のワニへ
+const {cx,GW,GH}=K,B=K.best('waniB'),N=10;
+let st='title',bad,pr,score,bite,lvl;
+const tooth=i=>{const top=i<5,k=top?i:i-5;return[70+k*55,top?268:372,top]};
+const round=()=>{bad=Math.random()*N|0;pr=Array(N).fill(0);bite=0};
+const reset=()=>{score=0;lvl=1;round()};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}if(bite)return;const[x,y]=K.pt(e);
+ for(let i=0;i<N;i++){const[tx,ty]=tooth(i);if(!pr[i]&&Math.abs(tx-x)<24&&Math.abs(ty-y)<34){pr[i]=1;if(i===bad){bite=.01;K.beep(120,.4,'sawtooth',.08);K.beep(90,.5,'square',.05)}else{score++;K.beep(500+score*20,.05,'triangle');if(score>B.get())B.set(score);
+  if(pr.filter(v=>v).length===N-1){score+=3;lvl++;K.fan();setTimeout(()=>{if(st==='play')round()},700)}}break}}});
+const update=dt=>{if(st!=='play'||!bite)return;bite+=dt;if(bite>1.2){st='over';K.t=0;if(score>B.get())B.set(score)}};
+const draw=()=>{K.begin('#caf0f8');cx.fillStyle='#90e0ef';cx.fillRect(0,480,GW,GH);
+ if(st!=='title'){K.T(score+' 点',60,32,'#03045e');K.T(lvl+' ぴき目のワニ',96,15,'#0077b6')}
+ const close=bite?Math.min(1,bite*6):0,jaw=60*(1-close);
+ cx.fillStyle='#2d6a4f';cx.beginPath();cx.roundRect(30,170-0,300,100-close*0,30);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(90,190,16,0,7);cx.arc(270,190,16,0,7);cx.fill();cx.fillStyle='#000';cx.beginPath();cx.arc(94,190,7,0,7);cx.arc(266,190,7,0,7);cx.fill();
+ cx.fillStyle='#d62828';cx.fillRect(40,268,280,104);
+ cx.save();cx.translate(0,close*50);for(let i=0;i<5;i++){const[tx,ty]=tooth(i);cx.fillStyle=pr[i]?'#bbb':'#fff';cx.beginPath();cx.moveTo(tx-20,ty-8);cx.lineTo(tx+20,ty-8);cx.lineTo(tx,ty+28-(pr[i]?14:0));cx.fill()}cx.restore();
+ cx.save();cx.translate(0,-close*50);for(let i=5;i<N;i++){const[tx,ty]=tooth(i);cx.fillStyle=pr[i]?'#bbb':'#fff';cx.beginPath();cx.moveTo(tx-20,ty+8);cx.lineTo(tx+20,ty+8);cx.lineTo(tx,ty-28+(pr[i]?14:0));cx.fill()}cx.restore();
+ cx.fillStyle='#2d6a4f';cx.beginPath();cx.roundRect(30,372+close*0,300,80,30);cx.fill();
+ if(bite)K.T('ガブッ！！',540,40,'#d62828');else if(st==='play')K.T('歯をひとつずつ押そう',540,16,'#03045e');
+ if(st==='title')K.title('ワニのは',['ワニの歯をひとつずつ押そう','1本だけかまれる歯がある！','全部セーフなら次のワニへ'],B.get()?'ベスト '+B.get()+' 点':'','rgba(3,4,94,.85)');
+ if(st==='over')K.over('かまれた！',score+' 点','ベスト '+B.get()+' 点','rgba(3,4,94,.85)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

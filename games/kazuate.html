@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>かずあて</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff3b0;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// かずあて：1〜100のかくれた数を7回以内に当てる。ヒントは「もっと大きい／小さい」。何問連続で当てられるか
+const {cx,GW,GH}=K,B=K.best('kzB');
+let st='title',ans,inp,tries,hist,lo,hi,score,res,resT;
+const KP=[];for(let i=0;i<9;i++)KP.push([String(i+1),70+(i%3)*110,360+(i/3|0)*68]);KP.push(['けす',70,564],['0',180,564],['OK',290,564]);
+const round=()=>{ans=1+Math.random()*100|0;inp='';tries=0;hist=[];lo=1;hi=100;res=null};
+const reset=()=>{score=0;round()};
+const press=k=>{if(st!=='play'||res)return;K.beep(600,.03);if(k==='けす'){inp=inp.slice(0,-1);return}if(k!=='OK'){if(inp.length<3)inp+=k;return}
+ const v=+inp;inp='';if(!v||v>100)return;tries++;if(v===ans){score++;res={ok:1};resT=1.2;K.fan();if(score>B.get())B.set(score);return}
+ if(v<ans){lo=Math.max(lo,v+1);hist.unshift(v+' より大きい')}else{hi=Math.min(hi,v-1);hist.unshift(v+' より小さい')}K.beep(v<ans?700:350,.08,'triangle');
+ if(tries>=7){res={ok:0};resT=1.6;K.beep(160,.5,'sawtooth',.05)}};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);const k=KP.find(b2=>Math.abs(b2[1]-x)<50&&Math.abs(b2[2]-y)<28);if(k)press(k[0])});
+addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))press(e.key);if(e.code==='Backspace')press('けす');if(e.code==='Enter'){if(st!=='play'){K.unlock();reset();st='play'}else press('OK')}});
+const update=dt=>{if(st!=='play'||!res)return;resT-=dt;if(resT<=0){if(res.ok)round();else{st='over';K.t=0}}};
+const draw=()=>{K.begin('#fff3b0');
+ if(st==='play'||st==='over'){K.T(score+' 問 連続正解',44,18,'#540b0e');K.T('のこり '+(7-tries)+' 回',74,16,'#9e2a2b');
+  cx.fillStyle='#fff';cx.beginPath();cx.roundRect(30,92,GW-60,80,16);cx.fill();
+  K.T(res?(res.ok?'正解！ '+ans:'正解は '+ans):(inp||'?'),148,40,res?(res.ok?'#2a9d8f':'#c1121f'):'#540b0e');
+  K.T(lo+' 〜 '+hi+' のどれか',200,15,'#9e2a2b');hist.slice(0,4).forEach((h,i)=>K.T(h,228+i*22,15,'#540b0e'));
+  KP.forEach(([k,x,y])=>{cx.fillStyle='#e09f3e';cx.beginPath();cx.roundRect(x-48,y-28,96,56,14);cx.fill();K.T(k,y+9,k.length>1?18:26,'#fff',x)})}
+ if(st==='title')K.title('かずあて',['1〜100のかくれた数を当てよう','ヒントは「大きい・小さい」','7回以内に当てれば次の問題'],B.get()?'ベスト '+B.get()+' 問':'','rgba(84,11,14,.88)');
+ if(st==='over')K.over('ざんねん！',score+' 問','ベスト '+B.get()+' 問','rgba(84,11,14,.88)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

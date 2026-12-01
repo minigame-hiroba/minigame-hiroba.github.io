@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ことばならべ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#e0fbfc;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ことばならべ：バラバラのひらがなを正しい順にタップして言葉をつくる。60秒で何こできるか
+const {cx,GW,GH}=K,B=K.best('kotoB');
+const W='いぬ ねこ うさぎ きつね たぬき ぱんだ ぞう きりん らいおん ごりら さる ひつじ りんご みかん ばなな いちご すいか ぶどう めろん もも さくら ひまわり たんぽぽ あさがお つくえ いす えんぴつ けしごむ のーと かばん とけい でんわ てれび れいぞうこ せんたくき じてんしゃ くるま でんしゃ ひこうき ふね ろけっと がっこう こうえん としょかん びょういん ゆうびんきょく おにぎり すし らーめん かれー ぱん たまご ぎゅうにゅう こおり あめ ゆき かみなり にじ たいよう つき ほし うみ やま かわ もり はな くも かぜ あき ふゆ はる なつ さかな くじら いるか かめ かえる とんぼ ちょうちょ かぶとむし くわがた'.split(' ');
+let st='title',word,tiles,inp,tm,score,shake=0,ok=0,last='';
+const nxt=()=>{do word=W[Math.random()*W.length|0];while(word===last);last=word;const a=[...word];let t;do{t=a.map((ch,i)=>({ch,i,used:0})).sort(()=>Math.random()-.5)}while(t.map(x=>x.ch).join('')===word&&a.length>1);tiles=t;inp=[]};
+const reset=()=>{tm=60;score=0;nxt()};
+const pos=i=>{const n=tiles.length,w=Math.min(64,(GW-30)/n);return[GW/2-(n*w)/2+i*w+w/2,380,w]};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);
+ if(y>GH-110){if(x<GW/2){inp.forEach(t=>t.used=0);inp=[];K.beep(250,.05)}else{tm-=3;K.beep(200,.1);nxt()}return}
+ const i=tiles.findIndex((t,k)=>{const[px,py,w]=pos(k);return!t.used&&Math.abs(px-x)<w/2&&Math.abs(py-y)<36});if(i<0)return;tiles[i].used=1;inp.push(tiles[i]);K.beep(500+inp.length*60,.04,'triangle');
+ if(inp.length===tiles.length){if(inp.map(t=>t.ch).join('')===word){score++;ok=.5;K.beep(900,.1,'triangle');if(score>B.get())B.set(score);nxt()}else{shake=.4;K.beep(180,.3,'sawtooth');tiles.forEach(t=>t.used=0);inp=[]}}});
+const update=dt=>{shake=Math.max(0,shake-dt);ok=Math.max(0,ok-dt);if(st!=='play')return;tm-=dt;if(tm<=0){st='over';K.t=0;K.beep(300,.4,'triangle')}};
+const draw=()=>{K.begin('#e0fbfc');
+ if(st==='play'||st==='over'){K.T(score+' こ',60,34,'#293241');K.T('のこり '+Math.max(0,Math.ceil(tm))+' 秒',100,18,tm<10?'#ee6c4d':'#3d5a80');
+  const sx=Math.sin(shake*60)*shake*20;cx.fillStyle='#fff';cx.beginPath();cx.roundRect(30,170,GW-60,100,18);cx.fill();K.T(inp.map(t=>t.ch).join('')||'？',240,40,ok?'#2a9d8f':'#293241',GW/2+sx);K.T(word.length+' 文字',300,14,'#98c1d9');
+  tiles.forEach((t,k)=>{const[x,y,w]=pos(k);cx.fillStyle=t.used?'#98c1d955':'#3d5a80';cx.beginPath();cx.roundRect(x-w/2+3,y-32,w-6,64,12);cx.fill();if(!t.used)K.T(t.ch,y+12,Math.min(34,w*.6),'#fff',x)});
+  [['やりなおし','#98c1d9',GW/4],['パス(-3秒)','#ee6c4d',GW*3/4]].forEach(([t,c,x])=>{cx.fillStyle=c;cx.beginPath();cx.roundRect(x-74,GH-96,148,48,14);cx.fill();K.T(t,GH-65,15,'#fff',x)})}
+ if(st==='title')K.title('ことばならべ',['バラバラのひらがなを','正しい順にタップして言葉をつくろう','60秒で何こできるかな'],B.get()?'ベスト '+B.get()+' こ':'','rgba(41,50,65,.9)');
+ if(st==='over')K.over('時間切れ！',score+' こ','ベスト '+B.get()+' こ','rgba(41,50,65,.9)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

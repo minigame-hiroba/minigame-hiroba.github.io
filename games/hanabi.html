@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>はなびドーン</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b132b;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// はなびドーン：のぼっていく花火玉が光る帯に入ったらタップで打ち上げ！まん中ほど高得点。3回のがすとおしまい
+const {cx,GW,GH}=K,B=K.best('hnB'),ZY=170,ZH=70;
+let st='title',rk,fw,score,miss,spawn,tm,txt;
+const reset=()=>{rk=[];fw=[];score=0;miss=0;spawn=.5;tm=0;txt=[]};reset();
+const boom=(x,y,c,n)=>{for(let i=0;i<n;i++){const a2=Math.random()*6.28,v=60+Math.random()*160;fw.push({x,y,vx:Math.cos(a2)*v,vy:Math.sin(a2)*v,t:1.2,c})}};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x]=K.pt(e);
+ let best=null;for(const r of rk)if(!r.done&&r.y<ZY+ZH/2+40&&(!best||Math.abs(r.x-x)<Math.abs(best.x-x)))best=r;if(!best)return;
+ const d=Math.abs(best.y-ZY);best.done=1;if(d<=ZH/2){const p=d<10?5:d<22?3:1;score+=p;boom(best.x,best.y,best.c,p===5?70:40);txt.push({x:best.x,y:best.y,s:p===5?'ドーン！ +5':'+'+p,t:.8});K.beep(p===5?200:260,.4,'sawtooth',.07,-150);if(score>B.get())B.set(score)}
+ else{boom(best.x,best.y,'#888',10);txt.push({x:best.x,y:best.y,s:'はやい！',t:.8});K.beep(400,.1,'square');miss++;if(miss>=3)end()}});
+const end=()=>{st='over';K.t=0;if(score>B.get())B.set(score)};
+const update=dt=>{fw=fw.filter(f=>{f.t-=dt;f.vy+=60*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;return f.t>0});txt=txt.filter(t=>(t.t-=dt)>0);if(st!=='play')return;tm+=dt;
+ spawn-=dt;if(spawn<=0){spawn=Math.max(.45,1.4-tm*.015);rk.push({x:40+Math.random()*(GW-80),y:GH+10,v:150+Math.random()*90+tm*2,c:`hsl(${Math.random()*360|0},90%,60%)`})}
+ for(const r of rk){if(r.done)continue;r.y-=r.v*dt;if(r.y<ZY-ZH/2-10){r.done=1;miss++;txt.push({x:r.x,y:ZY-60,s:'のがした…',t:.8});K.beep(180,.2,'sawtooth',.04);if(miss>=3)end()}}rk=rk.filter(r=>!r.done)};
+const draw=()=>{K.begin('#0b132b');cx.fillStyle='#1c2541';cx.fillRect(0,GH-60,GW,60);
+ const g=cx.createLinearGradient(0,ZY-ZH/2,0,ZY+ZH/2);g.addColorStop(0,'#ffd16600');g.addColorStop(.5,'#ffd16655');g.addColorStop(1,'#ffd16600');cx.fillStyle=g;cx.fillRect(0,ZY-ZH/2,GW,ZH);cx.fillStyle='#ffd16699';cx.fillRect(0,ZY-1,GW,2);
+ for(const r of rk){cx.fillStyle=r.c;cx.beginPath();cx.arc(r.x,r.y,6,0,7);cx.fill();cx.fillStyle='#ffffff55';cx.fillRect(r.x-1,r.y+6,2,30)}
+ for(const f of fw){cx.globalAlpha=Math.max(0,f.t/1.2);cx.fillStyle=f.c;cx.beginPath();cx.arc(f.x,f.y,2.5,0,7);cx.fill()}cx.globalAlpha=1;
+ for(const t of txt)K.T(t.s,t.y-(.8-t.t)*40,16,'#fff',t.x);
+ if(st!=='title'){K.T(score+' 点',50,28);K.T('ミス '+'×'.repeat(miss)+'○'.repeat(Math.max(0,3-miss)),85,16,'#ff6b6b')}
+ if(st==='title')K.title('はなびドーン',['花火玉が光る帯に入ったらタップ','まん中の線ほど高得点','3回のがすとおしまい'],B.get()?'ベスト '+B.get()+' 点':'');
+ if(st==='over')K.over('おしまい！',score+' 点','ベスト '+B.get()+' 点');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

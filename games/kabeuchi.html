@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>かべうち</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#264653;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// かべうち：下のラケットを左右に動かしてボールを打ち返す。打つたびに速くなる。落としたらおしまい
+const {cx,GW,GH}=K,B=K.best('kbB'),PY=560;
+let st='title',px,tx,bl,score,keys={},pw;
+const reset=()=>{px=tx=GW/2;pw=86;bl={x:GW/2,y:300,vx:(Math.random()<.5?-1:1)*120,vy:220,r:10};score=0};reset();
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}tx=K.pt(e)[0]});
+addEventListener('pointermove',e=>{if(st==='play')tx=K.pt(e)[0]});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play'){e.preventDefault();K.unlock();reset();st='play'}});addEventListener('keyup',e=>keys[e.code]=0);
+const update=dt=>{if(st!=='play')return;const kd=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(kd)tx=px+kd*80;
+ px+=(Math.max(pw/2,Math.min(GW-pw/2,tx))-px)*Math.min(1,dt*18);
+ for(let k=0;k<3;k++){const d=dt/3;bl.x+=bl.vx*d;bl.y+=bl.vy*d;
+  if(bl.x<bl.r){bl.x=bl.r;bl.vx=Math.abs(bl.vx);K.beep(300,.03)}if(bl.x>GW-bl.r){bl.x=GW-bl.r;bl.vx=-Math.abs(bl.vx);K.beep(300,.03)}if(bl.y<bl.r+60){bl.y=bl.r+60;bl.vy=Math.abs(bl.vy);K.beep(250,.03)}
+  if(bl.vy>0&&bl.y+bl.r>=PY&&bl.y+bl.r<=PY+18&&Math.abs(bl.x-px)<pw/2+bl.r){const off=(bl.x-px)/(pw/2);const sp=Math.min(900,Math.hypot(bl.vx,bl.vy)*1.05+6);const ang=off*1.05;bl.vx=Math.sin(ang)*sp;bl.vy=-Math.cos(ang)*sp;bl.y=PY-bl.r;score++;pw=Math.max(52,86-score*.6);K.beep(600+(score%10)*30,.05,'triangle');if(score>B.get())B.set(score)}}
+ if(bl.y>GH+20){st='over';K.t=0;K.beep(150,.5,'sawtooth',.06)}};
+const draw=()=>{K.begin('#264653');cx.fillStyle='#2a9d8f';cx.fillRect(0,0,GW,60);for(let i=0;i<9;i++){cx.fillStyle=i%2?'#e9c46a':'#f4a261';cx.fillRect(i*40,52,40,8)}
+ cx.fillStyle='#e9c46a';cx.beginPath();cx.arc(bl.x,bl.y,bl.r,0,7);cx.fill();cx.fillStyle='#e76f51';cx.beginPath();cx.roundRect(px-pw/2,PY,pw,14,7);cx.fill();
+ if(st==='play')K.T(score+' 回',40,26,'#fff');
+ if(st==='title')K.title('かべうち',['ラケットを左右に動かして','ボールを打ち返そう','打つたびに速くなるよ'],B.get()?'ベスト '+B.get()+' 回':'');
+ if(st==='over')K.over('落とした！',score+' 回','ベスト '+B.get()+' 回');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

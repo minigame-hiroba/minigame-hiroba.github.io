@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>おにごっこ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#d8f3dc;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// おにごっこ：指（マウス）の方へ逃げながら★を集める。おにはだんだん増えて速くなる。つかまったらおしまい
+const {cx,GW,GH}=K,B=K.best('oniB');
+let st='title',p,tg,onis,star,score,tm,spawn,caught;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const nstar=()=>{star={x:rnd(40,GW-40),y:rnd(120,GH-60)}};
+const reset=()=>{p={x:GW/2,y:GH/2};tg={x:p.x,y:p.y};onis=[];score=0;tm=0;spawn=1;nstar();caught=0};reset();
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);tg={x,y}});
+addEventListener('pointermove',e=>{if(st==='play'){const[x,y]=K.pt(e);tg={x,y}}});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play'){e.preventDefault();K.unlock();reset();st='play'}});addEventListener('keyup',e=>keys[e.code]=0);
+const update=dt=>{if(st==='caught'){caught+=dt;if(caught>.8){st='over';K.t=0}return}if(st!=='play')return;tm+=dt;
+ const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);if(kx||ky)tg={x:p.x+kx*60,y:p.y+ky*60};
+ const dx=tg.x-p.x,dy=tg.y-p.y,d=Math.hypot(dx,dy),sp=230;if(d>2){const m=Math.min(d,sp*dt);p.x+=dx/d*m;p.y+=dy/d*m}p.x=Math.max(14,Math.min(GW-14,p.x));p.y=Math.max(80,Math.min(GH-14,p.y));
+ spawn-=dt;if(spawn<=0&&onis.length<3+Math.floor(tm/8)){spawn=Math.max(1.5,5-tm*.05);const s=Math.random()*4|0;onis.push({x:s===0?-20:s===1?GW+20:rnd(0,GW),y:s===2?60:s===3?GH+20:rnd(80,GH),sp:rnd(90,120)+tm*1.5})}
+ for(const o of onis){const ox=p.x-o.x,oy=p.y-o.y,od=Math.hypot(ox,oy)||1;o.x+=ox/od*o.sp*dt;o.y+=oy/od*o.sp*dt;if(od<26){st='caught';caught=0;if(score>B.get())B.set(score);K.beep(150,.5,'sawtooth',.06)}}
+ for(let i=0;i<onis.length;i++)for(let j=i+1;j<onis.length;j++){const a2=onis[i],b2=onis[j],x=b2.x-a2.x,y=b2.y-a2.y,dd=Math.hypot(x,y)||1;if(dd<30){const k=(30-dd)/2;a2.x-=x/dd*k;a2.y-=y/dd*k;b2.x+=x/dd*k;b2.y+=y/dd*k}}
+ if(Math.hypot(star.x-p.x,star.y-p.y)<24){score++;K.beep(1000,.08,'triangle');nstar()}};
+const draw=()=>{K.begin('#d8f3dc');cx.fillStyle='#b7e4c7';for(let i=0;i<12;i++)cx.fillRect((i*67)%GW,80+(i*131)%(GH-80),30,6);
+ cx.fillStyle='#ffd23f';cx.beginPath();for(let i=0;i<10;i++){const r=i%2?7:16,a2=i*.628-1.57;cx.lineTo(star.x+Math.cos(a2)*r,star.y+Math.sin(a2)*r)}cx.fill();
+ for(const o of onis){cx.fillStyle='#e63946';cx.beginPath();cx.arc(o.x,o.y,15,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.moveTo(o.x-8,o.y-12);cx.lineTo(o.x-4,o.y-22);cx.lineTo(o.x-1,o.y-13);cx.moveTo(o.x+8,o.y-12);cx.lineTo(o.x+4,o.y-22);cx.lineTo(o.x+1,o.y-13);cx.fill();cx.fillStyle='#000';cx.fillRect(o.x-6,o.y-3,3,3);cx.fillRect(o.x+3,o.y-3,3,3)}
+ const sh=st==='caught'?Math.sin(caught*60)*3:0;cx.fillStyle='#4361ee';cx.beginPath();cx.arc(p.x+sh,p.y,13,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x-4+sh,p.y-3,3,0,7);cx.arc(p.x+4+sh,p.y-3,3,0,7);cx.fill();
+ cx.fillStyle='#2d6a4f';cx.fillRect(0,0,GW,70);if(st!=='title')K.T('★ '+score+'　おに '+onis.length,45,22);
+ if(st==='title')K.title('おにごっこ',['指（マウス）のほうへ逃げるよ','★を集めよう','おにはだんだん増えて速くなる'],B.get()?'ベスト ★'+B.get():'','rgba(45,106,79,.92)');
+ if(st==='over')K.over('つかまった！','★ '+score,'ベスト ★'+B.get(),'rgba(45,106,79,.92)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>
