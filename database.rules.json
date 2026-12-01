@@ -82,6 +82,73 @@
           }
         }
       }
+    },
+    "parties": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid || !data.child('host').exists() || data.child('over').val() === true || (data.child('started').val() === true && !data.child('players').exists()) || data.child('t').val() < now - 3600000)",
+        "host": {
+          ".validate": "newData.isString()"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "max": {
+          ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 4"
+        },
+        "started": {
+          ".validate": "newData.isBoolean()"
+        },
+        "seed": {
+          ".validate": "newData.isNumber()"
+        },
+        "round": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000"
+        },
+        "over": {
+          ".write": "auth != null && root.child('parties/'+$room+'/players/'+auth.uid).exists()",
+          ".validate": "newData.isBoolean()"
+        },
+        "players": {
+          ".write": "auth != null && data.parent().exists() && data.parent().child('started').val() !== true",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['n','s']) && newData.child('n').isString() && newData.child('n').val().length <= 12 && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() < 4",
+            "n": {
+              ".validate": true
+            },
+            "s": {
+              ".validate": true
+            },
+            "$o": {
+              ".validate": false
+            }
+          }
+        },
+        "moves": {
+          "$m": {
+            ".write": "auth != null && !data.exists() && root.child('parties/'+$room+'/players/'+auth.uid).exists()",
+            ".validate": "newData.child('by').val() === auth.uid && newData.child('i').isNumber() && newData.child('i').val() >= -1 && newData.child('i').val() < 10000"
+          }
+        },
+        "stamps": {
+          "$s": {
+            ".write": "auth != null && !data.exists() && root.child('parties/'+$room+'/players/'+auth.uid).exists()",
+            ".validate": "newData.child('by').val() === auth.uid && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() < 5"
+          }
+        },
+        "results": {
+          "$r": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('parties/'+$room+'/players/'+auth.uid).exists()",
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
