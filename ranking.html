@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ランキング｜ミニゲームひろば</title><meta name="description" content="ミニゲームひろばのゲームごとのスコアランキング。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ec,#17140f);--ink:light-dark(#2a2218,#f4ecdc);--red:#d63c3c;--card:light-dark(#fff,#241f18)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Maru Gothic",system-ui,sans-serif}
+a{color:inherit}
+.band{background:var(--red);color:#fff;padding:clamp(20px,4vw,40px) max(5vw,16px) clamp(18px,3vw,28px);background-image:repeating-linear-gradient(90deg,transparent 0 62px,#0000001a 62px 64px)}
+.band h1{font:400 clamp(30px,6vw,46px)/1.1 "Dela Gothic One",sans-serif;margin:0}
+.band nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.band nav a,.band nav button{font:700 14px "Zen Maru Gothic";color:#fff;background:#fff2;border:0;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(18px,3vw,32px) max(5vw,16px)}
+select{font:700 16px "Zen Maru Gothic";width:100%;padding:10px 12px;border-radius:12px;border:2px solid var(--red);background:var(--card);color:var(--ink);min-height:48px}
+.me{margin:14px 0;padding:12px 14px;border-radius:12px;background:var(--card);box-shadow:0 3px 0 #0002;font-weight:700}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+li{display:grid;grid-template-columns:3.2em 1fr auto;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:0 3px 0 #0002}
+li .r{font:400 20px "Dela Gothic One";text-align:center}li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}li .s{font-weight:700}
+li.top1 .r{color:#d4a017}li.top2 .r{color:#9aa3ad}li.top3 .r{color:#b8733a}li.mine{outline:3px solid var(--red)}
+.empty{opacity:.7;text-align:center;padding:30px 0}
+.play{display:inline-block;margin-top:16px;font-weight:700;color:var(--red)}
+.note{font-size:13px;opacity:.7;margin-top:24px}
+footer{border-top:1px solid #8884;margin-top:30px;padding:24px max(5vw,16px);font-size:14px;display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+</style></head><body>
+<header class="band"><h1>ランキング</h1><nav><a href="index.html">← ゲーム一覧</a><span id="acc"></span></nav></header>
+<main class="wrap">
+<label for="g" style="font-weight:700">ゲームをえらぶ</label>
+<select id="g"></select>
+<div class="me" id="me" hidden></div>
+<ol id="list"><li class="empty" style="display:block">読み込み中…</li></ol>
+<a class="play" id="play" href="#">このゲームで遊ぶ →</a>
+<p class="note">Googleアカウントでログインすると、ベスト記録が自動でランキングにのります。ランキングには、ニックネームと記録だけが表示されます。ふさわしくない名前は、予告なく消すことがあります。</p>
+</main>
+<footer><a href="index.html">ゲーム一覧</a><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー</a><span>© ミニゲームひろば</span></footer>
+<script src="firebase-config.js?v=2"></script><script src="account.js?v=1"></script>
+<script>
+{
+const A=window.Account,$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ids=Object.keys(A.NAMES).sort((a,b)=>A.NAMES[a].localeCompare(A.NAMES[b],'ja'));
+$('g').innerHTML=ids.map(g=>`<option value="${g}">${esc(A.NAMES[g])}</option>`).join('');
+const q=new URLSearchParams(location.search).get('g');if(q&&A.SC[q])$('g').value=q;
+let seq=0;
+const load=async()=>{const g=$('g').value,my=++seq;$('play').href=`games/${g}.html`;history.replaceState(null,'',`?g=${g}`);
+ $('list').innerHTML='<li class="empty" style="display:block">読み込み中…</li>';
+ try{const L=await A.top(g,100);if(my!==seq)return;const uid=A.user&&A.user.uid;
+  $('list').innerHTML=L.length?L.map((e,i)=>`<li class="${i<3?'top'+(i+1):''} ${e.uid===uid?'mine':''}"><span class="r">${i+1}</span><span class="n">${esc(e.n)}</span><span class="s">${esc(A.fmt(g,e.s))}</span></li>`).join('')
+   :'<li class="empty" style="display:block">まだ記録がありません。一番乗りをねらおう！</li>';
+  const mine=L.findIndex(e=>e.uid===uid);
+  if(uid){$('me').hidden=false;$('me').textContent=mine>=0?`あなた（${A.name}）：${mine+1}位　${A.fmt(g,L[mine].s)}`:'あなたの記録はまだランキングにありません（100位まで表示）'}else $('me').hidden=true}
+ catch(e){if(my===seq)$('list').innerHTML='<li class="empty" style="display:block">読み込めませんでした。少し待ってからもう一度開いてね</li>'}};
+$('g').onchange=load;
+A.onChange(a=>{$('acc').innerHTML=a.user?`<button id="am">${esc(a.name||'…')} さん</button>`:'<button id="al">ログインして参加する</button>';
+ const b=$('am')||$('al');b.onclick=()=>a.user?a.menu():a.login();if(a.ready)load()});
+}
+</script></body></html>
