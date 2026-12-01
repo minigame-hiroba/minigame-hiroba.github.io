@@ -29,6 +29,7 @@ p{margin:6px 0}
 <div class="hud"><span id="sc">0 点</span><span id="tm">30 秒</span></div>
 <div class="f" id="f"></div>
 <div class="ov" id="ov"><div><h2 id="t">もぐらポン</h2><p id="d">出てきたもぐらをタップ！<br>金のもぐらは+3点、ハリネズミは−5点。30秒勝負！</p><p id="bs"></p><button id="go">スタート</button></div></div>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);let ac;const beep=(f,d=.08,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};

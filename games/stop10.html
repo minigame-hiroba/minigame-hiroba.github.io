@@ -13,6 +13,7 @@ label{color:#fff8;font-size:14px}
 </style></head><body>
 <div id="d">0.00</div><div id="m">押してスタート、もう一度押してストップ</div><button id="b">スタート</button>
 <label><input type="checkbox" id="hd" checked> 3秒すぎたら表示を消す</label><div id="bs" style="color:#fff8;font-size:14px"></div>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);let t0=0,run=0,raf;let ac;const beep=(f,d=.1)=>{try{ac=ac||new AudioContext()}catch(e){return}const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.08,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};

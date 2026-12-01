@@ -21,6 +21,7 @@ p{margin:0;opacity:.8;text-align:center}
 <div class="ans" id="an"></div>
 <p id="m">60秒で何問解ける？ 正解するとちょっと時間が増える。キー 1〜4 でも答えられるよ。</p>
 <button id="go">スタート</button>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);let ac;const beep=(f,d=.08,t='sine',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
