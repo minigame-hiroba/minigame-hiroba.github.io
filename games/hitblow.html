@@ -19,6 +19,7 @@ p{margin:0;max-width:30em;text-align:center;font-size:14px;opacity:.8}
 .row{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:10px;padding:8px 14px;font:400 22px "Dela Gothic One"}
 .row small{font:700 16px "Zen Kaku Gothic New"}.H{color:#d32f2f}.B{color:#1976d2}
 #m{font:400 22px "Dela Gothic One";min-height:1.3em;color:#2e7d32;text-align:center}
+#h.on{width:min(96vw,560px);display:block}#h.on .row{font-size:17px;padding:6px 10px;margin-top:6px}
 </style></head><body>
 <h1>ヒット&ブロー</h1>
 <p>0〜9の数字が重ならない、秘密の4桁を当てよう。数字も場所も合えば<b class="H">ヒット</b>、数字だけ合えば<b class="B">ブロー</b>。</p>
@@ -26,19 +27,40 @@ p{margin:0;max-width:30em;text-align:center;font-size:14px;opacity:.8}
 <div class="pad" id="pad"></div>
 <div id="m"></div>
 <div id="h"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);let ans,inp,hist,done;
+// オンライン対戦：phase=secret→wait→play→over。秘密の数は自分の端末だけに置き、判定結果（H/B）だけを送る
+let mode='cpu',phase='',mySecret=null,meReady=0,opReady=0,turn=0,me=0,myG=[],opG=[];
 const gb=()=>{try{return+localStorage.getItem('hbB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('hbB',v)}catch(e){}};
 const init=()=>{const d=[0,1,2,3,4,5,6,7,8,9].sort(()=>Math.random()-.5);ans=d.slice(0,4);inp=[];hist=[];done=0;$('m').textContent=gb()?'ベスト '+gb()+' 回':'';draw()};
-const draw=()=>{$('cur').innerHTML=[0,1,2,3].map(i=>`<span>${inp[i]??''}</span>`).join('');
+const draw=()=>{if(mode==='online')return drawOn();$('cur').innerHTML=[0,1,2,3].map(i=>`<span>${inp[i]??''}</span>`).join('');
  $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-n="${n}" ${inp.includes(n)||done?'disabled':''}>${n}</button>`).join('')+`<button class="k" data-n="del">けす</button><button class="k" data-n="go" style="grid-column:span 3">${done?'もう一回':'これで勝負'}</button><button class="k" data-n="giv">あきらめ</button>`;
  $('h').innerHTML=hist.slice().reverse().map((h,i)=>`<div class="row"><small>${hist.length-i}回目</small>${h.g.join('')}<span><b class="H">${h.h}H</b> <b class="B">${h.b}B</b></span></div>`).join('')};
-const press=n=>{if(n==='go'){if(done){init();return}if(inp.length<4)return;const h=inp.filter((v,i)=>ans[i]===v).length,b=inp.filter(v=>ans.includes(v)).length-h;hist.push({g:inp,h,b});inp=[];
+const press=n=>{if(mode==='online')return pressOn(n);if(n==='go'){if(done){init();return}if(inp.length<4)return;const h=inp.filter((v,i)=>ans[i]===v).length,b=inp.filter(v=>ans.includes(v)).length-h;hist.push({g:inp,h,b});inp=[];
   if(h===4){done=1;const g=gb();if(!g||hist.length<g)sb(hist.length);$('m').textContent=`正解！ ${hist.length}回で当てた`+(!g||hist.length<g?'（ベスト更新）':'')}draw();return}
  if(n==='giv'){if(!done){done=1;$('m').textContent='答えは '+ans.join('');draw()}return}
  if(done)return;if(n==='del')inp.pop();else if(inp.length<4&&!inp.includes(+n))inp.push(+n);draw()};
+const HB=(sec,g)=>{const h=g.filter((v,i)=>sec[i]===v).length;return[h,g.filter(v=>sec.includes(v)).length-h]};
+const myTurn=()=>phase==='play'&&turn===me;
+const drawOn=()=>{const can=phase==='secret'||myTurn();$('cur').innerHTML=[0,1,2,3].map(i=>`<span>${inp[i]??''}</span>`).join('');
+ $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-n="${n}" ${inp.includes(n)||!can?'disabled':''}>${n}</button>`).join('')+`<button class="k" data-n="del" ${can?'':'disabled'}>けす</button><button class="k" data-n="go" style="grid-column:span 3" ${can?'':'disabled'}>${phase==='secret'?'この数を秘密にする':'これで勝負'}</button><button class="k" data-n="x" disabled>　</button>`;
+ const col=(L,t)=>`<div style="flex:1;min-width:9em"><b>${t}</b>${L.slice().reverse().map((h,i)=>`<div class="row"><small>${L.length-i}</small>${h.g.join('')}<span>${h.h==null?'…':`<b class="H">${h.h}H</b> <b class="B">${h.b}B</b>`}</span></div>`).join('')}</div>`;
+ $('h').innerHTML=phase==='secret'||phase==='wait'?(mySecret?`<p>あなたの秘密の数：<b>${mySecret.join('')}</b>（相手には見えません）</p>`:''):`<p style="margin:0 0 6px">あなたの秘密の数：<b>${mySecret.join('')}</b></p><div style="display:flex;gap:12px;flex-wrap:wrap">${col(myG,'あなたの予想')}${col(opG,'相手の予想')}</div>`};
+const msgOn=()=>{$('m').textContent=phase==='secret'?'相手に当ててもらう、秘密の4桁を決めてね':phase==='wait'?'相手が秘密の数を決めるのを待っています…':phase==='play'?(myTurn()?'あなたの番：相手の秘密の数を当てよう':'相手の番…'):$('m').textContent};
+const startPlay=()=>{phase='play';turn=0;inp=[];msgOn();drawOn()};
+const pressOn=n=>{if(n==='go'){if(inp.length<4)return;if(phase==='secret'){mySecret=inp;inp=[];meReady=1;Party.send(9999);phase='wait';if(opReady)startPlay();else{msgOn();drawOn()}return}
+  if(!myTurn())return;const g=inp;inp=[];myG.push({g,h:null,b:null});turn=1-me;Party.send(+g.join(''));msgOn();drawOn();return}
+ if(!(phase==='secret'||myTurn()))return;if(n==='del')inp.pop();else if(/^[0-9]$/.test(n)&&inp.length<4&&!inp.includes(+n))inp.push(+n);drawOn()};
+const onMoveOn=i=>{if(mode!=='online'||phase==='over')return;if(i===9999){opReady=1;if(meReady)startPlay();return}
+ if(i>=9900){const r=i-9900,h=r/10|0,b=r%10,last=myG.find(x=>x.h==null);if(!last)return;last.h=h;last.b=b;
+  if(h===4){phase='over';$('m').textContent=`正解！ ${myG.length}回で当てた。あなたの勝ち！`;Party.end()}else msgOn();drawOn();return}
+ if(phase!=='play'||turn===me)return;const g=String(i).padStart(4,'0').split('').map(Number);const[h,b]=HB(mySecret,g);opG.push({g,h,b});Party.send(9900+h*10+b);
+ if(h===4){phase='over';$('m').textContent=`当てられた… ${opG.length}回で相手の勝ち`}else{turn=me;msgOn()}drawOn()};
+const toCpu=()=>{mode='cpu';$('h').classList.remove('on');init()};
+Party.mount({game:'hitblow',max:2,after:$('h'),onStart:info=>{mode='online';$('h').classList.add('on');me=info.me;phase='secret';mySecret=null;meReady=0;opReady=0;myG=[];opG=[];inp=[];msgOn();drawOn()},
+ onMove:(i,seat,mine)=>{if(!mine)onMoveOn(i)},onLeft:()=>{if(phase!=='over'){phase='over';$('m').textContent='相手が退出しました';drawOn()}},onCpu:toCpu,onExit:toCpu});
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)press(b.dataset.n)});
 addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))press(e.key);if(e.key==='Backspace')press('del');if(e.key==='Enter')press('go')});
 init();
