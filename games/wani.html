@@ -11,7 +11,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 {
 // ワニのは：ワニの歯をひとつずつ押す。1本だけかまれる歯がある！かまれずに押せた歯の数で勝負。全部セーフなら次のワニへ
 const {cx,GW,GH}=K,B=K.best('waniB'),N=10;
-let st='title',bad,pr,score,bite,lvl;
+let st='title',bad=0,pr=Array(N).fill(0),score=0,bite=0,lvl=1;
 const tooth=i=>{const top=i<5,k=top?i:i-5;return[70+k*55,top?268:372,top]};
 const round=()=>{bad=Math.random()*N|0;pr=Array(N).fill(0);bite=0};
 const reset=()=>{score=0;lvl=1;round()};
