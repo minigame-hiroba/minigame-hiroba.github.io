@@ -14,8 +14,9 @@ const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight
 let ac;const beep=(f,d=.08,t='sine',v=.06,sl=0)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,n);if(sl)o.frequency.exponentialRampToValueAtTime(f+sl,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
 const gb=()=>{try{return+localStorage.getItem('frogB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('frogB',v)}catch(e){}};
 let st='title',f,pl,cam,hi,keys={},tilt=0,touchDir=0;
-const mk=y=>{const h=-y,r=Math.random(),mv=h>1500&&r<.25,br=h>800&&!mv&&r<.4;return{x:20+Math.random()*(GW-90),y,w:60,mv:mv?(Math.random()<.5?1:-1)*(40+Math.min(h/60,80)):0,br,sp:!br&&Math.random()<.08}};
-const reset=()=>{f={x:GW/2,y:GH-100,vx:0,vy:-700,face:1};pl=[{x:GW/2-30,y:GH-40,w:60,mv:0}];for(let y=GH-110;y>-200;y-=70)pl.push(mk(y));cam=0;hi=0};reset();
+// ls = いちばん上の「乗れる足場」の高さ。ジャンプ（約196）でとどく範囲に必ず乗れる足場を置く
+let ls=0;const mk=y=>{const h=-y,r=Math.random(),mv=h>1500&&r<.25,br=h>800&&!mv&&r<.4&&ls-y<120;if(!br)ls=y;return{x:20+Math.random()*(GW-90),y,w:60,mv:mv?(Math.random()<.5?1:-1)*(40+Math.min(h/60,80)):0,br,sp:!br&&Math.random()<.08}};
+const reset=()=>{f={x:GW/2,y:GH-100,vx:0,vy:-700,face:1};pl=[{x:GW/2-30,y:GH-40,w:60,mv:0}];ls=GH-40;for(let y=GH-110;y>-200;y-=70)pl.push(mk(y));cam=0;hi=0};reset();
 const start=()=>{try{ac=ac||new AudioContext()}catch(e){}if(st!=='play'){reset();st='play'}};
 addEventListener('pointerdown',e=>{start();touchDir=e.clientX<W/2?-1:1});addEventListener('pointerup',()=>touchDir=0);addEventListener('pointercancel',()=>touchDir=0);
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();start()}});addEventListener('keyup',e=>keys[e.code]=0);
@@ -25,7 +26,7 @@ const update=dt=>{const dir=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||ke
   f.vy=p.sp?-1150:-700;f.y=p.y;beep(p.sp?500:300,.12,'sine',.07,p.sp?700:250);break}}
  for(const p of pl){if(p.mv){p.x+=p.mv*dt;if(p.x<0||p.x>GW-p.w)p.mv*=-1}if(p.gone)p.y+=300*dt}
  const ty=f.y-GH*.45;if(ty<cam)cam=ty;hi=Math.max(hi,Math.floor((GH-100-f.y)/10));
- pl=pl.filter(p=>p.y<cam+GH+40);let top=Math.min(...pl.map(p=>p.y));while(top>cam-80){top-=60+Math.min(-top/80,55)*Math.random();pl.push(mk(top))}
+ pl=pl.filter(p=>p.y<cam+GH+40);let top=Math.min(...pl.map(p=>p.y));while(top>cam-80){top=Math.max(top-60-Math.min(-top/80,55)*Math.random(),ls-180);pl.push(mk(top))}
  if(f.y>cam+GH+40){st='over';if(hi>gb())sb(hi);beep(300,.6,'triangle',.06,-250)}};
 const frog=(x,y)=>{cx.save();cx.translate(x,y);cx.scale(f.face,1);const sq=f.vy<-400?1.12:1;cx.scale(1/sq,sq);
  cx.fillStyle='#6cc644';cx.beginPath();cx.ellipse(0,-14,17,14,0,0,7);cx.fill();cx.beginPath();cx.arc(-8,-26,7,0,7);cx.arc(8,-26,7,0,7);cx.fill();
