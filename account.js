@@ -11,13 +11,15 @@ const SC={
  kingyo:['kinB',1,'点'],daruma:['darB',1,'ステージ'],nawatobi:['nawaB',1,'回'],takoyaki:['takoB',1,'円'],shateki:['shaB',1,'点'],
  danmaku:['dmB',1,'秒',null,v=>(+v).toFixed(1)],hayauchi:['gunB',1,'人抜き'],hoops:['hoopB',1,'点'],drive:['drvB',1,'km'],bubble:['bubB',1,'点'],
  acchi:['acchiB',1,'連勝'],balloon:['balB',1,'点'],pakupaku:['pakuB',1,'cm'],asteroid:['astB',1,'点'],shiritori:['shiriB',1,'点'],
- lines:['linesB',1,'点'],iroawase:['iroB',1,'点'],stop10:['s10B',-1,'秒差',null,v=>(+v).toFixed(3)],renda:['rendaB',1,'回'],hannou:['reactB',-1,'ミリ秒']
+ lines:['linesB',1,'点'],iroawase:['iroB',1,'点'],stop10:['s10B',-1,'秒差',null,v=>(+v).toFixed(3)],renda:['rendaB',1,'回'],hannou:['reactB',-1,'ミリ秒'],
+ // 同じゲームの別モード（6番目＝そのゲームのページ名）
+ numtouchs:['ntB1',-1,'秒',null,v=>(v/1000).toFixed(2),'numtouch'],minesm:['msB1',-1,'秒',null,null,'mines'],minesh:['msB2',-1,'秒',null,null,'mines']
 };
-const NAMES={nyan:'ニャンダフル・サバイバー',block:'ブロックぽん',stack:'てっぺんタワー',cat2048:'にゃん合体',flap:'ペンギン・パタパタ',breakout:'ブロックくずしDX',snake:'はらぺこヘビ',sushi:'回転すしタイピング',shooter:'スターシューター',ninja:'にんじゃラン',frog:'ぴょんぴょんカエル',whack:'もぐらポン',stroop:'いろ判定',numtouch:'数字タッチ（ふつう）',memory:'しんけいすいじゃく',mines:'地雷さがし（初級）',rhythm:'おとタップ',catch:'フルーツキャッチ',hitblow:'ヒット&ブロー',simon:'おぼえてピカッ',match3:'ほうせきパズル',td:'おしろ防衛',bowling:'ボウリング',highway:'ハイウェイ',math:'計算バトル',pinball:'ピンボール',kingyo:'金魚すくい',daruma:'だるまさんがころんだ',nawatobi:'大なわとび',takoyaki:'たこ焼き屋さん',shateki:'射的',danmaku:'弾幕よけ',hayauchi:'早撃ちガンマン',hoops:'フリースロー',drive:'サンセットドライブ',bubble:'あわあわシューター',acchi:'あっち向いてホイ',balloon:'ふうせんパーン',pakupaku:'おさかなパクパク',asteroid:'いん石ハンター',shiritori:'しりとりバトル',lines:'カラーライン',iroawase:'いろあわせ',stop10:'10秒ストップ',renda:'連打王',hannou:'反応速度テスト'};
+const NAMES={nyan:'ニャンダフル・サバイバー',block:'ブロックぽん',stack:'てっぺんタワー',cat2048:'にゃん合体',flap:'ペンギン・パタパタ',breakout:'ブロックくずしDX',snake:'はらぺこヘビ',sushi:'回転すしタイピング',shooter:'スターシューター',ninja:'にんじゃラン',frog:'ぴょんぴょんカエル',whack:'もぐらポン',stroop:'いろ判定',numtouch:'数字タッチ（ふつう）',memory:'しんけいすいじゃく',mines:'地雷さがし（初級）',rhythm:'おとタップ',catch:'フルーツキャッチ',hitblow:'ヒット&ブロー',simon:'おぼえてピカッ',match3:'ほうせきパズル',td:'おしろ防衛',bowling:'ボウリング',highway:'ハイウェイ',math:'計算バトル',pinball:'ピンボール',kingyo:'金魚すくい',daruma:'だるまさんがころんだ',nawatobi:'大なわとび',takoyaki:'たこ焼き屋さん',shateki:'射的',danmaku:'弾幕よけ',hayauchi:'早撃ちガンマン',hoops:'フリースロー',drive:'サンセットドライブ',bubble:'あわあわシューター',acchi:'あっち向いてホイ',balloon:'ふうせんパーン',pakupaku:'おさかなパクパク',asteroid:'いん石ハンター',shiritori:'しりとりバトル',lines:'カラーライン',iroawase:'いろあわせ',stop10:'10秒ストップ',renda:'連打王',hannou:'反応速度テスト',numtouchs:'数字タッチ（シャッフル）',minesm:'地雷さがし（中級）',minesh:'地雷さがし（上級）'};
 const MAXV=10000000;
 const ROOT=location.pathname.includes('/games/')?'../':'';
 const gid=(location.pathname.match(/games\/([a-z0-9]+)\.html/)||[])[1];
-const conf=gid&&SC[gid];
+const confs=gid?Object.keys(SC).filter(g=>(SC[g][5]||g)===gid):[],conf=confs.length>0;
 const rawSet=Storage.prototype.setItem;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{rawSet.call(localStorage,k,v)}catch(e){}};
@@ -103,7 +105,7 @@ let tt;function toast(t){let e=document.querySelector('.mh-t');if(!e){e=document
 A.toast=toast;A.modal=modal;A.close=close;
 
 // ゲームページ：ベスト記録が保存されたらランキングへ
-let dT;if(conf){Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(this===localStorage&&k===conf[0]){const n=parseV(gid,String(v));if(n!=null){clearTimeout(dT);dT=setTimeout(()=>A.submit(gid,n),1500)}}}}
+const dT={};if(conf){Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(this!==localStorage)return;for(const g of confs)if(k===SC[g][0]){const n=parseV(g,String(v));if(n!=null){clearTimeout(dT[g]);dT[g]=setTimeout(()=>A.submit(g,n),1500)}}}}
 
 const badge=()=>{if(!conf||!cfgOk())return;let b=document.querySelector('.mh-b');if(!b){b=document.createElement('div');b.className='mh-b';document.body.appendChild(b)}
  b.innerHTML=`<a href="${ROOT}ranking.html?g=${gid}">🏆 ランキング</a>`+(A.user?`<button data-a="m">${esc(A.name||'…')}</button>`:'<button data-a="l">ログイン</button>');
