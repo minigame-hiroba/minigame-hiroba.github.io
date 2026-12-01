@@ -28,4 +28,4 @@ const draw=()=>{const tg=sel!=null?moves(sel).map(m=>m[0]):[];$('b').innerHTML=g
 $('b').onclick=e=>{const b=e.target.closest('.h');if(!b)return;const i=+b.dataset.i;if(sel!=null){const m=moves(sel).find(m=>m[0]===i);if(m){hist.push(g.slice());g[sel]=0;g[m[1]]=0;g[i]=1;sel=null;draw();return}}sel=g[i]===1?i:null;draw()};
 $('ud').onclick=()=>{const h=hist.pop();if(h){g=h;sel=null;draw()}};$('rs').onclick=init;init();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

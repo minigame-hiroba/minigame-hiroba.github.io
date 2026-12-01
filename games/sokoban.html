@@ -45,4 +45,4 @@ const undo=()=>{const h=hist.pop();if(!h)return;[p,boxes]=h;mv--;done=0;$('m').t
 $('ud').onclick=undo;$('rs').onclick=load;$('pv').onclick=()=>{li=(li+LV.length-1)%LV.length;load()};$('nx').onclick=()=>{li=(li+1)%LV.length;load()};
 {const cl=gc();li=0;while(cl[li]&&li<LV.length-1)li++}load();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

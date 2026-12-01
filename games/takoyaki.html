@@ -30,7 +30,7 @@ body{margin:0;min-height:100dvh;background:#f6e3c4;color:#3a2412;font-family:"Ze
 <div class="tools" id="tl"><button data-t="pour" class="on">生地を入れる</button><button data-t="flip">ひっくり返す</button><button data-t="pick">舟に取る</button></div>
 <div id="m"></div>
 <div class="ov" id="ov"><div><h2 id="oh">たこ焼き屋さん</h2><p id="od">① 生地を入れる → ② きつね色になったらひっくり返す → ③ 両面焼けたら舟に取る<br>お客さんをタップして注文の数を渡そう。焦がすと売れないよ！</p><p id="ob"></p><button id="go">開店！</button></div></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -62,4 +62,4 @@ const loop=n=>{const dt=Math.min(.1,(n-last)/1000);last=n;if(run){time-=dt;for(c
  requestAnimationFrame(loop)};
 $('go').onclick=()=>{try{ac=ac||new AudioContext()}catch(e){}init()};$('ob').textContent=gb()?'最高 '+gb()+'円':'';holes=Array(16).fill(null);tray=0;money=0;time=90;cust=[];render();requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

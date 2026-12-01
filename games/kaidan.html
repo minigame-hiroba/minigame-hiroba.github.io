@@ -6,7 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#1d2b4f;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 </style></head><body><canvas id="cv"></canvas>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 // かいだんダッシュ：次の段が左右どちらにあるかを見て ←/→ で登る。まちがえたら落ちる。のんびりしていると下から階段がくずれてくる
@@ -76,4 +76,4 @@ const draw=()=>{cx.fillStyle='#0d1428';cx.fillRect(0,0,W,H);cx.save();cx.transla
  cx.restore()};
 let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

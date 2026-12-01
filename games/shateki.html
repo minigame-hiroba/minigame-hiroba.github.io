@@ -6,7 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#2a0f12;font-family:"Yuji Syuku",serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 </style></head><body><canvas id="cv"></canvas>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=400,GH=600;let W,H,s,ox,oy;
@@ -43,4 +43,4 @@ const draw=()=>{cx.fillStyle='#2a0f12';cx.fillRect(0,0,W,H);cx.save();cx.transla
  cx.restore()};
 let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(items)update(dt);draw();requestAnimationFrame(loop)};setup();requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

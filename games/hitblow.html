@@ -27,7 +27,7 @@ p{margin:0;max-width:30em;text-align:center;font-size:14px;opacity:.8}
 <div class="pad" id="pad"></div>
 <div id="m"></div>
 <div id="h"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="party.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i);let ans,inp,hist,done;
@@ -65,4 +65,4 @@ $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!
 addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))press(e.key);if(e.key==='Backspace')press('del');if(e.key==='Enter')press('go')});
 init();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

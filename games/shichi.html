@@ -43,4 +43,4 @@ $('me').onclick=e=>{const b=e.target.closest('.c');if(!b||b.disabled)return;cons
 $('ps').onclick=()=>{if(turn!==0||busy)return;if(H[0].some(can)&&pass[0]>=3){$('log').textContent='もうパスできない！ 出せるカードを出そう';return}$('log').textContent=doPass(0);busy=1;render();setTimeout(next,500)};
 $('go').onclick=deal;H=[[],[],[],[]];B=[...Array(4)].map(()=>Array(14).fill(0));pass=[0,0,0,0];out=new Set();turn=-1;render();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

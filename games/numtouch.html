@@ -22,7 +22,7 @@ h1{font:400 30px "Dela Gothic One";margin:0}
 <div id="g"></div>
 <div class="bar"><select id="md"><option value="0">ふつう</option><option value="1">シャッフル</option></select><button id="rs">リセット</button></div>
 <div id="m"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),N=25;let n,t0,run,raf,done;
@@ -38,4 +38,4 @@ $('g').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(
  if($('md').value==='1')lay();else b.classList.add('d')});
 $('rs').onclick=reset;$('md').onchange=reset;reset();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

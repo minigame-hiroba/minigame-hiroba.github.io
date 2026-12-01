@@ -74,4 +74,4 @@ let last=performance.now(),acc=0,uiT=0;
 const loop=n=>{const dt=Math.min(.1,(n-last)/1000);last=n;acc+=dt;if(acc>=1){tick(acc);acc=0;P.last=Date.now()}uiT-=dt;if(uiT<=0){ui();uiT=.5}draw(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);
 setInterval(save,5000);addEventListener('visibilitychange',save);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

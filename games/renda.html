@@ -11,7 +11,7 @@ body{margin:0;min-height:100dvh;background:radial-gradient(#ffb347,#e8541a);colo
 #m{font-size:22px;min-height:1.4em;text-align:center}
 </style></head><body>
 <div id="t">10.0 秒</div><div id="n">0</div><button id="b">連打！</button><div id="m">ボタンをたたいた瞬間スタート（スペースキーでもOK）</div><div id="bs"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i);let n=0,t0=0,st='ready',ac;const beep=f=>{try{ac=ac||new AudioContext()}catch(e){return}const q=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.03,q);g.gain.exponentialRampToValueAtTime(1e-4,q+.04);o.connect(g).connect(ac.destination);o.start(q);o.stop(q+.05)};
@@ -22,4 +22,4 @@ const hit=()=>{if(st==='end'){if(performance.now()-t0>11500){st='ready';n=0;$('n
  n++;$('n').textContent=n;beep(300+Math.min(n,100)*6);$('b').classList.add('p');setTimeout(()=>$('b').classList.remove('p'),40)};
 $('b').addEventListener('pointerdown',e=>{e.preventDefault();hit()});addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();hit()}});
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

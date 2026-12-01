@@ -31,7 +31,7 @@ p{margin:6px 0}
 <div class="hud"><span id="tm">60 秒</span><span id="sc">0 円</span><span id="ms">ミス 0</span></div>
 <input id="inp" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
 <div class="ov" id="ov"><div><h2 id="oh">回転すしタイピング</h2><p id="od">ネタの名前をローマ字で打とう。60秒でいくら分食べられる？<br>「し」は shi / si、「ん」は nn など、いろんな打ち方OK。</p><p id="ob"></p><button id="go">スタート（スペース）</button></div></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -69,4 +69,4 @@ addEventListener('keydown',e=>{if(!run){if(e.code==='Space'){e.preventDefault();
 document.body.addEventListener('pointerdown',()=>{if(run)$('inp').focus()});
 nextW();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

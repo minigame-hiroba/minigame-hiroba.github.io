@@ -47,4 +47,4 @@ Party.mount({game:'kurohige',max:4,after:$('m'),onStart:i=>{on=true;me=i.me;pl=i
  onLeft:seat=>{if(!on)return;const t=pl.findIndex(p=>p.s===seat);if(t<0)return;pl[t].gone=true;if(done)return;if(pl.filter(p=>!p.gone).length<2){done=1;$('m').textContent='みんな退出しました';return}if(t===turn){adv();$('m').textContent=turnMsg()}},
  onCpu:toLocal,onExit:toLocal});requestAnimationFrame(draw);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

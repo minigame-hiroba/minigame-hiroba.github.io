@@ -45,4 +45,4 @@ const draw=()=>{const hz=H/2;let g=cx.createLinearGradient(0,0,0,hz);g.addColorS
  if(done){cx.fillStyle='#000a';cx.fillRect(0,0,W,H);cx.textAlign='center';cx.fillStyle='#ffd23f';cx.font='36px DotGothic16';cx.fillText('脱出成功！',W/2,H/2-10);cx.fillStyle='#fff';cx.font='16px DotGothic16';cx.fillText('どれか押すと次の階へ（迷路が広くなる）',W/2,H/2+24)}};
 gen();let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

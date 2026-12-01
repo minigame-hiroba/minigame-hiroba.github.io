@@ -26,7 +26,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 <div class="ui"><div id="sc">0</div><div id="msg"></div></div>
 <div class="ov on" id="ovS"><h2>てっぺんタワー</h2><p>タップ（クリック・スペース）で板を落として積み上げよう。<br>ずれた分は切り落とされる。ぴったり重ねるとボーナス！</p><p id="best"></p><p>タップでスタート</p></div>
 <div class="ov" id="ovE"><h2 id="eh">0 段</h2><p id="eb"></p><p>タップでもう一回</p></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
@@ -81,5 +81,5 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();drop()});
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)drop()}});
 }
 </script>
-</body>
+<script src="back.js?v=1"></script></body>
 </html>

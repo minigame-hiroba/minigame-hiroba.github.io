@@ -25,7 +25,7 @@ p{margin:0;text-align:center;max-width:30em}
 <div class="btns" id="bt"></div>
 <p id="msg">表示された<b>文字の色</b>を答えてね（文字の意味じゃないよ）。30秒で何問いける？<br>キーボードは 1〜4。</p>
 <button id="go">スタート</button>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),C=[['あか','#e53935'],['あお','#1e63d6'],['みどり','#2e9e45'],['きいろ','#e8b100']];
@@ -41,4 +41,4 @@ addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key))pick(+e.key-1)});
 $('go').onclick=()=>{try{ac=ac||new AudioContext()}catch(e){}score=0;combo=0;t=T;run=1;$('go').hidden=true;$('msg').textContent='';$('s').textContent='0 点';next();let l=performance.now();
  const lp=n=>{t-=(n-l)/1000;l=n;$('b').style.width=Math.max(0,t/T*100)+'%';if(t<=0){run=0;const b=gb();if(score>b)sb(score);$('w').textContent='終了';$('w').style.color='';$('msg').textContent=`${score} 点！　ベスト ${Math.max(b,score)} 点${score>b?'（更新！）':''}`;$('go').textContent='もう一回';$('go').hidden=false;return}requestAnimationFrame(lp)};requestAnimationFrame(lp)};
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

@@ -7,7 +7,7 @@ html,body{margin:0;height:100%;font-family:"Dela Gothic One",sans-serif;user-sel
 #s{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff;cursor:pointer;transition:background .05s;padding:20px}
 #s h1{font-size:clamp(34px,9vw,64px);margin:0}#s p{font-size:18px;margin:10px 0}
 </style></head><body><div id="s"><div><h1 id="h">反応速度テスト</h1><p id="p">画面をタップしてスタート。<br>赤→緑に変わったら、すぐタップ！（5回の平均）</p></div></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),S=$('s');let st='idle',tm,t0,res=[];S.style.background='#2b5fd9';
@@ -19,4 +19,4 @@ const tap=()=>{if(st==='idle'||st==='res'){res=[];wait()}else if(st==='wait'){cl
    $('p').innerHTML=`${res.join(' / ')}<br>${av<200?'アスリート級！':av<250?'かなり速い！':av<300?'ふつうより速め':av<350?'ふつう':'もう少し！'}　ベスト ${Math.min(b||av,av)}ミリ秒<br>タップでもう一回`}}else if(st==='mid')wait()};
 S.addEventListener('pointerdown',e=>{e.preventDefault();tap()});addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();tap()}});
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

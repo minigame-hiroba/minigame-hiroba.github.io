@@ -45,4 +45,4 @@ addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key))put(+e.key);if(e.key==='
  const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();sel=sel<0?40:(sel+d+81)%81;draw()}});
 $('nw').onclick=gen;$('lv').onchange=gen;gen();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

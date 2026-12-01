@@ -50,4 +50,4 @@ const draw=()=>{if(!S||!ends)return;const c=S/N;cx.fillStyle='#1c1f26';cx.fillRe
  ends.forEach((e,i)=>e.forEach(([x,y])=>{cx.fillStyle=COL[i];cx.beginPath();cx.arc((x+.5)*c,(y+.5)*c,c*.36,0,7);cx.fill();cx.fillStyle='#0008';cx.font=`${c*.38}px "Dela Gothic One"`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(i+1,(x+.5)*c,(y+.53)*c)}))};
 $('nw').onclick=gen;$('n').onchange=gen;$('rs').onclick=()=>{paths=ends.map(()=>[]);solved=0;$('m').textContent='';draw()};gen();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

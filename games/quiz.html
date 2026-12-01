@@ -41,4 +41,4 @@ $('cats').onclick=e=>{const b=e.target.closest('button');if(b)start(b.dataset.k)
 $('ans').onclick=e=>{const b=e.target.closest('button');if(!b||lock)return;lock=1;const a=qs[qi][1];if(b.textContent===a){b.classList.add('ok');score++;$('hk').innerHTML='<div class="hanko">正解</div>';beep(880);setTimeout(()=>beep(1100),90)}else{b.classList.add('ng');[...$('ans').children].find(x=>x.textContent===a).classList.add('ok');beep(200,.3,'sawtooth')}
  setTimeout(()=>{qi++;if(qi<10)show();else{const b2=best(cat);if(score>b2)setBest(cat,score);$('q').textContent=`${score} / 10 問正解`;$('sub').textContent=cat+'　結果';$('ans').innerHTML='';$('hk').innerHTML=score>=8?'<div class="hanko">免許<br></div>':'';$('res').textContent=score===10?'満点！ 師範代の腕前':score>=8?'お見事！ 免許皆伝':score>=5?'なかなかの腕前':'修行あるのみ！';cats()}},1100)};
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

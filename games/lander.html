@@ -36,4 +36,4 @@ const draw=dt=>{cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.fillStyle='#fff';for
  if(st==='crash'){cx.font='28px DotGothic16';cx.fillStyle='#ff6a5a';cx.fillText('墜落…',W/2,H*.35);cx.font='15px DotGothic16';cx.fillText(`得点 ${score}　タップで最初から`,W/2,H*.41)}};
 let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1" data-pos="tr"></script></body></html>

@@ -9,7 +9,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #go{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);width:min(70vw,300px);height:80px;border:0;border-radius:40px;background:#c0392b;color:#fff;font:400 30px "Yuji Syuku";box-shadow:0 6px 0 #7a1f16;touch-action:none}
 #go.on{transform:translate(-50%,4px);box-shadow:0 2px 0 #7a1f16}
 </style></head><body><canvas id="cv"></canvas><button id="go">おして すすむ</button>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),btn=document.getElementById('go');let W,H;
@@ -40,4 +40,4 @@ const draw=()=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f28a
  else{cx.fillText(st==='title'?'だるまさんがころんだ':msg,W/2,H*.15);cx.font='16px "Zen Maru Gothic"';cx.fillText(st==='title'?'ボタン（スペース）を押している間すすむ。鬼がふり向いたら手をはなす！':'ボタンを押して'+(st==='clear'?'次のレベルへ':'もう一回'),W/2,H*.21);cx.fillText(`ベスト レベル${gb()}`,W/2,H*.25)}};
 let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

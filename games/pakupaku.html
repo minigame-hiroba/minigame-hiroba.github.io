@@ -6,7 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0a3a6a;font-family:"Mochiy Pop One",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 </style></head><body><canvas id="cv"></canvas>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H;
@@ -37,4 +37,4 @@ const draw=()=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a8a
  if(st==='over'){cx.font=`${z}px "Mochiy Pop One"`;cx.fillText('パクッ！ 食べられた',W/2,H*.42);cx.font='17px "Mochiy Pop One"';cx.fillText(`大きさ ${Math.round(P.r)}　最高 ${gb()}　タップでもう一回`,W/2,H*.5)}};
 let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

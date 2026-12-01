@@ -33,4 +33,4 @@ $('f').onsubmit=e=>{e.preventDefault();if($('ok').disabled)return;const v=+$('in
  if(v===ans){$('m').textContent=`正解！ ${ans}`;$('m').style.color='#8ae68a';[660,880].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*100));if(l===lvl&&lvl<LV.length-1){lvl++;try{localStorage.setItem('anzL',lvl)}catch(x){}}if(l<LV.length-1)$('lv').value=Math.min(l+1,LV.length-1);fill();$('lv').value=Math.min(l+1,LV.length-1)}
  else{$('m').textContent=`ざんねん… 答えは ${ans}`;$('m').style.color='#ff8a8a';beep(200,.3,'sawtooth')}$('sc').textContent=ans};
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

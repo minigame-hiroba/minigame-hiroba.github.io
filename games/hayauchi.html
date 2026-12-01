@@ -6,7 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#d9773a;font-family:"Dela Gothic One",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 </style></head><body><canvas id="cv"></canvas>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=2"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H;
@@ -52,4 +52,4 @@ const draw=()=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3a1a
  if(st==='res'){T(msg,H*.2,z*.48);if(on)T(over?'右上の「オンライン」から「やめる」で終了':'つぎのラウンドへ…',H*.42,z*.36);else T(winner==='me'?(lv<FOES.length-1?'タップで次の相手へ':'タップでタイトルへ'):winner==='early'?'タップでやり直し':'タップで最初から',H*.36,z*.4)}};
 let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

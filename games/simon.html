@@ -17,7 +17,7 @@ p{margin:0;opacity:.75;font-size:14px}
 <h1>おぼえてピカッ</h1>
 <div id="t"><button class="q" data-i="0"></button><button class="q" data-i="1"></button><button class="q" data-i="2"></button><button class="q" data-i="3"></button><div id="c">スタート</div></div>
 <p id="m">光った順番をおぼえて、同じ順に押そう。キー 1〜4 でもOK</p>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=2"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),Q=[...document.querySelectorAll('.q')],F=[329.6,261.6,220,164.8];
@@ -39,4 +39,4 @@ const toCpu=()=>{on=false;gen++;live=0;busy=1;$('c').textContent='スタート'}
 Party.mount({game:'simon',max:4,after:$('m'),onStart:i=>{on=true;seed=i.seed||1;rd=0;$('m').textContent='みんな同じ順番で勝負！';ready()},onCpu:toCpu,onExit:toCpu,
  race:{dir:1,fmt:v=>'レベル '+v,onRound:()=>{rd++;ready()}}});
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

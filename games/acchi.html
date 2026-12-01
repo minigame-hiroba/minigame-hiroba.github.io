@@ -13,7 +13,7 @@ body{margin:0;min-height:100dvh;background:#ffe27a;color:#3a2a12;font-family:"Mo
 #sc{font-size:16px}
 </style></head><body>
 <div id="sc"></div><canvas id="cv"></canvas><div id="m">じゃんけん…</div><div class="row" id="r"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="party.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d');let S;
@@ -60,4 +60,4 @@ const draw=()=>{if(!S){requestAnimationFrame(draw);return}const t=performance.no
  requestAnimationFrame(draw)};
 btns(HN);sc();requestAnimationFrame(draw);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

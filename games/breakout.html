@@ -13,7 +13,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <canvas id="cv"></canvas>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');
@@ -77,5 +77,5 @@ lv=1;lives=3;score=0;items=[];parts=[];wideT=slowT=0;balls=[];build();serve();
 let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
 </script>
-</body>
+<script src="back.js?v=1"></script></body>
 </html>

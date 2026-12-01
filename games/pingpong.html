@@ -39,4 +39,4 @@ const draw=()=>{cx.fillStyle='#c8c08a';cx.fillRect(0,0,W,H);cx.save();cx.transla
  cx.restore()};
 let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000)||.016;last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

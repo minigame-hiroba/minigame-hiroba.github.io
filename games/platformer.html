@@ -90,4 +90,4 @@ const draw=()=>{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6ec6
  if(st==='over'){TT('ゲームオーバー',W/2,H*.35,'center',36);TT('タップで最初から',W/2,H*.43,'center',18)}};
 load();let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1" data-pos="tr"></script></body></html>

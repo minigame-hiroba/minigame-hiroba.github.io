@@ -48,4 +48,4 @@ Online.mount({game:'hasami',after:$('m'),onStart:side=>setMode('online',side),
  onMove:m=>{if(mode!=='online'||over||turn===me)return;const f=Math.floor(m/81),t=m%81;if(!(m>=0&&m<6561)||b[f]!==-me||!moves(b,f).includes(t))return;doMove(f,t,-me);if(end())return;turn=me;$('m').textContent='あなたの番'},
  onLeft:()=>{over=1},onCpu:()=>setMode('cpu'),onExit:()=>setMode('cpu')});
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

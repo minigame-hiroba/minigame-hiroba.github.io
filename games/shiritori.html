@@ -18,7 +18,7 @@ form{display:flex;gap:8px;width:min(100%,520px);padding:10px}input{flex:1;font:4
 <div id="log"></div>
 <div id="cd" hidden></div>
 <form id="f"><input id="in" placeholder="ひらがなで入力" autocomplete="off"><button>出す</button></form>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=2"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -62,4 +62,4 @@ Party.mount({game:'shiritori',max:4,after:$('f'),onStart:goOn,onMove:onMv,onCpu:
  onLeft:seat=>{if(!on)return;const t=pl.findIndex(p=>p.s===seat);if(t<0)return;pl[t].gone=true;if(over)return;say(`${Party.nameOf(seat)}が退出しました`,'sys');
   if(pl.filter(p=>!p.gone).length<2){over=1;clearInterval(tmr);$('cd').innerHTML='';$('nx').textContent='相手がいなくなりました';return}if(t===turn){adv();showTurn()}}});
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

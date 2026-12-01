@@ -6,7 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#1a1f3a;font-family:"Zen Maru Gothic",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
 </style></head><body><canvas id="cv"></canvas>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');let W,H,PX,PY,PW,PH;
@@ -45,4 +45,4 @@ const draw=()=>{cx.fillStyle='#1a1f3a';cx.fillRect(0,0,W,H);
  if(st!=='play'){cx.fillStyle='#0008';cx.fillRect(PX,PY,PW,PH);cx.fillStyle='#fff';cx.font='16px "Zen Maru Gothic"';const L=st==='title'?['押して水に入れ、金魚の下で離すとすくえる','長く水に入れたり動かしすぎると破れるよ','赤1点・黒3点・金5点','タップではじめる'+(gb()?`（ベスト ${gb()}点）`:'')]:[`ポイが破れた！ ${got}匹・${pts}点`,`ベスト ${gb()}点`,'タップでもう一回'];L.forEach((l,i)=>cx.fillText(l,W/2,PY+PH*.4+i*28))}};
 let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

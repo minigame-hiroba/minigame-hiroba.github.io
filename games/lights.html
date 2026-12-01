@@ -27,4 +27,4 @@ const make=()=>{do{g=Array(25).fill(0);const n=Math.min(3+lv,15);for(let k=0;k<n
 $('g').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||g.every(v=>!v))return;flip(g,+b.dataset.i);mv++;$('mv').textContent=mv+' 手';draw();if(g.every(v=>!v)){$('m').textContent=`消灯！ ${mv}手でクリア`;setTimeout(()=>{lv++;make()},1400)}});
 $('rs').onclick=()=>{g=start.slice();mv=0;$('mv').textContent='0 手';draw()};$('sk').onclick=()=>{lv++;make()};make();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

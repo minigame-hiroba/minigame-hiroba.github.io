@@ -47,4 +47,4 @@ $('g').addEventListener('pointermove',e=>{if(!sel)return;const i=idx(e);if(i!=nu
 $('g').addEventListener('pointerup',()=>{if(!sel)return;const p=path(sel.a,sel.cur);sel=null;if(p){const k=p.join(),kr=p.slice().reverse().join();const w=words.find(w=>!found.includes(w)&&(w.cells.join()===k||w.cells.join()===kr));if(w){found.push(w);if(found.length===words.length){clearInterval(tk);$('m').textContent=`ぜんぶ見つけた！ ${Math.floor((Date.now()-t0)/1000)}秒`}}}draw()});
 $('nw').onclick=gen;$('th').onchange=gen;gen();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

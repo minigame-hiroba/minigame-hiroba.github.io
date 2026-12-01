@@ -51,4 +51,4 @@ const draw=()=>{if(!S){requestAnimationFrame(draw);return}cx.fillStyle='#3f8a3a'
  requestAnimationFrame(draw)};
 let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(st==='play')update(dt);requestAnimationFrame(loop)};load();st='title';requestAnimationFrame(loop);requestAnimationFrame(draw);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

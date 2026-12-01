@@ -34,4 +34,4 @@ $('b').addEventListener('click',e=>{const t=e.target.closest('.t');if(t)slide(+t
 addEventListener('keydown',e=>{const d={ArrowUp:N,ArrowDown:-N,ArrowLeft:1,ArrowRight:-1}[e.code];if(d==null)return;e.preventDefault();const z=a.indexOf(0),j=z+d;if(j<0||j>=N*N||(Math.abs(d)===1&&(j/N|0)!==(z/N|0)))return;slide(j)});
 $('sh').onclick=shuffle;$('n').onchange=shuffle;shuffle();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

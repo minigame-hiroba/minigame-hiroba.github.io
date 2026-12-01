@@ -20,7 +20,7 @@ p{margin:0;font-size:13px;opacity:.75;text-align:center;padding:0 12px}
 <div class="top"><span id="s">スコア 0</span><span id="b">ベスト 0</span></div>
 <canvas id="cv"></canvas>
 <p>矢印キー／WASD、スマホはスワイプで向きを変える。金のりんごは3倍！</p>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d'),N=18;
@@ -56,5 +56,5 @@ reset();let last=performance.now();
 const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(st==='play'){acc+=dt;while(acc>=step&&st==='play'){acc-=step;tick()}}draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
 </script>
-</body>
+<script src="back.js?v=1"></script></body>
 </html>

@@ -63,4 +63,4 @@ const draw=()=>{if(!W)return;const sky=cx.createLinearGradient(0,0,0,H*.4);sky.a
  if(msgT>0){cx.fillStyle='#fff';cx.strokeStyle='#20302c';cx.lineWidth=4;cx.strokeText(msg,W/2,H*.25);cx.fillText(msg,W/2,H*.25);if(st==='result'){cx.font=`${Math.max(12,W*.032)}px "Mochiy Pop One"`;cx.strokeText('タップでもう一度投げる',W/2,H*.31);cx.fillText('タップでもう一度投げる',W/2,H*.31)}}};
 let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

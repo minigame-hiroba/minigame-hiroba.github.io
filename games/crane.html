@@ -56,4 +56,4 @@ const draw=()=>{if(!s)return;cx.fillStyle='#ff7aa2';cx.fillRect(0,0,GW,GH);cx.fi
 cv.addEventListener('pointerdown',()=>{if(coins<=0&&phase==='idle'){coins=10;msgT=0;upd()}});
 let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};upd();requestAnimationFrame(loop);
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

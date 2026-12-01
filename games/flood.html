@@ -28,4 +28,4 @@ const fill=c=>{const o=g[0];if(c===o||done)return;const st=[0],seen=new Set([0])
 $('cs').innerHTML=C.map((c,i)=>`<button style="background:${c}" data-c="${i}" aria-label="色${i+1}"></button>`).join('');$('cs').onclick=e=>{const b=e.target.closest('button');if(b)fill(+b.dataset.c)};
 addEventListener('keydown',e=>{if(/^[1-6]$/.test(e.key))fill(+e.key-1)});$('nw').onclick=init;$('sz').onchange=init;init();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

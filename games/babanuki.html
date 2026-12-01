@@ -48,4 +48,4 @@ const step=()=>{const left=[0,1,2,3].filter(alive);if(left.length<=1){const lose
 $('pick').onclick=e=>{const b=e.target.closest('button');if(!b||turn!==0||busy)return;busy=1;const src=from(0);$('log').textContent=draw(0,src,+b.dataset.k);turn=nextAlive(0);render();setTimeout(step,700)};
 $('go').onclick=()=>{deal();turn=0;step()};H=[[],[],[],[]];render();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

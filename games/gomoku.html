@@ -47,4 +47,4 @@ Online.mount({game:'gomoku',after:$('m'),onStart:side=>setMode('online',side),
  onMove:i=>{if(mode!=='online'||over||turn===me)return;const x=i%N,y=i/N|0;if(!(i>=0&&i<N*N)||b[y][x])return;place(x,y,3-me);turn=me;if(!over)$('m').textContent=`あなたの番（${me===1?'黒':'白'}）`},
  onLeft:()=>{over=1},onCpu:()=>setMode('cpu'),onExit:()=>setMode('cpu')});
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

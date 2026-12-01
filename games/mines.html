@@ -24,7 +24,7 @@ p{margin:0;font-size:13px;opacity:.75;text-align:center}
 <button id="fl">旗モード：OFF</button><button id="nw">新しく</button><span id="info"></span></div>
 <div id="b"></div><div id="m"></div>
 <p>タップで掘る。旗は右クリック／長押し／旗モードで。数字の周りの旗が足りていれば数字タップで一気に掘れます。</p>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i);let C,R,M,mines,open,flag,first,over,flagMode=0,t0,tk;
@@ -51,4 +51,4 @@ $('b').addEventListener('contextmenu',e=>{e.preventDefault();const k=e.target.cl
 $('fl').onclick=()=>{flagMode^=1;$('fl').textContent='旗モード：'+(flagMode?'ON':'OFF');$('fl').classList.toggle('on',!!flagMode)};
 $('nw').onclick=init;$('lv').onchange=init;init();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>

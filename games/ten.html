@@ -36,4 +36,4 @@ $('ops').onclick=e=>{const b=e.target.closest('button');if(b&&sel!==null){selOp=
 $('ud').onclick=()=>{const h=hist.pop();if(h){cards=h;sel=null;selOp=null;draw()}};
 $('hn').onclick=()=>{$('m').textContent='こたえの例：'+solve(q.map(n=>({v:fr(n),s:String(n)}))).replace(/^\(|\)$/g,'')+' = 10'};$('nx').onclick=newQ;newQ();
 }
-</script></body></html>
+</script><script src="back.js?v=1"></script></body></html>
