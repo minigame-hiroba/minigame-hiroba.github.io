@@ -17,7 +17,7 @@
         "over": { ".validate": "newData.isBoolean()" },
         "left": { "$role": { ".validate": "newData.isBoolean() && ($role === 'host' || $role === 'guest')" } },
         "moves": {
-          "$m": { ".validate": "newData.child('by').val() === auth.uid && newData.child('i').isNumber() && newData.child('i').val() >= -1 && newData.child('i').val() < 64" }
+          "$m": { ".validate": "newData.child('by').val() === auth.uid && newData.child('i').isNumber() && newData.child('i').val() >= -1 && newData.child('i').val() < 10000" }
         },
         "stamps": {
           "$s": { ".validate": "newData.child('by').val() === auth.uid && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() < 5" }
