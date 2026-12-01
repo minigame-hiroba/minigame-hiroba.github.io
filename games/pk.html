@@ -6,29 +6,42 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2a;font-family:"Dela Gothic One",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 </style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=400,GH=600;let W,H,s,ox,oy;
 const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
 let ac;const beep=(f,d=.1,t='square',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
 const GX=70,GY=150,GWD=260,GHT=120;
-let st='title',round,res,mode,ball,keeper,aim=null,phase,msg='',msgT=0,t=0,cpuShot;
+let st='title',round,res,mode,ball,keeper,aim=null,phase,msg='',msgT=0,t=0,cpuShot,on=false,me=0,mine=[],opp=[],kidx=0,tmo;
 const start=()=>{try{ac=ac||new AudioContext()}catch(e){}round=0;res=[[],[]];next()};
 const next=()=>{const n0=res[0].length,n1=res[1].length,g0=res[0].filter(v=>v).length,g1=res[1].filter(v=>v).length;
- if(n0===n1){const r=Math.max(0,5-n0);if((n0<5&&(g0>g1+r||g1>g0+r))||(n0>=5&&g0!==g1)){st='over';msg=g0>g1?'あなたのチームの勝ち！':'負けてしまった…';msgT=99;return}}
+ if(n0===n1){const r=Math.max(0,5-n0);if((n0<5&&(g0>g1+r||g1>g0+r))||(n0>=5&&g0!==g1)){st='over';msg=g0>g1?'あなたのチームの勝ち！':'負けてしまった…';msgT=99;if(on)Party.end();return}}
+ if(on){mode=kidx%2===me?'kick':'keep';st='play';phase='aim';ball={x:200,y:470,z:0,tx:0,ty:0,t:0};keeper={x:200,dive:0,dir:0,h:0};aim=null;clearTimeout(tmo);
+  tmo=setTimeout(()=>{if(on&&st==='play'&&phase==='aim'){aim=null;if(mode==='kick')sendKick(GX+20+Math.random()*(GWD-40),GY+15+Math.random()*(GHT-25));else sendKeep(90+Math.random()*220,Math.random()<.5?GY+30:GY+90)}},10000);pump();return}
  mode=n0===n1?'kick':'keep';st='play';phase='aim';ball={x:200,y:470,z:0,tx:0,ty:0,t:0};keeper={x:200,dive:0,dir:0,h:0};aim=null;
  if(mode==='keep'){const r=Math.random();cpuShot={x:GX+20+Math.random()*(GWD-40),y:GY+15+Math.random()*(GHT-25),miss:r<.12};phase='wait';setTimeout(()=>{if(st==='play'&&phase==='wait'){phase='shoot';shoot(cpuShot.x+(cpuShot.miss?(Math.random()<.5?-1:1)*180:0),cpuShot.y-(cpuShot.miss?40:0))}},1200+Math.random()*900)}};
 const shoot=(tx,ty)=>{ball.tx=tx;ball.ty=ty;ball.t=0;phase='fly';beep(150,.15,'square',.06);
  if(mode==='kick'){const guess=Math.random()<.55?(tx-200):(Math.random()-.5)*260;keeper.dir=Math.sign(guess);keeper.target=200+Math.max(-110,Math.min(110,guess*(.6+Math.random()*.5)));keeper.h=Math.random()<.5?40:0}};
+// オンライン：キッカーはねらう場所、キーパーは飛ぶ場所を同時に決めて送り、両方そろったら判定
+const sendKick=(tx,ty)=>{phase='sent';tx=Math.max(-299,Math.min(699,Math.round(tx)));ty=Math.max(-299,Math.min(699,Math.round(ty)));Party.send(1e6+(tx+300)*1000+(ty+300))};
+const sendKeep=(x,y)=>{phase='sent';const kx=Math.round(Math.max(90,Math.min(310,x))),h=y<GY+60?1:0;keeper.target=kx;keeper.h=h?40:0;beep(300,.05);Party.send(2e6+kx*10+h)};
+const pump=()=>{if(!on||st!=='play'||(phase!=='aim'&&phase!=='sent'))return;if(kidx<mine.length&&kidx<opp.length){const a=mine[kidx],b=opp[kidx];kidx++;clearTimeout(tmo);
+  const kv=a<2e6?a:b,gv=a<2e6?b:a,k=kv-1e6,g=gv-2e6;keeper.target=Math.floor(g/10);keeper.h=g%10?40:0;
+  ball.tx=Math.floor(k/1000)-300;ball.ty=k%1000-300;ball.t=0;phase='fly';beep(150,.15,'square',.06)}};
+const goOnline=i=>{on=true;me=i.me;res=[[],[]];mine=[];opp=[];kidx=0;msgT=0;next()};
+const toCpu=()=>{on=false;clearTimeout(tmo);st='title';res=null;msgT=0};
+Party.mount({game:'pk',max:2,float:true,onStart:goOnline,onMove:(i,seat,m)=>{if(!on)return;(m?mine:opp).push(i);pump()},
+ onLeft:()=>{if(on&&st!=='over'){st='over';msg='相手が退出しました';msgT=99;clearTimeout(tmo)}},onCpu:toCpu,onExit:toCpu});
 const pt=e=>[(e.clientX-ox)/s,(e.clientY-oy)/s];
-addEventListener('pointerdown',e=>{if(st!=='play'){start();return}const[x,y]=pt(e);if(mode==='kick'&&phase==='aim')aim={x,y};if(mode==='keep'&&(phase==='wait'||phase==='shoot'||phase==='fly')&&!keeper.target){keeper.target=Math.max(90,Math.min(310,x));keeper.h=y<GY+60?40:0;beep(300,.05)}});
+addEventListener('pointerdown',e=>{if(on){try{ac=ac||new AudioContext()}catch(e){}if(st!=='play'||phase!=='aim')return;const[x,y]=pt(e);if(mode==='kick')aim={x,y};else sendKeep(x,y);return}if(st!=='play'){start();return}const[x,y]=pt(e);if(mode==='kick'&&phase==='aim')aim={x,y};if(mode==='keep'&&(phase==='wait'||phase==='shoot'||phase==='fly')&&!keeper.target){keeper.target=Math.max(90,Math.min(310,x));keeper.h=y<GY+60?40:0;beep(300,.05)}});
 addEventListener('pointermove',e=>{if(aim){const[x,y]=pt(e);aim.x=x;aim.y=y}});
-addEventListener('pointerup',()=>{if(!aim)return;const tx=aim.x+(Math.random()-.5)*30,ty=Math.min(aim.y,GY+GHT-6)+(Math.random()-.5)*20;aim=null;shoot(tx,ty)});
+addEventListener('pointerup',()=>{if(!aim)return;const tx=aim.x+(Math.random()-.5)*30,ty=Math.min(aim.y,GY+GHT-6)+(Math.random()-.5)*20;aim=null;if(on)sendKick(tx,ty);else shoot(tx,ty)});
 const update=dt=>{t+=dt;msgT-=dt;if(st!=='play')return;if(keeper.target!=null){keeper.x+=(keeper.target-keeper.x)*Math.min(1,dt*9)}
  if(phase==='fly'){ball.t+=dt*1.6;const k=Math.min(1,ball.t);ball.x=200+(ball.tx-200)*k;ball.y=470+(ball.ty-470)*k;ball.z=Math.sin(k*Math.PI)*20;
-  if(k>=1){phase='done';const inGoal=ball.tx>GX&&ball.tx<GX+GWD&&ball.ty>GY&&ball.ty<GY+GHT,saved=inGoal&&Math.abs(ball.tx-keeper.x)<48&&Math.abs(ball.ty-(GY+GHT-30-keeper.h))<55;
+  if(k>=1){phase='done';const inGoal=ball.tx>GX&&ball.tx<GX+GWD&&ball.ty>GY&&ball.ty<GY+GHT,saved=inGoal&&Math.abs(ball.tx-(on?keeper.target:keeper.x))<48&&Math.abs(ball.ty-(GY+GHT-30-keeper.h))<55;
    const goal=inGoal&&!saved,side=mode==='kick'?0:1;res[side].push(goal?1:0);msg=goal?'ゴール！':saved?'セーブ！':'はずれ…';msgT=1.4;
-   if((mode==='kick')===goal)[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*90));else beep(200,.4,'sawtooth');setTimeout(next,1500)}}};
+   if((mode==='kick')===goal)[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*90));else beep(200,.4,'sawtooth');setTimeout(()=>{if(st==='play')next()},1500)}}};
 const draw=()=>{cx.fillStyle='#0d1b2a';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
  cx.fillStyle='#1b2a44';cx.fillRect(0,0,GW,120);for(let i=0;i<4;i++){cx.fillStyle='#fffbe0';cx.shadowColor='#fff';cx.shadowBlur=30;cx.fillRect(30+i*110,20,40,10);cx.shadowBlur=0}
  cx.fillStyle='#2a3a5a';for(let i=0;i<80;i++){cx.fillStyle=['#e53935','#1e63d6','#fff','#ffd23f'][i%4];cx.fillRect((i*29)%GW,60+(i*7)%50,4,6)}
@@ -42,10 +55,10 @@ const draw=()=>{cx.fillStyle='#0d1b2a';cx.fillRect(0,0,W,H);cx.save();cx.transla
   if(aim){cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(200,470);cx.lineTo(aim.x,aim.y);cx.stroke();cx.setLineDash([]);cx.beginPath();cx.arc(aim.x,aim.y,12,0,7);cx.stroke()}}
  cx.fillStyle='#fff';cx.font='14px "Dela Gothic One"';cx.textAlign='left';if(res){[['あなた',res[0]],['相手',res[1]]].forEach(([n,r],i)=>{cx.fillStyle='#fff';cx.fillText(n,10,560+i*22-20);r.forEach((v,j)=>{cx.fillStyle=v?'#5bd16b':'#e53935';cx.beginPath();cx.arc(80+j*20,555+i*22-20,7,0,7);cx.fill()})})}
  cx.textAlign='center';cx.fillStyle='#fff';
- if(st==='play'){cx.font='16px "Dela Gothic One"';cx.fillText(mode==='kick'?(phase==='aim'?'ゴールのねらう場所までドラッグして離す':''):'相手のシュート！ 飛ぶ方向をタップしてセーブ',GW/2,140)}
- if(msgT>0){cx.font='40px "Dela Gothic One"';cx.strokeStyle='#0d1b2a';cx.lineWidth=7;cx.strokeText(msg,GW/2,GH/2+40);cx.fillText(msg,GW/2,GH/2+40)}
+ if(st==='play'){cx.font='16px "Dela Gothic One"';cx.fillText(phase==='sent'?'相手を待っています…':mode==='kick'?(phase==='aim'?'ゴールのねらう場所までドラッグして離す':''):phase==='fly'||phase==='done'?'':on?'相手がける！ 飛ぶ方向をタップしてセーブ':'相手のシュート！ 飛ぶ方向をタップしてセーブ',GW/2,140)}
+ if(msgT>0){cx.font=(msg.length>8?30:40)+'px "Dela Gothic One"';cx.strokeStyle='#0d1b2a';cx.lineWidth=7;cx.strokeText(msg,GW/2,GH/2+40);cx.fillText(msg,GW/2,GH/2+40)}
  if(st==='title'){cx.font='40px "Dela Gothic One"';cx.fillText('PK戦',GW/2,GH/2);cx.font='15px "Dela Gothic One"';cx.fillText('キッカーとキーパーを交互に。5本勝負',GW/2,GH/2+34);cx.fillText('タップでスタート',GW/2,GH/2+62)}
- if(st==='over'){cx.font='15px "Dela Gothic One"';cx.fillText('タップでもう一回',GW/2,GH/2+80)}
+ if(st==='over'){cx.font='15px "Dela Gothic One"';cx.fillText(on?'右上の「オンライン」から「やめる」で終了':'タップでもう一回',GW/2,GH/2+80)}
  cx.restore()};
 let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 }
