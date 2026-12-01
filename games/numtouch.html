@@ -22,7 +22,7 @@ h1{font:400 30px "Dela Gothic One";margin:0}
 <div id="g"></div>
 <div class="bar"><select id="md"><option value="0">ふつう</option><option value="1">シャッフル</option></select><button id="rs">リセット</button></div>
 <div id="m"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
 <script>
 {
 const $=i=>document.getElementById(i),N=25;let n,t0,run,raf,done;
@@ -34,11 +34,8 @@ const tick=()=>{$('tm').textContent=((performance.now()-t0)/1000).toFixed(2);raf
 $('g').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||done)return;try{ac=ac||new AudioContext()}catch(x){}const v=+b.dataset.v;
  if(v!==n){if(v>n){b.classList.remove('x');void b.offsetWidth;b.classList.add('x');beep(150,.15,'sawtooth')}return}
  if(n===1){t0=performance.now();run=1;tick()}beep(500+n*25);n++;$('nx').textContent=n<=N?n:'-';
- if(n>N){done=1;cancelAnimationFrame(raf);const t=Math.round(performance.now()-t0),b2=gb();$('tm').textContent=(t/1000).toFixed(2);if(!b2||t<b2)sb(t);$('m').textContent=(!b2||t<b2)?'ベスト更新！':'ベスト '+(b2/1000).toFixed(2)+' 秒';b.classList.add('d');if(Party.active){Party.result(t);$('m').textContent='みんなの結果を待っています…'}return}
+ if(n>N){done=1;cancelAnimationFrame(raf);const t=Math.round(performance.now()-t0),b2=gb();$('tm').textContent=(t/1000).toFixed(2);if(!b2||t<b2)sb(t);$('m').textContent=(!b2||t<b2)?'ベスト更新！':'ベスト '+(b2/1000).toFixed(2)+' 秒';b.classList.add('d');return}
  if($('md').value==='1')lay();else b.classList.add('d')});
-$('rs').onclick=()=>{if(!Party.active)reset()};$('md').onchange=reset;reset();
-const ready=t=>{$('md').value='0';reset();$('m').textContent=t;$('rs').disabled=$('md').disabled=Party.active};
-Party.mount({game:'numtouch',max:4,after:$('m'),race:{dir:-1,fmt:v=>(v/1000).toFixed(2)+'秒',onRound:()=>ready('もう一回勝負！ 1からタッチでスタート')},
- onStart:()=>ready('勝負！ 1から25まで一番速くタッチした人の勝ち'),onCpu:()=>ready('1から25まで順番にタッチ！'),onExit:()=>ready('1から25まで順番にタッチ！')});
+$('rs').onclick=reset;$('md').onchange=reset;reset();
 }
 </script></body></html>
