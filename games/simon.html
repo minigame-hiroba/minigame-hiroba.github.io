@@ -17,19 +17,26 @@ p{margin:0;opacity:.75;font-size:14px}
 <h1>おぼえてピカッ</h1>
 <div id="t"><button class="q" data-i="0"></button><button class="q" data-i="1"></button><button class="q" data-i="2"></button><button class="q" data-i="3"></button><div id="c">スタート</div></div>
 <p id="m">光った順番をおぼえて、同じ順に押そう。キー 1〜4 でもOK</p>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),Q=[...document.querySelectorAll('.q')],F=[329.6,261.6,220,164.8];
-let ac,seq=[],pos=0,busy=1,live=0;
+let ac,seq=[],pos=0,busy=1,live=0,on=false,seed=1,rd=0,gen=0;
+// オンライン：全員が同じ順番（共通の seed）で挑戦し、とどいたレベルを比べる
+const rnd=n=>{let x=(seed*2654435761+rd*97531+n*40503+12345)>>>0;x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;return(x>>>0)/4294967296};
+const nx=()=>on?rnd(seq.length)*4|0:Math.random()*4|0;
 const gb=()=>{try{return+localStorage.getItem('simB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('simB',v)}catch(e){}};
 const tone=(f,d)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
 const flash=(i,d=.35)=>{Q[i].classList.add('on');tone(F[i],d);setTimeout(()=>Q[i].classList.remove('on'),d*1000*.8)};
-const play=()=>{busy=1;$('c').textContent='レベル '+seq.length;const sp=Math.max(.18,.45-seq.length*.015);seq.forEach((v,k)=>setTimeout(()=>flash(v,sp),600+k*sp*1500));setTimeout(()=>{busy=0;pos=0;$('c').textContent='あなたの番'},600+seq.length*sp*1500)};
-const start=()=>{try{ac=ac||new AudioContext()}catch(e){}seq=[Math.random()*4|0];live=1;$('m').textContent=gb()?'ベスト レベル '+gb():'';play()};
-const press=i=>{if(!live){return}if(busy)return;flash(i,.25);if(seq[pos]!==i){live=0;busy=1;tone(110,.6);const lv=seq.length-1;if(lv>gb())sb(lv);$('c').textContent='もう一回';$('m').textContent=`ざんねん！ レベル${lv}まで成功（ベスト ${Math.max(lv,gb())}）`;return}
- pos++;if(pos===seq.length){busy=1;seq.push(Math.random()*4|0);setTimeout(play,500)}};
-Q.forEach((q,i)=>q.addEventListener('pointerdown',()=>press(i)));$('c').onclick=()=>{if(!live)start()};
-addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key))press(+e.key-1);if(e.code==='Space'&&!live){e.preventDefault();start()}});
+const play=()=>{busy=1;const g=gen;$('c').textContent='レベル '+seq.length;const sp=Math.max(.18,.45-seq.length*.015);seq.forEach((v,k)=>setTimeout(()=>{if(g===gen)flash(v,sp)},600+k*sp*1500));setTimeout(()=>{if(g!==gen)return;busy=0;pos=0;$('c').textContent='あなたの番'},600+seq.length*sp*1500)};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}gen++;seq=[];seq=[nx()];live=1;$('m').textContent=on?'みんな同じ順番で勝負！':gb()?'ベスト レベル '+gb():'';play()};
+const press=i=>{if(!live){return}if(busy)return;flash(i,.25);if(seq[pos]!==i){live=0;busy=1;tone(110,.6);const lv=seq.length-1;if(lv>gb())sb(lv);if(on){$('c').textContent='結果待ち';$('m').textContent=`レベル${lv}まで成功！ みんなの結果を待っています`;Party.result(lv);return}$('c').textContent='もう一回';$('m').textContent=`ざんねん！ レベル${lv}まで成功（ベスト ${Math.max(lv,gb())}）`;return}
+ pos++;if(pos===seq.length){busy=1;seq.push(nx());setTimeout(play,500)}};
+Q.forEach((q,i)=>q.addEventListener('pointerdown',()=>press(i)));$('c').onclick=()=>{if(!live&&!on)start()};
+addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key))press(+e.key-1);if(e.code==='Space'&&!live&&!on){e.preventDefault();start()}});
+const ready=()=>{gen++;live=0;busy=1;$('c').textContent='3…';setTimeout(()=>$('c').textContent='2…',700);setTimeout(()=>$('c').textContent='1…',1400);setTimeout(()=>{if(on)start()},2100)};
+const toCpu=()=>{on=false;gen++;live=0;busy=1;$('c').textContent='スタート'};
+Party.mount({game:'simon',max:4,after:$('m'),onStart:i=>{on=true;seed=i.seed||1;rd=0;$('m').textContent='みんな同じ順番で勝負！';ready()},onCpu:toCpu,onExit:toCpu,
+ race:{dir:1,fmt:v=>'レベル '+v,onRound:()=>{rd++;ready()}}});
 }
 </script></body></html>
