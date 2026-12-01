@@ -11,15 +11,18 @@ body{margin:0;min-height:100dvh;background:radial-gradient(#ffb347,#e8541a);colo
 #m{font-size:22px;min-height:1.4em;text-align:center}
 </style></head><body>
 <div id="t">10.0 秒</div><div id="n">0</div><button id="b">連打！</button><div id="m">ボタンをたたいた瞬間スタート（スペースキーでもOK）</div><div id="bs"></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
 <script>
 {
-const $=i=>document.getElementById(i);let n=0,t0=0,st='ready',ac;const beep=f=>{try{ac=ac||new AudioContext()}catch(e){return}const q=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.03,q);g.gain.exponentialRampToValueAtTime(1e-4,q+.04);o.connect(g).connect(ac.destination);o.start(q);o.stop(q+.05)};
+const $=i=>document.getElementById(i);let n=0,t0=0,st='ready',ac,lock=0;const beep=f=>{try{ac=ac||new AudioContext()}catch(e){return}const q=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.03,q);g.gain.exponentialRampToValueAtTime(1e-4,q+.04);o.connect(g).connect(ac.destination);o.start(q);o.stop(q+.05)};
 const gb=()=>{try{return+localStorage.getItem('rendaB')||0}catch(e){return 0}};const sh=()=>$('bs').textContent=gb()?`最高 ${gb()}回`:'';sh();
 const TT=[[0,'見習い'],[40,'一般人'],[60,'連打マニア'],[80,'連打名人'],[100,'高速の指'],[120,'連打王'],[150,'人間やめてる']];
-const hit=()=>{if(st==='end'){if(performance.now()-t0>11500){st='ready';n=0;$('n').textContent=0;$('t').textContent='10.0 秒';$('m').textContent='たたいた瞬間スタート'}return}
- if(st==='ready'){st='run';t0=performance.now();const lp=()=>{const r=10-(performance.now()-t0)/1000;if(r<=0){st='end';$('t').textContent='0.0 秒';const ti=TT.filter(x=>n>=x[0]).pop()[1];$('m').textContent=`${n}回！ 1秒あたり${(n/10).toFixed(1)}回　称号「${ti}」`;try{if(n>gb())localStorage.setItem('rendaB',n)}catch(e){}sh();return}$('t').textContent=r.toFixed(1)+' 秒';requestAnimationFrame(lp)};lp()}
+const hit=()=>{if(lock)return;if(st==='end'){if(Party.active)return;if(performance.now()-t0>11500){st='ready';n=0;$('n').textContent=0;$('t').textContent='10.0 秒';$('m').textContent='たたいた瞬間スタート'}return}
+ if(st==='ready'){st='run';t0=performance.now();const lp=()=>{const r=10-(performance.now()-t0)/1000;if(r<=0){st='end';$('t').textContent='0.0 秒';const ti=TT.filter(x=>n>=x[0]).pop()[1];$('m').textContent=`${n}回！ 1秒あたり${(n/10).toFixed(1)}回　称号「${ti}」`;try{if(n>gb())localStorage.setItem('rendaB',n)}catch(e){}sh();if(Party.active){Party.result(n);$('m').textContent+='　みんなの結果を待っています…'}return}$('t').textContent=r.toFixed(1)+' 秒';requestAnimationFrame(lp)};lp()}
  n++;$('n').textContent=n;beep(300+Math.min(n,100)*6);$('b').classList.add('p');setTimeout(()=>$('b').classList.remove('p'),40)};
+const ready=t=>{st='ready';n=0;lock=0;$('n').textContent=0;$('t').textContent='10.0 秒';$('m').textContent=t};
+Party.mount({game:'renda',max:4,after:$('bs'),race:{dir:1,fmt:v=>v+'回',onRound:()=>ready('もう一回勝負！ たたいた瞬間スタート')},
+ onStart:()=>ready('勝負！ たたいた瞬間スタート（10秒で何回たたけるか）'),onCpu:()=>ready('たたいた瞬間スタート'),onExit:()=>ready('たたいた瞬間スタート')});
 $('b').addEventListener('pointerdown',e=>{e.preventDefault();hit()});addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();hit()}});
 }
 </script></body></html>
