@@ -8,7 +8,7 @@ ads.txt … AdSense用（審査に通ったらIDを入れる）
 firebase-config.js … オンライン対戦の設定（FIREBASE_SETUP.txt を見て書き換える）
 database.rules.json … オンライン対戦のデータベースのルール
 FIREBASE_SETUP.txt … オンライン対戦を使えるようにする手順
-games/ … ゲーム本体 93本
+games/ … ゲーム本体 98本
 
 ■ 公開する前に書き換えるところ
 1. about.html の「運営者」と「お問い合わせ」
