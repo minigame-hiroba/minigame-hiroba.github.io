@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>かいだんダッシュ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d2b4f;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
+<script>
+{
+// かいだんダッシュ：次の段が左右どちらにあるかを見て ←/→ で登る。まちがえたら落ちる。のんびりしていると下から階段がくずれてくる
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=640;let W,H,s,ox,oy;
+const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);s=Math.min(W/GW,H/GH);ox=(W-GW*s)/2;oy=(H-GH*s)/2};addEventListener('resize',rs);rs();
+let ac;const beep=(f,d=.08,t='square',v=.05,sl=0)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,n);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+sl),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
+const gb=()=>{try{return+localStorage.getItem('kaidanB')||0}catch(e){return 0}},sb=v=>{try{localStorage.setItem('kaidanB',v)}catch(e){}};
+const SW=54,SH=34,LEAD=9;
+let st='title',X,p,face,crumb,started,score,cam,anim,fall,why,overT,pop,popT,t=0,stars=[];
+for(let i=0;i<60;i++)stars.push([Math.random()*GW,Math.random()*GH,Math.random()*1.5+.5]);
+// 段の位置 X[i]（列）。曲がる確率は登るほど上がる
+const gen=n=>{while(X.length<=n){const i=X.length,prev=X[i-1],pd=i>1?prev-X[i-2]:1,turn=Math.random()<Math.min(.55,.3+i/800);X.push(prev+(turn?-pd:pd))}};
+const reset=()=>{X=[0];gen(40);p=0;face=X[1]-X[0];crumb=-3;started=0;score=0;cam={x:0,y:0};anim=0;fall=null;why='';pop='';popT=0};reset();
+const speed=()=>Math.min(1.1+score*.022,7.5);
+const fallNow=w=>{if(st!=='play')return;st='fall';why=w;fall={x:X[p]*SW+(w==='miss'?face*SW*.6:0),y:-p*SH,vy:w==='miss'?-180:0,r:0};beep(500,.5,'triangle',.06,-420);
+ if(score>gb())sb(score)};
+const step=d=>{if(st==='title'||st==='over'){if(st==='over'&&t-overT<.6)return;try{ac=ac||new AudioContext()}catch(e){}reset();st='play';if(st==='play'&&d==null)return}
+ if(st!=='play'||d==null)return;started=1;face=d;gen(p+30);
+ if(X[p+1]-X[p]!==d){fallNow('miss');return}
+ p++;score++;anim=1;beep(380+(score%8)*40,.06,'square',.04);
+ if(crumb<p-LEAD)crumb=p-LEAD;
+ if(score%50===0){pop=score+'段！';popT=1.2;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.1,'square',.05),i*70))}};
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='ArrowLeft'||e.code==='KeyA'){e.preventDefault();step(-1)}else if(e.code==='ArrowRight'||e.code==='KeyD'){e.preventDefault();step(1)}else if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(st!=='play'&&st!=='fall')step(null)}});
+addEventListener('pointerdown',e=>{if(e.target!==cv)return;e.preventDefault();const x=(e.clientX-ox)/s;if(st==='title'||st==='over'){step(null);return}step(x<GW/2?-1:1)});
+const update=dt=>{t+=dt;if(popT>0)popT-=dt;anim=Math.max(0,anim-dt*9);
+ if(st==='play'){if(started){crumb+=speed()*dt;if(crumb>=p)fallNow('crumb')}}
+ if(st==='fall'){fall.vy+=1500*dt;fall.y+=fall.vy*dt;fall.r+=dt*6*(why==='miss'?face:1);if(fall.y- -p*SH>GH){st='over';overT=t}}
+ const tx=(st==='fall'?fall.x:X[p]*SW),ty=-p*SH;cam.x+=(tx-cam.x)*Math.min(1,dt*10);cam.y+=(ty-cam.y)*Math.min(1,dt*10)};
+const SX=x=>GW/2+(x-cam.x),SY=y=>GH*.62+(y-cam.y);
+const guy=(x,y,f,r,sq)=>{cx.save();cx.translate(x,y);cx.rotate(r||0);cx.scale(f,1);const b=1+(sq||0)*.15;cx.scale(1/b,b);
+ cx.fillStyle='#ff7b54';cx.beginPath();cx.ellipse(0,-20,15,17,0,0,7);cx.fill();
+ cx.fillStyle='#fff';cx.beginPath();cx.arc(5,-24,5.5,0,7);cx.arc(-4,-24,4.5,0,7);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(7,-24,2.6,0,7);cx.arc(-2,-24,2.2,0,7);cx.fill();
+ cx.fillStyle='#ffd1c2';cx.beginPath();cx.arc(10,-15,3,0,7);cx.fill();cx.strokeStyle='#7a2e1a';cx.lineWidth=3;cx.lineCap='round';
+ const k=Math.sin(t*20)*(st==='fall'?6:0)+(sq||0)*4;cx.beginPath();cx.moveTo(-5,-4);cx.lineTo(-7-k,4);cx.moveTo(5,-4);cx.lineTo(7+k,4);cx.stroke();
+ cx.fillStyle='#ffd23f';cx.beginPath();cx.moveTo(-12,-33);cx.lineTo(12,-33);cx.lineTo(0,-46);cx.fill();cx.restore()};
+const draw=()=>{cx.fillStyle='#0d1428';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);cx.beginPath();cx.rect(0,0,GW,GH);cx.clip();
+ // 空：登るほど 昼→夕方→夜
+ const k=Math.min(1,score/300),g=cx.createLinearGradient(0,0,0,GH);const mix=(a,b)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
+ const top=k<.5?mix([110,190,255],[255,140,90]).map((v,i)=>v):mix([255,140,90],[20,24,60]),bot=mix([210,240,255],[60,50,110]);
+ g.addColorStop(0,`rgb(${top})`);g.addColorStop(1,`rgb(${bot})`);cx.fillStyle=g;cx.fillRect(0,0,GW,GH);
+ if(k>.4){cx.fillStyle=`rgba(255,255,255,${(k-.4)*1.6})`;for(const[a,b,r]of stars){cx.beginPath();cx.arc((a-cam.x*.05+GW*10)%GW,(b-cam.y*.05+GH*10)%GH,r,0,7);cx.fill()}}
+ cx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<5;i++){const cxp=((i*97-cam.x*.2)%(GW+120)+GW+120)%(GW+120)-60,cyp=((i*151-cam.y*.3)%(GH+80)+GH+80)%(GH+80)-40;cx.beginPath();cx.ellipse(cxp,cyp,34,12,0,0,7);cx.ellipse(cxp+20,cyp-6,20,10,0,0,7);cx.fill()}
+ // 階段
+ const lo=Math.max(0,p-14),hi=p+16;gen(hi+1);
+ for(let i=lo;i<=hi;i++){let x=SX(X[i]*SW),y=SY(-i*SH);let a=1;
+  if(i<crumb&&started){const c=crumb-i;y+=c*c*60;a=Math.max(0,1-c*.8);x+=Math.sin(i*7)*c*8}
+  if(a<=0||y>GH+40||y<-40)continue;const shake=started&&st==='play'&&i<crumb+1&&i>=crumb?Math.sin(t*60+i)*2:0;
+  cx.globalAlpha=a;cx.fillStyle=i%10===0&&i?'#ffd23f':'#c58b4e';cx.fillRect(x-SW/2+shake,y,SW,12);cx.fillStyle='#8a5a2b';cx.fillRect(x-SW/2+shake,y+12,SW,SH-12);
+  cx.fillStyle='#e8b47a';cx.fillRect(x-SW/2+shake,y,SW,3);if(i%10===0&&i){cx.fillStyle='#7a5a00';cx.font='11px "Mochiy Pop One"';cx.textAlign='center';cx.fillText(i,x+shake,y+26)}cx.globalAlpha=1}
+ // 主人公
+ if(st==='play'||st==='title')guy(SX(X[p]*SW),SY(-p*SH)-anim*10,face,0,anim);
+ if(st==='fall'||st==='over'){if(fall&&st==='fall')guy(SX(fall.x),SY(fall.y),face,fall.r,0)}
+ // 上の表示
+ cx.textAlign='center';cx.fillStyle='#fff';cx.strokeStyle='#1d2b4f';cx.lineWidth=6;cx.lineJoin='round';
+ const T=(s2,y,z)=>{cx.font=`${z}px "Mochiy Pop One"`;cx.strokeText(s2,GW/2,y);cx.fillText(s2,GW/2,y)};
+ if(st==='play'||st==='fall'){T(score+' 段',46,30);
+  // くずれメーター：右ほど余裕
+  const m=Math.max(0,Math.min(1,(p-crumb)/LEAD));cx.fillStyle='#0005';cx.fillRect(60,62,240,10);cx.fillStyle=m<.3?'#ff4d4d':m<.6?'#ffb84d':'#5bd16b';cx.fillRect(60,62,240*m,10);
+  if(started&&m<.3&&st==='play'){cx.fillStyle=`rgba(255,40,40,${.15+.12*Math.sin(t*20)})`;cx.fillRect(0,0,GW,GH)}
+  if(!started&&st==='play'){T('つぎの段の方向をおそう',GH*.25,16)}
+  if(popT>0){cx.globalAlpha=Math.min(1,popT*2);T(pop,GH*.3,34);cx.globalAlpha=1}
+  cx.globalAlpha=.25;cx.fillStyle='#fff';cx.beginPath();cx.roundRect(14,GH-140,150,78,18);cx.roundRect(GW-164,GH-140,150,78,18);cx.fill();cx.globalAlpha=1;
+  cx.fillStyle='#fff';cx.font='34px "Mochiy Pop One"';cx.fillText('◀',89,GH-88);cx.fillText('▶',GW-89,GH-88)}
+ if(st==='title'||st==='over'){cx.fillStyle='rgba(20,28,60,.55)';cx.beginPath();cx.roundRect(24,GH*.12,GW-48,GH*.47,22);cx.fill();cx.fillStyle='#fff'}
+ if(st==='title'){T('かいだんダッシュ',GH*.2,32);T('次の段がある方向へ ← →',GH*.29,16);T('方向をまちがえたら落ちる！',GH*.335,16);T('おそいと下から階段がくずれる',GH*.38,16);T('タップでスタート',GH*.46,20);if(gb())T('ベスト '+gb()+' 段',GH*.51,16)}
+ if(st==='over'){T(why==='miss'?'足をふみはずした！':'階段がくずれた！',GH*.3,26);T(score+' 段',GH*.4,40);T('ベスト '+gb()+' 段',GH*.47,18);T('タップでもう一回',GH*.56,18)}
+ cx.restore()};
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script></body></html>
