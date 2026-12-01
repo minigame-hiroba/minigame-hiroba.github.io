@@ -14,17 +14,18 @@ button.s{font:inherit;border:0;border-radius:10px;background:#5a3e1b;color:#fff;
 .c{background:#e8c27a;border:0;padding:0;display:grid;place-items:center;cursor:pointer}
 .c.s{background:#ffd98a}.c.m::after{content:"";width:24%;height:24%;border-radius:50%;background:#5a3e1b55}.c.l{background:#f0d08f}
 .k{width:84%;height:90%;background:#f3d9a4;clip-path:polygon(50% 0,88% 18%,100% 100%,0 100%,12% 18%);display:grid;place-items:center;font:400 clamp(16px,5vw,30px) "Yuji Syuku";color:#1a1209;padding-top:12%}
-.k.e{transform:rotate(180deg)}.k.e{color:#a11}
+.k.e{transform:rotate(180deg)}.k.red{color:#a11}
 #m{font:400 20px "Yuji Syuku";min-height:1.4em;text-align:center}
 p{margin:0;font-size:13px;opacity:.75;max-width:34em;text-align:center}
 </style></head><body>
 <h1>はさみ将棋</h1>
-<div class="bar"><span>あなた（歩）取った <b id="a">0</b></span><span>CPU（と）取った <b id="c">0</b></span><button class="s" id="nw">新しく</button></div>
+<div class="bar"><span id="la">あなた（歩）取った</span> <b id="a">0</b><span id="lc">CPU（と）取った</span> <b id="c">0</b><button class="s" id="nw">新しく</button></div>
 <div id="b"></div><div id="m">あなたの番</div>
 <p>駒は飛車のようにたて・よこにまっすぐ動く。相手の駒を自分の駒ではさむと取れる（すみの駒も2方向からはされば取れる）。先に5枚取ったほうの勝ち。</p>
+<script src="../firebase-config.js?v=2"></script><script src="online.js?v=1"></script>
 <script>
 {
-const $=i=>document.getElementById(i),N=9;let b,sel,turn,cap,last,over;
+const $=i=>document.getElementById(i),N=9;let b,sel,turn,cap,last,over,mode='cpu',me=1;
 const moves=(B,i)=>{const r=[],x=i%N,y=i/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){let X=x+dx,Y=y+dy;while(X>=0&&Y>=0&&X<N&&Y<N&&!B[Y*N+X]){r.push(Y*N+X);X+=dx;Y+=dy}}return r};
 const captures=(B,i,p)=>{const x=i%N,y=i/N|0,got=new Set();
  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const l=[];let X=x+dx,Y=y+dy;while(X>=0&&Y>=0&&X<N&&Y<N&&B[Y*N+X]===-p){l.push(Y*N+X);X+=dx;Y+=dy}if(l.length&&X>=0&&Y>=0&&X<N&&Y<N&&B[Y*N+X]===p)l.forEach(v=>got.add(v))}
@@ -33,12 +34,18 @@ const apply=(B,f,t,p)=>{const n=B.slice();n[t]=p;n[f]=0;const c=captures(n,t,p);
 const allMoves=(B,p)=>{const r=[];B.forEach((v,i)=>{if(v===p)moves(B,i).forEach(t=>r.push([i,t]))});return r};
 const cpu=()=>{let best=null,bv=-1e9;for(const[f,t]of allMoves(b,-1)){const[n,c]=apply(b,f,t,-1);let risk=0;for(const[f2,t2]of allMoves(n,1)){const[,c2]=apply(n,f2,t2,1);if(c2>risk)risk=c2}
  const v=c*10-risk*8+Math.random()*2-Math.abs(4-t%N)*.1;if(v>bv){bv=v;best=[f,t]}}return best};
-const draw=()=>{const mv=sel!=null?moves(b,sel):[];$('b').innerHTML=b.map((v,i)=>`<button class="c ${i===sel?'s':''} ${mv.includes(i)?'m':''} ${last&&last.includes(i)?'l':''}" data-i="${i}">${v?`<span class="k ${v<0?'e':''}">${v>0?'歩':'と'}</span>`:''}</button>`).join('');$('a').textContent=cap[0];$('c').textContent=cap[1]};
-const end=()=>{if(cap[0]>=5){over=1;$('m').textContent='あなたの勝ち！'}else if(cap[1]>=5){over=1;$('m').textContent='CPUの勝ち…'}return over};
+const draw=()=>{const mv=sel!=null?moves(b,sel):[];const idx=[...b.keys()];if(me<0)idx.reverse();$('b').innerHTML=idx.map(i=>{const v=b[i];return`<button class="c ${i===sel?'s':''} ${mv.includes(i)?'m':''} ${last&&last.includes(i)?'l':''}" data-i="${i}">${v?`<span class="k ${v!==me?'e':''} ${v<0?'red':''}">${v>0?'歩':'と'}</span>`:''}</button>`}).join('');$('a').textContent=cap[me>0?0:1];$('c').textContent=cap[me>0?1:0]};
+const end=()=>{const w=cap[0]>=5?1:cap[1]>=5?-1:0;if(w){over=1;$('m').textContent=w===me?'あなたの勝ち！':(mode==='cpu'?'CPU':'相手')+'の勝ち…';if(mode==='online')Online.end()}return over};
 const doMove=(f,t,p)=>{const[n,c]=apply(b,f,t,p);b=n;cap[p>0?0:1]+=c;last=[f,t];draw()};
-$('b').addEventListener('click',e=>{const c=e.target.closest('.c');if(!c||turn!==1||over)return;const i=+c.dataset.i;
- if(b[i]===1){sel=i;draw();return}if(sel!=null&&moves(b,sel).includes(i)){doMove(sel,i,1);sel=null;if(end())return;turn=-1;$('m').textContent='CPU考え中…';
+$('b').addEventListener('click',e=>{const c=e.target.closest('.c');if(!c||turn!==me||over)return;const i=+c.dataset.i;
+ if(b[i]===me){sel=i;draw();return}
+ if(mode==='online'){if(sel!=null&&moves(b,sel).includes(i)){Online.send(sel*81+i);doMove(sel,i,me);sel=null;if(end())return;turn=-me;$('m').textContent='相手の番…'}return}if(sel!=null&&moves(b,sel).includes(i)){doMove(sel,i,1);sel=null;if(end())return;turn=-1;$('m').textContent='CPU考え中…';
   setTimeout(()=>{const m=cpu();if(m)doMove(m[0],m[1],-1);turn=1;if(!end())$('m').textContent='あなたの番'},400)}});
-const init=()=>{b=Array(81).fill(0);for(let x=0;x<N;x++){b[x]=-1;b[72+x]=1}sel=null;turn=1;cap=[0,0];last=null;over=0;$('m').textContent='あなたの番';draw()};$('nw').onclick=init;init();
+const init=()=>{b=Array(81).fill(0);for(let x=0;x<N;x++){b[x]=-1;b[72+x]=1}sel=null;turn=1;cap=[0,0];last=null;over=0;$('m').textContent='あなたの番';draw()};
+const setMode=(md,side)=>{mode=md;me=side===2?-1:1;init();$('nw').disabled=mode==='online';$('la').textContent=`あなた（${me>0?'歩':'と'}）取った`;$('lc').textContent=`${mode==='cpu'?'CPU':'相手'}（${me>0?'と':'歩'}）取った`;if(mode==='online')$('m').textContent=me===1?'あなたが先手。あなたの番':'あなたは後手。相手の番…'};
+$('nw').onclick=init;init();
+Online.mount({game:'hasami',after:$('m'),onStart:side=>setMode('online',side),
+ onMove:m=>{if(mode!=='online'||over||turn===me)return;const f=Math.floor(m/81),t=m%81;if(!(m>=0&&m<6561)||b[f]!==-me||!moves(b,f).includes(t))return;doMove(f,t,-me);if(end())return;turn=me;$('m').textContent='あなたの番'},
+ onLeft:()=>{over=1},onCpu:()=>setMode('cpu'),onExit:()=>setMode('cpu')});
 }
 </script></body></html>
