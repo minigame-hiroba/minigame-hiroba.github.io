@@ -6,21 +6,17 @@
 html,body{margin:0;height:100%;font-family:"Dela Gothic One",sans-serif;user-select:none;touch-action:manipulation}
 #s{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff;cursor:pointer;transition:background .05s;padding:20px}
 #s h1{font-size:clamp(34px,9vw,64px);margin:0}#s p{font-size:18px;margin:10px 0}
-.mhp{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:5}
 </style></head><body><div id="s"><div><h1 id="h">反応速度テスト</h1><p id="p">画面をタップしてスタート。<br>赤→緑に変わったら、すぐタップ！（5回の平均）</p></div></div>
-<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script><script src="party.js?v=1"></script>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=1"></script>
 <script>
 {
-const $=i=>document.getElementById(i),S=$('s');let st='idle',tm,t0,res=[],lock=0;S.style.background='#2b5fd9';
+const $=i=>document.getElementById(i),S=$('s');let st='idle',tm,t0,res=[];S.style.background='#2b5fd9';
 const gb=()=>{try{return+localStorage.getItem('reactB')||0}catch(e){return 0}};
-const wait=()=>{st='wait';S.style.background='#c62828';$('h').textContent='まだ…';$('p').textContent=`${res.length+1}回目 / 5`;tm=setTimeout(()=>{if(st!=='wait')return;st='go';S.style.background='#2e9e45';$('h').textContent='今だ！';t0=performance.now()},1200+Math.random()*2800)};
-const tap=()=>{if(lock)return;if(st==='idle'||st==='res'){res=[];wait()}else if(st==='wait'){clearTimeout(tm);st='early';S.style.background='#555';$('h').textContent='フライング！';$('p').textContent='タップでこの回をやり直し'}
+const wait=()=>{st='wait';S.style.background='#c62828';$('h').textContent='まだ…';$('p').textContent=`${res.length+1}回目 / 5`;tm=setTimeout(()=>{st='go';S.style.background='#2e9e45';$('h').textContent='今だ！';t0=performance.now()},1200+Math.random()*2800)};
+const tap=()=>{if(st==='idle'||st==='res'){res=[];wait()}else if(st==='wait'){clearTimeout(tm);st='early';S.style.background='#555';$('h').textContent='フライング！';$('p').textContent='タップでこの回をやり直し'}
  else if(st==='early')wait();else if(st==='go'){const ms=Math.round(performance.now()-t0);res.push(ms);if(res.length<5){st='mid';S.style.background='#2b5fd9';$('h').textContent=ms+' ミリ秒';$('p').textContent='タップで次へ'}
   else{const av=Math.round(res.reduce((a,b)=>a+b)/5),b=gb();try{if(!b||av<b)localStorage.setItem('reactB',av)}catch(e){}st='res';S.style.background='#2b5fd9';$('h').textContent=`平均 ${av} ミリ秒`;
-   $('p').innerHTML=`${res.join(' / ')}<br>${av<200?'アスリート級！':av<250?'かなり速い！':av<300?'ふつうより速め':av<350?'ふつう':'もう少し！'}　ベスト ${Math.min(b||av,av)}ミリ秒<br>タップでもう一回`;if(Party.active){lock=1;Party.result(av);$('p').innerHTML=res.join(' / ')+'<br>みんなの結果を待っています…'}}}else if(st==='mid')wait()};
-const ready=t=>{clearTimeout(tm);st='idle';res=[];lock=0;S.style.background='#2b5fd9';$('h').textContent='反応速度テスト';$('p').innerHTML=t};
-Party.mount({game:'hannou',max:4,after:S,race:{dir:-1,fmt:v=>v+'ミリ秒',onRound:()=>ready('もう一回勝負！ タップでスタート')},
- onStart:()=>ready('勝負！ 5回の平均がいちばん速い人の勝ち<br>タップでスタート'),onCpu:()=>ready('画面をタップしてスタート'),onExit:()=>ready('画面をタップしてスタート')});
+   $('p').innerHTML=`${res.join(' / ')}<br>${av<200?'アスリート級！':av<250?'かなり速い！':av<300?'ふつうより速め':av<350?'ふつう':'もう少し！'}　ベスト ${Math.min(b||av,av)}ミリ秒<br>タップでもう一回`}}else if(st==='mid')wait()};
 S.addEventListener('pointerdown',e=>{e.preventDefault();tap()});addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();tap()}});
 }
 </script></body></html>
