@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;background:#1d5e3a;color:#fff;font-family:"Zen Maru Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px}
-.op{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px}.op div{background:#0003;border-radius:10px;padding:6px 10px;text-align:center}.op .turn{background:#ffd23f;color:#3a2a0a}
+.op{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:13px;margin-top:44px}.op div{background:#0003;border-radius:10px;padding:6px 10px;text-align:center}.op .turn{background:#ffd23f;color:#3a2a0a}
 #bd{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;width:min(98vw,640px)}
 .s{aspect-ratio:.7;border-radius:4px;background:#0002;font:400 clamp(9px,2.6vw,15px) "Mochiy Pop One";display:grid;place-items:center;color:#fff4}
 .s.on{background:#fff;color:#222}.s.on.r{color:#d32f2f}
@@ -21,26 +21,46 @@ body{margin:0;min-height:100dvh;background:#1d5e3a;color:#fff;font-family:"Zen M
 <div id="log">7のカードは最初に場に出ているよ。となりに続く数字を出そう</div>
 <div id="me"></div>
 <div class="row"><button class="x" id="ps">パス</button><button class="x" id="go">配る</button></div>
+<script src="../firebase-config.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],NM=['あなた','うさぎ','くま','きつね'];
 let ac;const beep=(f,d=.06,t='triangle',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
-let H,B,turn,pass,rank,out,busy;
+// オンライン：配り方は共通の seed から決め、出したカードの番号（パスは -1）だけを送り合う
+let H,B,turn,pass,rank,out,busy,N=4,me=0,on=false,pl=[],rnd=Math.random;
+const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const nm=i=>on?(i===me?'あなた':Party.nameOf(pl[i].s)):NM[i];
 const can=c=>!B[c.s][c.r]&&((c.r<13&&B[c.s][c.r+1])||(c.r>1&&B[c.s][c.r-1]));
-const deal=()=>{try{ac=ac||new AudioContext()}catch(e){}const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r});d.sort(()=>Math.random()-.5);H=[[],[],[],[]];d.forEach((c,i)=>H[i%4].push(c));
- B=[...Array(4)].map(()=>Array(14).fill(0));for(let p=0;p<4;p++)H[p]=H[p].filter(c=>{if(c.r===7){B[c.s][7]=1;return false}return true});H.forEach(h=>h.sort((a,b)=>a.s-b.s||a.r-b.r));
- pass=[0,0,0,0];rank=[];out=new Set();turn=0;busy=0;$('go').hidden=true;$('log').textContent='あなたの番。光っているカードが出せるよ';render()};
-const render=()=>{$('op').innerHTML=[1,2,3].map(i=>`<div class="${turn===i?'turn':''}">${NM[i]}<br>${out.has(i)?(H[i].length?'脱落':'あがり'):H[i].length+'枚'}　パス${pass[i]}/3</div>`).join('');
- $('bd').innerHTML=[0,1,2,3].map(s=>[...Array(13)].map((_,k)=>{const r=k+1,on=B[s][r];return`<div class="s ${on?'on':''} ${s===1||s===2?'r':''}">${on?SU[s]+RK[r]:''}</div>`}).join('')).join('');
- const my=turn===0&&!busy&&!out.has(0);$('me').innerHTML=H[0].map((c,k)=>`<button class="c ${c.s===1||c.s===2?'r':''} ${my&&can(c)?'ok':''}" data-k="${k}" ${my&&can(c)?'':'disabled'}>${RK[c.r]}<b>${SU[c.s]}</b></button>`).join('');
- $('ps').disabled=!my;$('ps').textContent=`パス（残り${3-pass[0]}回）`};
-const play=(p,c)=>{B[c.s][c.r]=1;H[p].splice(H[p].indexOf(c),1);beep(500+c.r*30);if(!H[p].length){out.add(p);rank.push(p)}return`${NM[p]}：${SU[c.s]}${RK[c.r]}を出した`+(!H[p].length?`　${NM[p]}があがった！`:'')};
-const doPass=p=>{pass[p]++;if(pass[p]>3){out.add(p);for(const c of H[p])B[c.s][c.r]=1;const t=`${NM[p]}：パスしすぎで脱落…（手札は場に出た）`;H[p]=[];return t}return`${NM[p]}：パス（${pass[p]}回目）`};
-const next=()=>{const left=[0,1,2,3].filter(i=>!out.has(i));if(left.length<=1||out.has(0)){left.forEach(i=>{if(!rank.includes(i))rank.push(i)});const me=rank.indexOf(0);$('log').textContent=out.has(0)&&!H[0].length&&pass[0]<=3?`あなたは${me+1}位！`:pass[0]>3?'あなたは脱落…':`あなたは${me+1}位`;turn=-1;$('go').hidden=false;$('go').textContent='もう一回';render();return}
- do turn=(turn+1)%4;while(out.has(turn));if(turn===0){busy=0;render();return}busy=1;render();
+const deal=()=>{try{ac=ac||new AudioContext()}catch(e){}const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r});for(let i=d.length-1;i>0;i--){const j=rnd()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}H=Array.from({length:N},()=>[]);d.forEach((c,i)=>H[i%N].push(c));
+ B=[...Array(4)].map(()=>Array(14).fill(0));for(let p=0;p<N;p++)H[p]=H[p].filter(c=>{if(c.r===7){B[c.s][7]=1;return false}return true});H.forEach(h=>h.sort((a,b)=>a.s-b.s||a.r-b.r));
+ pass=Array(N).fill(0);rank=[];out=new Set();turn=0;busy=0;$('go').hidden=true;$('log').textContent=turn===me?'あなたの番。光っているカードが出せるよ':`${nm(turn)}の番…`;render()};
+const others=()=>{const a=[];for(let k=1;k<N;k++)a.push((me+k)%N);return a};
+const render=()=>{$('op').innerHTML=others().map(i=>`<div class="${turn===i?'turn':''}">${nm(i)}<br>${out.has(i)?(H[i].length||pass[i]>3?'脱落':'あがり'):H[i].length+'枚'}　パス${Math.min(3,pass[i])}/3</div>`).join('');
+ $('bd').innerHTML=[0,1,2,3].map(s=>[...Array(13)].map((_,k)=>{const r=k+1,o=B[s][r];return`<div class="s ${o?'on':''} ${s===1||s===2?'r':''}">${o?SU[s]+RK[r]:''}</div>`}).join('')).join('');
+ const my=turn===me&&!busy&&!out.has(me);$('me').innerHTML=H[me].map((c,k)=>`<button class="c ${c.s===1||c.s===2?'r':''} ${my&&can(c)?'ok':''}" data-k="${k}" ${my&&can(c)?'':'disabled'}>${RK[c.r]}<b>${SU[c.s]}</b></button>`).join('');
+ $('ps').disabled=!my;$('ps').textContent=`パス（残り${Math.max(0,3-pass[me])}回）`};
+const play=(p,c)=>{B[c.s][c.r]=1;H[p].splice(H[p].indexOf(c),1);beep(500+c.r*30);if(!H[p].length){out.add(p);rank.push(p)}return`${nm(p)}：${SU[c.s]}${RK[c.r]}を出した`+(!H[p].length?`　${nm(p)}があがった！`:'')};
+const doPass=p=>{pass[p]++;if(pass[p]>3){out.add(p);for(const c of H[p])B[c.s][c.r]=1;const t=`${nm(p)}：パスしすぎで脱落…（手札は場に出た）`;H[p]=[];return t}return`${nm(p)}：パス（${pass[p]}回目）`};
+const gone=i=>on&&pl[i].gone;
+const next=()=>{const left=[...Array(N).keys()].filter(i=>!out.has(i)&&!gone(i));
+ if(on&&left.length<=1){left.forEach(i=>{if(!rank.includes(i))rank.push(i)});const r=rank.indexOf(me);$('log').textContent=pass[me]>3?'あなたは脱落…':`あなたは${r+1}位！`+(rank[0]!=null&&rank[0]!==me?`（1位は${nm(rank[0])}）`:'');turn=-1;render();Party.end();return}
+ if(!on&&(left.length<=1||out.has(0))){left.forEach(i=>{if(!rank.includes(i))rank.push(i)});const r=rank.indexOf(0);$('log').textContent=out.has(0)&&!H[0].length&&pass[0]<=3?`あなたは${r+1}位！`:pass[0]>3?'あなたは脱落…':`あなたは${r+1}位`;turn=-1;$('go').hidden=false;$('go').textContent='もう一回';render();return}
+ do turn=(turn+1)%N;while(out.has(turn)||gone(turn));
+ if(on){busy=0;$('log').textContent+=turn===me?'\nあなたの番！':`\n${nm(turn)}の番…`;render();return}
+ if(turn===0){busy=0;render();return}busy=1;render();
  setTimeout(()=>{const ok=H[turn].filter(can);let t;if(ok.length){ok.sort((a,b)=>{const far=c=>{const dir=c.r>7?1:-1;return H[turn].filter(x=>x.s===c.s&&(x.r-c.r)*dir>0).length};return far(b)-far(a)});t=play(turn,ok[0])}else t=doPass(turn);$('log').textContent=t;render();setTimeout(next,600)},700)};
-$('me').onclick=e=>{const b=e.target.closest('.c');if(!b||b.disabled)return;const c=H[0][+b.dataset.k];$('log').textContent=play(0,c);busy=1;render();setTimeout(next,500)};
-$('ps').onclick=()=>{if(turn!==0||busy)return;if(H[0].some(can)&&pass[0]>=3){$('log').textContent='もうパスできない！ 出せるカードを出そう';return}$('log').textContent=doPass(0);busy=1;render();setTimeout(next,500)};
-$('go').onclick=deal;H=[[],[],[],[]];B=[...Array(4)].map(()=>Array(14).fill(0));pass=[0,0,0,0];out=new Set();turn=-1;render();
+const apply=(p,i)=>{if(i<0)return doPass(p);const c=H[p].find(c=>c.s*13+c.r-1===i);return c&&can(c)?play(p,c):null};
+$('me').onclick=e=>{const b=e.target.closest('.c');if(!b||b.disabled)return;const c=H[me][+b.dataset.k];busy=1;
+ if(on){Party.send(c.s*13+c.r-1);render();return}
+ $('log').textContent=play(0,c);render();setTimeout(next,500)};
+$('ps').onclick=()=>{if(turn!==me||busy)return;if(H[me].some(can)&&pass[me]>=3){$('log').textContent='もうパスできない！ 出せるカードを出そう';return}busy=1;
+ if(on){Party.send(-1);render();return}
+ $('log').textContent=doPass(0);render();setTimeout(next,500)};
+$('go').onclick=()=>{if(!on)deal()};H=[[],[],[],[]];B=[...Array(4)].map(()=>Array(14).fill(0));pass=[0,0,0,0];out=new Set();turn=-1;render();
+const toLocal=()=>{on=false;N=4;me=0;rnd=Math.random;H=[[],[],[],[]];B=[...Array(4)].map(()=>Array(14).fill(0));pass=[0,0,0,0];out=new Set();turn=-1;$('go').hidden=false;$('go').textContent='配る';$('log').textContent='7のカードは最初に場に出ているよ。となりに続く数字を出そう';render()};
+Party.mount({game:'shichi',max:4,float:true,onStart:i=>{on=true;me=i.me;pl=i.players.map(p=>({s:p.s,gone:false}));N=pl.length;rnd=seeded(i.seed||1);deal()},
+ onMove:(k,seat)=>{if(!on||turn<0||pl[turn].s!==seat)return;const t=apply(turn,k);if(t==null)return;$('log').textContent=t;render();next()},
+ onLeft:seat=>{if(!on||turn<0)return;const t=pl.findIndex(p=>p.s===seat);if(t<0)return;pl[t].gone=true;for(const c of H[t])B[c.s][c.r]=1;H[t]=[];out.add(t);$('log').textContent=`${Party.nameOf(seat)}がいなくなった…（手札は場に出た）`;if(turn===t){turn=(t+N-1)%N;}next()},
+ onCpu:()=>{},onExit:()=>toLocal()});
 }
 </script><script src="back.js?v=1"></script></body></html>
