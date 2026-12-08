@@ -6,7 +6,7 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;background:#c0392b;color:#fff;font-family:"Zen Maru Gothic",sans-serif;display:flex;justify-content:center}
 .tb{width:min(100%,680px);min-height:100dvh;background:radial-gradient(#d9a463,#b07a3f);display:grid;grid-template-rows:auto 1fr auto auto;padding:10px;gap:8px}
-.op{display:flex;justify-content:space-around;gap:6px}
+.op{display:flex;justify-content:space-around;gap:6px;margin-top:44px}
 .p{text-align:center;font-size:13px;padding:6px;border-radius:12px;min-width:30%}.p.turn{background:#fff3}.p.done{opacity:.5}
 .face{font:400 28px "Mochiy Pop One";display:block}
 .mini{display:flex;justify-content:center;margin-top:4px;min-height:44px}
@@ -27,25 +27,43 @@ body{margin:0;min-height:100dvh;background:#c0392b;color:#fff;font-family:"Zen M
 <div id="log">ババ（ジョーカー）を最後まで持っていた人の負け</div>
 <div><div id="me"></div><div style="text-align:center"><button class="go" id="go">配る</button></div></div>
 </div>
+<script src="../firebase-config.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),SU=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 let ac;const beep=(f,d=.08,t='triangle',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
-const NAMES=[['あなた','私'],['おばあちゃん','婆'],['ねこ','猫'],['おじさん','叔']];
-let H,turn,order,busy,out=[],stats;try{stats=JSON.parse(localStorage.getItem('babaS'))||{w:0,p:0}}catch(e){stats={w:0,p:0}}
-const pairs=h=>{const by={};const keep=[];for(const c of h){if(c.j){keep.push(c);continue}by[c.r]=by[c.r]||[];by[c.r].push(c)}for(const r in by){const a=by[r];if(a.length%2)keep.push(a[a.length-1])}return keep.sort(()=>Math.random()-.5)};
-const deal=()=>{try{ac=ac||new AudioContext()}catch(e){}const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r});d.push({j:1});d.sort(()=>Math.random()-.5);H=[[],[],[],[]];d.forEach((c,i)=>H[i%4].push(c));H=H.map(pairs);out=[];H.forEach((h,i)=>{if(!h.length)out.push(i)});turn=0;busy=0;$('go').hidden=true;$('log').textContent='ペアは自動で捨てたよ。左どなりのおじさんから1枚引こう';render()};
-const alive=i=>H[i].length>0;const nextAlive=i=>{for(let k=1;k<=4;k++){const j=(i+k)%4;if(alive(j))return j}return-1};const from=i=>{for(let k=1;k<=4;k++){const j=(i+3*k)%4;if(alive(j)&&j!==i)return j}return-1};
+const CPU=[['あなた','私'],['おばあちゃん','婆'],['ねこ','猫'],['おじさん','叔']],FACE=['赤','青','緑','黄'];
+// オンライン：配り方とシャッフルは共通の seed から決め、「何番目のカードを引いたか」だけを送り合う
+let H,turn,busy,out=[],stats,N=4,me=0,on=false,pl=[],rnd=Math.random,over=true;try{stats=JSON.parse(localStorage.getItem('babaS'))||{w:0,p:0}}catch(e){stats={w:0,p:0}}
+const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const nm=i=>on?(i===me?'あなた':Party.nameOf(pl[i].s)):CPU[i][0],fc=i=>on?FACE[pl[i].s]:CPU[i][1];
+const pairs=h=>{const by={};const keep=[];for(const c of h){if(c.j){keep.push(c);continue}by[c.r]=by[c.r]||[];by[c.r].push(c)}for(const r in by){const a=by[r];if(a.length%2)keep.push(a[a.length-1])}return shuf(keep)};
+const deal=()=>{try{ac=ac||new AudioContext()}catch(e){}const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({s,r});d.push({j:1});shuf(d);H=Array.from({length:N},()=>[]);d.forEach((c,i)=>H[i%N].push(c));H=H.map(pairs);out=[];H.forEach((h,i)=>{if(!h.length)out.push(i)});turn=0;busy=0;over=false;$('go').hidden=true;$('log').textContent='ペアは自動で捨てたよ。'+(on?'':'左どなりのおじさんから1枚引こう');render()};
+const alive=i=>H[i].length>0&&!(on&&pl[i].gone);const nextAlive=i=>{for(let k=1;k<=N;k++){const j=(i+k)%N;if(alive(j))return j}return-1};const from=i=>{for(let k=1;k<N;k++){const j=(i-k+N*2)%N;if(alive(j))return j}return-1};
 const cardH=c=>c.j?'<div class="c j">JOKER<br>ババ</div>':`<div class="c ${c.s===1||c.s===2?'r':''}">${RK[c.r]}<b>${SU[c.s]}</b></div>`;
-const render=()=>{$('op').innerHTML=[3,2,1].map(i=>`<div class="p ${turn===i?'turn':''} ${alive(i)?'':'done'}"><span class="face">${NAMES[i][1]}</span>${NAMES[i][0]}${alive(i)?'':' あがり！'}<div class="mini">${'<i></i>'.repeat(Math.min(H[i].length,10))}</div>${H[i].length}枚</div>`).join('');
- $('me').innerHTML=H[0].map(cardH).join('');const src=from(0);$('pick').innerHTML=turn===0&&alive(0)&&src>=0&&!busy?`<div style="width:100%;text-align:center;font-size:14px">${NAMES[src][0]}のカード（1枚選んで引く）</div>`+H[src].map((_,k)=>`<button data-k="${k}" aria-label="カード${k+1}"></button>`).join(''):''};
-const draw=(i,j,k)=>{const c=H[j].splice(k,1)[0];const m=c.j?-1:H[i].findIndex(x=>!x.j&&x.r===c.r);let txt;if(m>=0){H[i].splice(m,1);txt=`${NAMES[i][0]}：${i===0?RK[c.r]+'のペアを捨てた！':'ペアを捨てた'}`;beep(700)}else{H[i].push(c);txt=`${NAMES[i][0]}：${i===0?(c.j?'うわっ、ババを引いた…':RK[c.r]+'を引いた'):'1枚引いた'}`;if(c.j&&i!==0)txt+=(Math.random()<.5?'（…ニヤリ？）':'');if(c.j&&i===0)beep(150,.4,'sawtooth')}
- if(i!==0)H[i].sort(()=>Math.random()-.5);for(const p of[i,j])if(!H[p].length&&!out.includes(p)){out.push(p);txt+=`\n${NAMES[p][0]}があがった！`}return txt};
-const step=()=>{const left=[0,1,2,3].filter(alive);if(left.length<=1){const loser=left[0];stats.p++;if(out[0]===0)stats.w++;try{localStorage.setItem('babaS',JSON.stringify(stats))}catch(e){}
-  $('log').textContent=loser===0?'あなたの負け… ババが残った':`${NAMES[loser][0]}にババが残った！ あなたは${out.indexOf(0)+1}番目にあがり`+`　（通算 ${stats.p}戦 ${stats.w}回1位）`;$('go').hidden=false;$('go').textContent='もう一回';turn=-1;render();return}
- if(!alive(turn))turn=nextAlive(turn);if(turn===0){busy=0;render();return}busy=1;render();
+const others=()=>{const a=[];for(let k=N-1;k>=1;k--)a.push((me+k)%N);return a};
+const render=()=>{$('op').innerHTML=others().map(i=>`<div class="p ${turn===i?'turn':''} ${alive(i)?'':'done'}"><span class="face">${fc(i)}</span>${nm(i)}${H[i].length?'':' あがり！'}<div class="mini">${'<i></i>'.repeat(Math.min(H[i].length,10))}</div>${H[i].length}枚</div>`).join('');
+ $('me').innerHTML=H[me].map(cardH).join('');const src=from(me);$('pick').innerHTML=!over&&turn===me&&alive(me)&&src>=0&&!busy?`<div style="width:100%;text-align:center;font-size:14px">${nm(src)}のカード（1枚選んで引く）</div>`+H[src].map((_,k)=>`<button data-k="${k}" aria-label="カード${k+1}"></button>`).join(''):''};
+const draw=(i,j,k)=>{const c=H[j].splice(k,1)[0];const m=c.j?-1:H[i].findIndex(x=>!x.j&&x.r===c.r);let txt;const mine=i===me;if(m>=0){H[i].splice(m,1);txt=`${nm(i)}：${mine?RK[c.r]+'のペアを捨てた！':'ペアを捨てた'}`;beep(700)}else{H[i].push(c);txt=`${nm(i)}：${mine?(c.j?'うわっ、ババを引いた…':RK[c.r]+'を引いた'):'1枚引いた'}`;if(c.j&&!mine&&!on)txt+=(Math.random()<.5?'（…ニヤリ？）':'');if(c.j&&mine)beep(150,.4,'sawtooth');if(on&&j===me&&c.j)txt+='（ババを引かせた！）'}
+ if(on||i!==me)shuf(H[i]);for(const p of[i,j])if(!H[p].length&&!out.includes(p)){out.push(p);txt+=`\n${nm(p)}があがった！`}return txt};
+const finish=()=>{const left=[...Array(N).keys()].filter(alive);if(left.length>1)return false;const loser=left[0];over=true;turn=-1;
+ if(on){$('log').textContent=loser===me?'あなたの負け… ババが残った':loser==null?'対戦おわり':`${nm(loser)}にババが残った！ あなたは${out.indexOf(me)+1}番目にあがり`;Party.end()}
+ else{stats.p++;if(out[0]===0)stats.w++;try{localStorage.setItem('babaS',JSON.stringify(stats))}catch(e){}
+  $('log').textContent=loser===0?'あなたの負け… ババが残った':`${nm(loser)}にババが残った！ あなたは${out.indexOf(0)+1}番目にあがり`+`　（通算 ${stats.p}戦 ${stats.w}回1位）`;$('go').hidden=false;$('go').textContent='もう一回'}
+ render();return true};
+const step=()=>{if(finish())return;
+ if(!alive(turn))turn=nextAlive(turn);if(on){busy=0;if(turn===me)$('log').textContent+=(($('log').textContent?'\n':'')+'あなたの番！ 1枚引こう');else $('log').textContent+=`\n${nm(turn)}の番…`;render();return}
+ if(turn===0){busy=0;render();return}busy=1;render();
  setTimeout(()=>{const src=from(turn);const t=draw(turn,src,Math.random()*H[src].length|0);$('log').textContent=t;turn=nextAlive(turn);busy=0;render();setTimeout(step,700)},800)};
-$('pick').onclick=e=>{const b=e.target.closest('button');if(!b||turn!==0||busy)return;busy=1;const src=from(0);$('log').textContent=draw(0,src,+b.dataset.k);turn=nextAlive(0);render();setTimeout(step,700)};
-$('go').onclick=()=>{deal();turn=0;step()};H=[[],[],[],[]];render();
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b||turn!==me||busy||over)return;busy=1;
+ if(on){Party.send(+b.dataset.k);render();return}
+ const src=from(0);$('log').textContent=draw(0,src,+b.dataset.k);turn=nextAlive(0);render();setTimeout(step,700)};
+$('go').onclick=()=>{if(on)return;deal();turn=0;step()};H=[[],[],[],[]];render();
+const toLocal=()=>{on=false;N=4;me=0;rnd=Math.random;over=true;H=[[],[],[],[]];$('go').hidden=false;$('go').textContent='配る';$('log').textContent='ババ（ジョーカー）を最後まで持っていた人の負け';render()};
+Party.mount({game:'babanuki',max:4,float:true,onStart:i=>{on=true;me=i.me;pl=i.players.map(p=>({s:p.s,gone:false}));N=pl.length;rnd=seeded(i.seed||1);deal();turn=0;step()},
+ onMove:(k,seat)=>{if(!on||over||turn<0||pl[turn].s!==seat)return;const src=from(turn);if(src<0||k<0||k>=H[src].length)return;$('log').textContent=draw(turn,src,k);turn=nextAlive(turn);busy=0;render();step()},
+ onLeft:seat=>{if(!on||over)return;const t=pl.findIndex(p=>p.s===seat);if(t<0)return;pl[t].gone=true;$('log').textContent=`${Party.nameOf(seat)}がいなくなった…`;if(!finish()){if(turn===t)turn=nextAlive(t);step()}},
+ onCpu:()=>{},onExit:()=>toLocal()});
 }
 </script><script src="back.js?v=1"></script></body></html>
