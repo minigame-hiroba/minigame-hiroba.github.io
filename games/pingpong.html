@@ -6,6 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#c8c08a;font-family:"Dela Gothic One",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
 </style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=320,GH=560;let W,H,s,ox,oy;
@@ -15,10 +16,29 @@ const TX=40,TY=40,TW=240,TH=480,PW=54;
 let me={x:160,px:160},cp={x:160},b,sc=[0,0],st='title',serve=0,msg='',msgT=0,lvl=1;
 const newBall=()=>{const s2=serve%4<2?0:1;b={x:160,y:s2?TY+60:TY+TH-60,vx:(Math.random()-.5)*80,vy:s2?200:-200,z:0,last:s2?1:0,bounce:0}};
 const start=()=>{try{ac=ac||new AudioContext()}catch(e){}sc=[0,0];serve=0;st='play';newBall()};
-addEventListener('pointermove',e=>{me.x=(e.clientX-ox)/s});addEventListener('pointerdown',e=>{me.x=(e.clientX-ox)/s;if(st!=='play')start()});
-const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play')start()});addEventListener('keyup',e=>keys[e.code]=0);
-const point=w=>{sc[w]++;serve++;msg=w===0?'あなたの得点':'CPUの得点';msgT=1;beep(w===0?880:220,.2,'square',.05);
- const[a,c]=sc;if((a>=11||c>=11)&&Math.abs(a-c)>=2){st='over';msg=a>c?'あなたの勝ち！':'CPUの勝ち…';if(a>c)lvl++;msgT=99;return}setTimeout(()=>{if(st==='play')newBall()},900);b=null};
+addEventListener('pointermove',e=>{me.x=(e.clientX-ox)/s});addEventListener('pointerdown',e=>{if(e.target!==cv)return;me.x=(e.clientX-ox)/s;if(st!=='play'&&!on)start()});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play'&&!on)start()});addEventListener('keyup',e=>keys[e.code]=0);
+const point=w=>{sc[w]++;serve++;msg=w===0?'あなたの得点':`${opn()}の得点`;msgT=1;beep(w===0?880:220,.2,'square',.05);
+ if(on){pN++;sent=0;Party.send(9999)}
+ const[a,c]=sc;if((a>=11||c>=11)&&Math.abs(a-c)>=2){st='over';msg=a>c?'あなたの勝ち！':`${opn()}の勝ち…`;if(a>c&&!on)lvl++;msgT=99;if(on)Party.end();return}setTimeout(()=>{if(st==='play')(on?serveOn:newBall)()},900);b=null};
+// ── オンライン ── それぞれ「自分が手前」の画面で計算。自分のラケットで打ったときだけ球の位置と速さを送る。
+// 自分の方へ来た球を取れなかったら -1（自分の失点）、相手が打った球が横にそれたら -2（相手の失点）を送る。
+let on=false,mi=0,pl=[],acc=0,pend=null,pN=0,oppMark=0,sent=0,lastP=-1,lastPT=0,cg=160;const FH=1/240;
+const opn=()=>on?Party.nameOf(pl[1-mi].s):'CPU';
+const serveOn=()=>{const s2=serve%4<2?0:1,mineS=s2===0?mi===0:mi===1,vx=((serve*37)%9-4)*20*(mi===0?1:-1);b={x:160,y:mineS?TY+60:TY+TH-60,vx,vy:mineS?200:-200,z:0,last:mineS?1:0,bounce:0};acc=0};
+const updOn=dt=>{if(keys.ArrowLeft)me.x-=300*dt;if(keys.ArrowRight)me.x+=300*dt;me.x=Math.max(10,Math.min(GW-10,me.x));const mv=(me.x-me.px)/dt;me.px=me.x;msgT-=dt;
+ cp.x+=(cg-cp.x)*Math.min(1,dt*15);const now=performance.now(),px=Math.round(me.x);if(px!==lastP&&now-lastPT>66){lastP=px;lastPT=now;Party.send(px)}
+ if(!b)return;b.z=Math.abs(Math.sin(b.bounce))*14;b.bounce+=dt*Math.abs(b.vy)/60;acc+=dt;
+ while(acc>=FH){acc-=FH;if(b.hold)break;b.x+=b.vx*FH;b.y+=b.vy*FH;
+  if(b.vy>0&&b.y>TY+TH-20&&b.y<TY+TH+4&&Math.abs(b.x-me.x)<PW/2+6){const off=(b.x-me.x)/(PW/2);b.vy=-Math.min(520,Math.abs(b.vy)*1.04+10);b.vx=Math.max(-400,Math.min(400,Math.round(off*180+mv*.25)));b.y=TY+TH-20;b.last=0;beep(700);
+   b.x=Math.round(Math.max(0,Math.min(320,b.x))/2)*2;const vq=Math.min(52,Math.round(-b.vy/10));b.vy=-vq*10;Party.send(400+b.x/2+161*vq);Party.send(9000+b.vx+400)}
+  if(b.vy>0&&!sent){if(b.y>TY+TH+30){sent=1;Party.send(-1)}else if((b.x<TX-30||b.x>TX+TW+30)&&b.last===1){sent=1;Party.send(-2)}}
+  if(b.vy<0&&(b.y<TY-30||b.x<TX-30||b.x>TX+TW+30))b.hold=1}};
+const netMove=(v,mine)=>{if(st!=='play')return;
+ if(v===-1){point(mine?1:0);return}if(v===-2){point(mine?0:1);return}if(mine)return;
+ if(v===9999){oppMark++;return}if(v<400){cg=GW-v;return}if(oppMark<pN)return;
+ if(v<9000){const k=v-400;pend=[k%161*2,Math.floor(k/161)*10];return}
+ if(pend&&b){b={x:GW-pend[0],y:TY+20,vx:-(v-9400),vy:pend[1],z:0,last:1,bounce:b.bounce||0};acc=0;pend=null}};
 const update=dt=>{if(keys.ArrowLeft)me.x-=300*dt;if(keys.ArrowRight)me.x+=300*dt;me.x=Math.max(10,Math.min(GW-10,me.x));const mv=(me.x-me.px)/dt;me.px=me.x;msgT-=dt;if(!b)return;
  const tgt=b.vy<0?b.x+b.vx*((b.y-TY-20)/Math.max(50,-b.vy))*.6:160;cp.x+=Math.max(-1,Math.min(1,tgt-cp.x))*Math.min(Math.abs(tgt-cp.x),(150+lvl*25)*dt);
  b.x+=b.vx*dt;b.y+=b.vy*dt;b.z=Math.abs(Math.sin(b.bounce))*14;b.bounce+=dt*Math.abs(b.vy)/60;
@@ -35,8 +55,13 @@ const draw=()=>{cx.fillStyle='#c8c08a';cx.fillRect(0,0,W,H);cx.save();cx.transla
  cx.fillStyle='#3a2a12';cx.font='22px "Dela Gothic One"';cx.textAlign='center';cx.fillText(`${sc[1]}`,GW/2,TY+TH/2-14);cx.fillText(`${sc[0]}`,GW/2,TY+TH/2+34);
  if(msgT>0){cx.fillStyle='#fff';cx.strokeStyle='#1f6b4a';cx.lineWidth=5;cx.font='24px "Dela Gothic One"';cx.strokeText(msg,GW/2,GH/2+80);cx.fillText(msg,GW/2,GH/2+80)}
  if(st==='title'){cx.fillStyle='#fff';cx.font='34px "Dela Gothic One"';cx.fillText('温泉卓球',GW/2,GH*.32);cx.font='14px "Dela Gothic One"';cx.fillText('指／マウス／←→でラケットを動かす',GW/2,GH*.38);cx.fillText('ラケットの端で打つと角度がつく',GW/2,GH*.42);cx.fillText('11点先取！タップでスタート',GW/2,GH*.68)}
- if(st==='over'){cx.fillStyle='#fff';cx.font='14px "Dela Gothic One"';cx.fillText('タップでもう一回（CPUレベル '+lvl+'）',GW/2,GH/2+110)}
+ if(st==='over'){cx.fillStyle='#fff';cx.font='14px "Dela Gothic One"';cx.fillText(on?'「やめる」で1人用にもどるよ':'タップでもう一回（CPUレベル '+lvl+'）',GW/2,GH/2+110)}
+ window._pp=()=>[b?b.x:null,b?b.y:null,sc[0],sc[1]];
  cx.restore()};
-let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000)||.016;last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000)||.016;last=n;if(st==='play')(on?updOn:update)(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+Party.mount({game:'pingpong',max:2,float:true,onStart:i=>{on=true;mi=i.me;pl=i.players.map(p=>({s:p.s}));sc=[0,0];serve=0;pN=0;oppMark=0;sent=0;pend=null;msgT=0;st='play';cg=cp.x=160;try{ac=ac||new AudioContext()}catch(e){}serveOn()},
+ onMove:(v,seat,mine)=>{if(on)netMove(v,mine)},
+ onLeft:()=>{if(on&&st==='play'){st='over';msg='相手がいなくなった…';msgT=99;Party.end()}},
+ onCpu:()=>{},onExit:()=>{on=false;st='title';b=null;msgT=0}});
 }
 </script><script src="back.js?v=1"></script></body></html>
