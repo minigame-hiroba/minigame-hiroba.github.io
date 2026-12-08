@@ -12,7 +12,7 @@ body{margin:0;min-height:100dvh;background:#f6e3c4;color:#3a2412;font-family:"Ze
 .cu.ok{border-color:#2e7d32}.cu b{font:400 18px "Mochiy Pop One";display:block}.cu i{display:block;height:6px;border-radius:3px;background:#eee;margin-top:4px;overflow:hidden}.cu i span{display:block;height:100%;background:#6aaa64}
 .cu .f{font-size:26px;line-height:1}
 #pl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#2a2a2a;padding:14px;border-radius:18px;width:min(92vw,400px);box-shadow:0 8px 0 #111}
-.h{aspect-ratio:1;border-radius:50%;background:radial-gradient(#111 55%,#3a3a3a);border:0;padding:0;cursor:pointer;position:relative}
+.h{aspect-ratio:1;touch-action:manipulation;border-radius:50%;background:radial-gradient(#111 55%,#3a3a3a);border:0;padding:0;cursor:pointer;position:relative}
 .h span{position:absolute;inset:8%;border-radius:50%;transition:background .3s}
 .h .p{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
 .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -41,17 +41,18 @@ let holes,tool='pour',tray,good,money,time,cust,run=0,spawnT,served;
 const COOK=5,BURN=11;
 const init=()=>{holes=Array(16).fill(null);tray=0;money=0;time=90;cust=[];spawnT=1;served=0;run=1;$('ov').hidden=true;render()};
 const col=h=>{if(!h)return'transparent';const c=h.side===0?h.t:h.t2;if(h.side===1&&h.t2<0)return'#e8c88a';const k=c/COOK;return k<.5?'#f3e0b0':k<1?'#e8b86a':c<BURN?'#c98a3a':'#3a2412'};
-const render=()=>{$('pl').innerHTML=holes.map((h,i)=>{const lab=!h?'':h.side===0?(h.t>=COOK?(h.t>=BURN?'こげ':'返して'):''):(h.t2>=COOK?(h.t2>=BURN?'こげ':'できた'):'');return`<button class="h" data-i="${i}"><span style="background:${col(h)}"></span><b class="p">${lab}</b></button>`}).join('');
+const render=()=>{const pl=$('pl');if(pl.children.length!==holes.length)pl.innerHTML=holes.map((h,i)=>`<button class="h" data-i="${i}"><span></span><b class="p"></b></button>`).join('');// 穴は1回だけ作って中身だけ更新（作り直すと押したのが消えて反応しない）
+ holes.forEach((h,i)=>{const lab=!h?'':h.side===0?(h.t>=COOK?(h.t>=BURN?'こげ':'返して'):''):(h.t2>=COOK?(h.t2>=BURN?'こげ':'できた'):''),el=pl.children[i],c=col(h);if(el.dataset.c!==c){el.dataset.c=c;el.firstChild.style.background=c}if(el.lastChild.textContent!==lab)el.lastChild.textContent=lab});
  $('tray').textContent=`舟：たこ焼き ${tray}こ`;$('q').innerHTML=cust.map((c,i)=>`<div class="cu ${tray>=c.n?'ok':''}" data-i="${i}"><span class="f">${c.f}</span><b>${c.n}こ</b>ください<i><span style="width:${c.p/c.max*100}%;background:${c.p/c.max<.3?'#e53935':'#6aaa64'}"></span></i></div>`).join('');
  $('tm').textContent=Math.ceil(time)+'秒';$('mo').textContent=money+'円'};
 $('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;[...$('tl').children].forEach(x=>x.classList.toggle('on',x===b))};
-$('pl').onclick=e=>{const b=e.target.closest('.h');if(!b||!run)return;const i=+b.dataset.i,h=holes[i];
+$('pl').onpointerdown=e=>{const b=e.target.closest('.h');if(!b||!run)return;const i=+b.dataset.i,h=holes[i];
  if(!h&&tool==='pour'){holes[i]={t:0,t2:-1,side:0};beep(300,.1,'sine')}
  else if(h&&h.side===0&&tool==='flip'){if(h.t<COOK*.8){$('m').textContent='まだ早い！ くずれちゃった';holes[i]=null;beep(150,.2,'sawtooth')}else{h.side=1;h.t2=0;beep(600,.06)}}
  else if(h&&h.side===0&&tool==='pick'){if(h.t>=BURN){holes[i]=null;$('m').textContent='こげたのは捨てた…'}else $('m').textContent='先にひっくり返してね'}
  else if(h&&h.side===1&&tool==='pick'){if(h.t2>=BURN||h.t>=BURN){$('m').textContent='こげたのは捨てた…';holes[i]=null;beep(150,.2,'sawtooth')}else if(h.t2>=COOK){tray++;holes[i]=null;beep(880,.06)}else $('m').textContent='まだ焼けてない'}
  else if(h&&h.side===1&&tool==='flip')$('m').textContent='もう返したよ';else if(h&&tool==='pour')$('m').textContent='もう入ってる';render()};
-$('q').onclick=e=>{const c=e.target.closest('.cu');if(!c||!run)return;const cu=cust[+c.dataset.i];if(tray<cu.n){$('m').textContent=`${cu.n}こ必要。舟に${tray}こしかない`;return}
+$('q').onpointerdown=e=>{const c=e.target.closest('.cu');if(!c||!run)return;const cu=cust[+c.dataset.i];if(tray<cu.n){$('m').textContent=`${cu.n}こ必要。舟に${tray}こしかない`;return}
  tray-=cu.n;const tip=Math.round(cu.p/cu.max*cu.n*20);money+=cu.n*50+tip;served++;cust.splice(+c.dataset.i,1);$('m').textContent=`まいど！ +${cu.n*50+tip}円`;[660,880].forEach((f,i)=>setTimeout(()=>beep(f,.1),i*80));render()};
 let last=performance.now(),acc=0;
 const loop=n=>{const dt=Math.min(.1,(n-last)/1000);last=n;if(run){time-=dt;for(const h of holes)if(h){if(h.side===0)h.t+=dt;else{h.t2+=dt}}
