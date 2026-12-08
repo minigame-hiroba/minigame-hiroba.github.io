@@ -80,10 +80,10 @@ const clickV=()=>(1*(S.u.c1?2:1)*(S.u.c2?2:1)+(S.u.c3?pps()*.05:0))*(buff?7:1);
 {const off=Math.min(8*3600,(Date.now()-S.t)/1000);if(off>60){const g=pps()*off*.5;S.n+=g;S.tot+=g;if(g>=1)setTimeout(()=>popAt(innerWidth/2,innerHeight/3,'おかえり！ +'+fmt(g)),300)}}
 const popAt=(x,y,t)=>{const s=document.createElement('div');s.className='pop';s.textContent=t;s.style.left=x+'px';s.style.top=y+'px';s.style.position='fixed';document.body.appendChild(s);setTimeout(()=>s.remove(),900)};
 $('oni').addEventListener('click',e=>{const v=clickV();S.n+=v;S.tot+=v;const x=e.clientX||innerWidth/2,y=e.clientY||innerHeight/2;popAt(x-20+Math.random()*40,y-30,'+'+fmt(v))});
-const render=()=>{const html=B.map(b=>{const c=cost(b),k=S.b[b.id]||0,vis=k||S.tot>=b.base*.5;
+let shopH='';const render=()=>{const html=B.map(b=>{const c=cost(b),k=S.b[b.id]||0,vis=k||S.tot>=b.base*.5;
  return vis?`<button class="it" data-b="${b.id}" ${S.n<c?'disabled':''}><span class="ic" style="background:${b.c}">${b.ic}</span><span><b>${b.n}</b><small>${b.d}・毎秒+${b.ps<1?b.ps:fmt(b.ps)}</small><br><span class="price">${fmt(c)} 個</span></span><span class="n">${k}</span></button>`:''}).join('')
  +U.filter(u=>!S.u[u.id]&&S.tot>=u.cost*.3).map(u=>`<button class="it" data-u="${u.id}" ${S.n<u.cost?'disabled':''}><span class="ic" style="background:#c48a00">強</span><span><b>${u.n}</b><small>${u.d}</small><br><span class="price">${fmt(u.cost)} 個</span></span><span></span></button>`).join('');
- if($('shop').innerHTML!==html)$('shop').innerHTML=html};
+ if(shopH!==html){shopH=html;$('shop').innerHTML=html}};// 中身が変わったときだけ描き直す（毎回描き直すと押したボタンが消えて反応しなくなる）
 $('shop').addEventListener('click',e=>{const t=e.target.closest('.it');if(!t||t.disabled)return;
  if(t.dataset.b){const b=B.find(x=>x.id===t.dataset.b),c=cost(b);if(S.n>=c){S.n-=c;S.b[b.id]=(S.b[b.id]||0)+1}}
  else{const u=U.find(x=>x.id===t.dataset.u);if(S.n>=u.cost){S.n-=u.cost;S.u[u.id]=1}}render()});
@@ -102,5 +102,5 @@ const loop=now=>{const dt=Math.min(1,(now-last)/1000);last=now;const v=pps()*dt;
 setInterval(save,5000);addEventListener('visibilitychange',save);
 }
 </script>
-<script src="back.js?v=1"></script></body>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="back.js?v=1"></script></body>
 </html>
