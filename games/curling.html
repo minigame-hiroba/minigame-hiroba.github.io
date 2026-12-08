@@ -6,6 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#1f3b57;font-family:"Dela Gothic One",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 </style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=300,GH=640;let W,H,s,ox,oy;
@@ -13,38 +14,52 @@ const rs=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight
 let ac;const beep=(f,d=.08,t='triangle',v=.06)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
 const HX=150,HY=130,SR=11;
 let stones=[],turn=0,thrown=0,end=0,sc=[0,0],aim=null,st='title',msg='',msgT=0,moving=0,curl=0;
+// オンライン：投げる向き（細かい角度）と強さ・曲がりを2つの数字で送り、両方で同じ計算（固定の時間きざみ）をして同じ結果にする
+let on=false,me=0,pl=[],acc=0,pend=null,wait=0;const FH=1/240,AN=5000,AMAX=1.4;
+const mine=()=>turn===(on?me:0),nm=i=>on?(i===me?'あなた':Party.nameOf(pl[i].s)):i?'CPU':'あなた';
 const newEnd=()=>{stones=[];thrown=0;turn=end%2;moving=0};
-const start=()=>{try{ac=ac||new AudioContext()}catch(e){}sc=[0,0];end=0;newEnd();st='play'};
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}sc=[0,0];end=0;newEnd();st='play';acc=0;pend=null;wait=0};
 const pt=e=>[(e.clientX-ox)/s,(e.clientY-oy)/s];
-addEventListener('pointerdown',e=>{if(st==='title'||st==='over'){start();return}if(st!=='play'||turn!==0||moving)return;const[x,y]=pt(e);aim={sx:x,sy:y,x,y}});
+addEventListener('pointerdown',e=>{if(e.target!==cv)return;if(st==='title'||st==='over'){if(!on)start();return}if(st!=='play'||!mine()||moving||wait||msgT>0)return;const[x,y]=pt(e);aim={sx:x,sy:y,x,y}});
 addEventListener('pointermove',e=>{if(aim){const[x,y]=pt(e);aim.x=x;aim.y=y}});
-addEventListener('pointerup',()=>{if(!aim)return;const dx=aim.sx-aim.x,dy=aim.sy-aim.y,p=Math.hypot(dx,dy);if(dy<-10){throwS(0,dx,dy,Math.min(1.15,p/170)*330,(aim.x-aim.sx)>0?1:-1)}aim=null});
-const throwS=(who,dx,dy,v,c)=>{const n=Math.hypot(dx,dy);stones.push({x:HX,y:GH-40,vx:dx/n*v,vy:dy/n*v,c:who,curl:c*10});thrown++;moving=1;beep(300,.3,'sine',.05)};
+addEventListener('pointerup',()=>{if(!aim)return;const dx=aim.sx-aim.x,dy=aim.sy-aim.y,p=Math.hypot(dx,dy);if(dy<-10){const pw=Math.min(1.15,p/170),c=(aim.x-aim.sx)>0?1:-1;
+ if(on){const a=Math.max(-AMAX,Math.min(AMAX,Math.atan2(dx,-dy))),ai=Math.round((a+AMAX)/(2*AMAX)*(AN-1)),pi=Math.round(pw*100);wait=1;Party.send(ai);Party.send(AN+pi*2+(c>0?1:0))}
+ else throwS(0,dx,dy,pw*330,c)}aim=null});
+const netThrow=(ai,b)=>{const a=ai/(AN-1)*2*AMAX-AMAX,pi=(b-AN)>>1,c=(b-AN)&1?1:-1;throwS(turn,Math.sin(a),-Math.cos(a),pi/100*330,c)};
+const throwS=(who,dx,dy,v,c)=>{const n=Math.sqrt(dx*dx+dy*dy);wait=0;stones.push({x:HX,y:GH-40,vx:dx/n*v,vy:dy/n*v,c:who,curl:c*10});thrown++;moving=1;beep(300,.3,'sine',.05)};
 const cpu=()=>{const tgt=stones.filter(q=>q.c===0&&Math.hypot(q.x-HX,q.y-HY)<70).sort((a,b)=>Math.hypot(a.x-HX,a.y-HY)-Math.hypot(b.x-HX,b.y-HY))[0];
  let tx=HX+(Math.random()-.5)*16,ty=HY+(Math.random()-.5)*16,hard=1;if(tgt&&Math.random()<.6){tx=tgt.x;ty=tgt.y-30;hard=1.25}
  const dx=tx-HX,dy=ty-(GH-40),d=Math.hypot(dx,dy),v=Math.sqrt(150*d)*hard*(1+(Math.random()-.5)*.08);throwS(1,dx+(Math.random()-.5)*12,dy,v,0)};
-const update=dt=>{msgT-=dt;if(st!=='play')return;let any=0;for(let k=0;k<4;k++){const h=dt/4;for(const q of stones){const sp=Math.hypot(q.vx,q.vy);if(sp<2){q.vx=q.vy=0;continue}any=1;
+const phys=h=>{let any=0;for(const q of stones){const sp=Math.sqrt(q.vx*q.vx+q.vy*q.vy);if(sp<2){q.vx=q.vy=0;continue}any=1;
   q.vx+=q.curl*h*(sp/300);const ns=Math.max(0,sp-75*h);q.vx*=ns/sp;q.vy*=ns/sp;q.x+=q.vx*h;q.y+=q.vy*h;if(q.x<SR||q.x>GW-SR||q.y<0)q.out=1}
-  for(let i=0;i<stones.length;i++)for(let j=i+1;j<stones.length;j++){const a=stones[i],b=stones[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<SR*2&&d>0){const nx=dx/d,ny=dy/d,rv=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rv>0){a.vx-=rv*nx*.95;a.vy-=rv*ny*.95;b.vx+=rv*nx*.95;b.vy+=rv*ny*.95;beep(600,.06,'square',.04);b.curl*=.3;a.curl*=.3}const o=(SR*2-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o}}}
+  for(let i=0;i<stones.length;i++)for(let j=i+1;j<stones.length;j++){const a=stones[i],b=stones[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy);if(d<SR*2&&d>0){const nx=dx/d,ny=dy/d,rv=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rv>0){a.vx-=rv*nx*.95;a.vy-=rv*ny*.95;b.vx+=rv*nx*.95;b.vy+=rv*ny*.95;beep(600,.06,'square',.04);b.curl*=.3;a.curl*=.3}const o=(SR*2-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o}}return any};
+const update=dt=>{msgT-=dt;if(st!=='play')return;let any=0;
+ if(on){if(moving){acc+=dt;while(acc>=FH){acc-=FH;phys(FH);stones=stones.filter(q=>!q.out);if(!stones.some(q=>q.vx||q.vy))break}}any=stones.some(q=>q.vx||q.vy)}
+ else for(let k=0;k<4;k++)any=phys(dt/4)|any;
  stones=stones.filter(q=>!q.out);
- if(moving&&!any){moving=0;stones=stones.filter(q=>q.y<GH-180);if(thrown>=8){scoreEnd();return}turn=1-turn;if(turn===1)setTimeout(cpu,700)}};
+ if(moving&&!any){moving=0;acc=0;stones=stones.filter(q=>q.y<GH-180);if(thrown>=8){scoreEnd();return}turn=1-turn;if(turn===1&&!on)setTimeout(cpu,700)}};
 const scoreEnd=()=>{const d=q=>Math.hypot(q.x-HX,q.y-HY),inh=stones.filter(q=>d(q)<60+SR).sort((a,b)=>d(a)-d(b));let pts=0,w=-1;if(inh.length){w=inh[0].c;for(const q of inh){if(q.c===w)pts++;else break}}
- if(w>=0)sc[w]+=pts;msg=w<0?'得点なし':w===0?`あなたに ${pts} 点！`:`CPUに ${pts} 点`;msgT=2.2;if(w===0)[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square',.05),i*90));
- end++;setTimeout(()=>{if(end>=4){st='over';msg=sc[0]>sc[1]?'あなたの勝ち！':sc[0]<sc[1]?'CPUの勝ち…':'引き分け';msgT=99}else newEnd();if(st==='play'&&turn===1)setTimeout(cpu,600)},2200)};
+ if(w>=0)sc[w]+=pts;msg=w<0?'得点なし':`${nm(w)}に ${pts} 点`+(w===(on?me:0)?'！':'');msgT=2.2;if(w===(on?me:0))[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'square',.05),i*90));
+ end++;setTimeout(()=>{if(st!=='play')return;if(end>=4){st='over';const m=on?me:0,o=1-m;msg=sc[m]>sc[o]?'あなたの勝ち！':sc[m]<sc[o]?`${nm(o)}の勝ち…`:'引き分け';msgT=99;if(on)Party.end()}else newEnd();if(!on&&st==='play'&&turn===1)setTimeout(cpu,600)},2200)};
 const draw=()=>{cx.fillStyle='#1f3b57';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);cx.fillStyle='#f4f9fc';cx.fillRect(0,0,GW,GH);
  cx.fillStyle='#e6f0f6';for(let i=0;i<40;i++)cx.fillRect((i*71)%GW,(i*137)%GH,30,1);
  [[60,'#2b5fd9'],[44,'#fff'],[28,'#e53935'],[12,'#fff']].forEach(([r,c])=>{cx.fillStyle=c;cx.beginPath();cx.arc(HX,HY,r,0,7);cx.fill()});
  cx.strokeStyle='#e53935';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,GH-180);cx.lineTo(GW,GH-180);cx.stroke();cx.strokeStyle='#2b5fd955';cx.beginPath();cx.moveTo(HX,0);cx.lineTo(HX,GH);cx.stroke();
  for(const q of stones){cx.fillStyle='#0003';cx.beginPath();cx.arc(q.x+2,q.y+2,SR,0,7);cx.fill();cx.fillStyle='#8a8f9a';cx.beginPath();cx.arc(q.x,q.y,SR,0,7);cx.fill();cx.fillStyle=q.c?'#ffd23f':'#e53935';cx.beginPath();cx.arc(q.x,q.y,SR*.7,0,7);cx.fill();cx.fillStyle='#fff8';cx.fillRect(q.x-4,q.y-2,8,4)}
- if(st==='play'&&turn===0&&!moving){cx.fillStyle='#e5393588';cx.beginPath();cx.arc(HX,GH-40,SR,0,7);cx.fill()}
+ if(st==='play'&&mine()&&!moving&&!wait){cx.fillStyle='#e5393588';cx.beginPath();cx.arc(HX,GH-40,SR,0,7);cx.fill()}
  if(aim){const dx=aim.sx-aim.x,dy=aim.sy-aim.y,n=Math.hypot(dx,dy)||1,p=Math.min(1.15,n/170);cx.strokeStyle=`hsl(${120-p*100},80%,45%)`;cx.lineWidth=4;cx.setLineDash([8,6]);cx.beginPath();cx.moveTo(HX,GH-40);cx.lineTo(HX+dx/n*p*300,GH-40+dy/n*p*300);cx.stroke();cx.setLineDash([]);
   cx.fillStyle='#222';cx.font='12px "Dela Gothic One"';cx.textAlign='center';cx.fillText(`強さ ${Math.round(p*100)}%　${(aim.x-aim.sx)>0?'右':'左'}へ曲がる`,HX,GH-70)}
- cx.fillStyle='#1f3b57';cx.font='15px "Dela Gothic One"';cx.textAlign='left';cx.fillText(`あなた ${sc[0]} － ${sc[1]} CPU`,8,GH-8);cx.textAlign='right';if(st==='play')cx.fillText(`エンド ${end+1}/4　残り ${Math.ceil((8-thrown)/2)}投`,GW-8,GH-8);
+ cx.fillStyle='#1f3b57';cx.font='15px "Dela Gothic One"';cx.textAlign='left';cx.fillText(on?`🔴${nm(0)} ${sc[0]} － ${sc[1]} ${nm(1)}🟡`:`あなた ${sc[0]} － ${sc[1]} CPU`,8,GH-8);cx.textAlign='right';if(st==='play')cx.fillText(`エンド ${end+1}/4　残り ${Math.ceil((8-thrown)/2)}投`,GW-8,GH-8);
  cx.textAlign='center';if(msgT>0){cx.font='26px "Dela Gothic One"';cx.fillStyle='#1f3b57';cx.fillText(msg,GW/2,GH/2)}
- if(st==='play'&&turn===1&&!moving&&msgT<=0){cx.font='14px "Dela Gothic One"';cx.fillText('CPUの番…',GW/2,GH/2)}
+ if(st==='play'&&!mine()&&!moving&&msgT<=0){cx.font='14px "Dela Gothic One"';cx.fillText(`${nm(turn)}の番…`,GW/2,GH/2)}
+ if(on&&st==='play'&&mine()&&!moving&&!wait&&msgT<=0){cx.font='14px "Dela Gothic One"';cx.fillText('あなたの番！ 引っぱって投げよう',GW/2,GH/2)}
  if(st==='title'){cx.font='34px "Dela Gothic One"';cx.fillStyle='#1f3b57';cx.fillText('カーリング',GW/2,GH*.45);cx.font='12px "Dela Gothic One"';cx.fillText('下へ引っぱって離すと投げる（引く長さ＝強さ）',GW/2,GH*.51);cx.fillText('引く向きで左右の曲がりが変わる',GW/2,GH*.545);cx.fillText('中心に近いストーンの多い方が得点。全4エンド',GW/2,GH*.58);cx.fillText('タップでスタート',GW/2,GH*.64)}
- if(st==='over'){cx.font='14px "Dela Gothic One"';cx.fillStyle='#1f3b57';cx.fillText('タップでもう一回',GW/2,GH/2+30)}
+ if(st==='over'){cx.font='14px "Dela Gothic One"';cx.fillStyle='#1f3b57';cx.fillText(on?'「やめる」で1人用にもどるよ':'タップでもう一回',GW/2,GH/2+30)}
  cx.restore()};
-let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+let last=performance.now();const loop=n=>{const dt=Math.min(on?.25:.033,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+Party.mount({game:'curling',max:2,float:true,onStart:i=>{on=true;me=i.me;pl=i.players.map(p=>({s:p.s,gone:false}));start()},
+ onMove:(v,seat)=>{if(!on||st!=='play'||moving||pl[turn].s!==seat)return;if(v<AN)pend=v;else if(pend!=null){netThrow(pend,v);pend=null}},
+ onLeft:seat=>{if(!on||st!=='play')return;st='over';msg=`${Party.nameOf(seat)}がいなくなった…`;msgT=99;Party.end()},
+ onCpu:()=>{},onExit:()=>{on=false;st='title';stones=[];msgT=0;wait=0}});
 }
 </script><script src="back.js?v=1" data-pos="tl"></script></body></html>
