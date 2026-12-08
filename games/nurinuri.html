@@ -9,34 +9,61 @@ html,body{margin:0;height:100%;background:#222;color:#fff;font-family:"Dela Goth
 #bar{display:flex;width:min(94vw,560px);height:22px;border-radius:11px;overflow:hidden;background:#444}
 #cv{width:min(94vw,calc(100dvh - 90px),560px);aspect-ratio:1;border-radius:10px}
 </style></head><body><div class="w"><div id="bar"></div><canvas id="cv"></canvas></div>
+<script src="../firebase-config.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),N=48;let S;
 const rs=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);S=r.width};new ResizeObserver(rs).observe(cv);
 let ac;const beep=(f,d=.08,t='triangle',v=.05)=>{if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(1e-4,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)};
-const C=['#ff4d6d','#4cc9f0','#80ed99','#ffd23f'],NM=['あなた','あお','みどり','きいろ'];
+const C=['#ff4d6d','#4cc9f0','#80ed99','#ffd23f'],NM=['あなた','あお','みどり','きいろ'],CORNER=[[6,6],[N-7,6],[6,N-7],[N-7,N-7]];
 let grid,P,st='title',time,tx=null,ty=null,keys={},items;
-const start=()=>{try{ac=ac||new AudioContext()}catch(e){}grid=new Int8Array(N*N).fill(-1);P=[[6,6],[N-7,6],[6,N-7],[N-7,N-7]].map(([x,y],i)=>({x,y,a:Math.random()*6.28,sp:i?9:10,big:0,t:0}));time=60;items=[];st='play'};
+// オンライン：自分の位置を0.1秒ごとに送る（1回=1ティック）。ぬるのは全員、届いた位置の線分から。
+// 同じマスを何人かがぬったら「ティックが新しい方（同じなら席番号が大きい方）」が勝つので、届く順番がちがっても全員同じ盤面になる。
+const TK=.1,TICKS=600,Q=70;let on=false,me=0,pl=[],NP=4,stamp,tick,tAcc,last=[],cnt2=[],rng;
+const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const col=i=>on?pl[i].s:i,nm=i=>on?(i===me?'あなた':Party.nameOf(pl[i].s)):NM[i];
+const start=()=>{try{ac=ac||new AudioContext()}catch(e){}grid=new Int8Array(N*N).fill(-1);stamp=new Int32Array(N*N).fill(-1);
+ P=(on?pl.map(p=>CORNER[p.s]):CORNER).map(([x,y],i)=>({x,y,a:Math.random()*6.28,sp:on?10:i?9:10,big:0,t:0,gx:x,gy:y}));NP=P.length;time=60;items=[];tick=0;tAcc=0;last=P.map(p=>({k:0,x:p.x,y:p.y,big:0}));cnt2=P.map(()=>0);
+ if(on){for(let k=0;k<12;k++)items.push({x:4+rng()*(N-8),y:4+rng()*(N-8),at:40+k*45+Math.floor(rng()*30)})}st='play'};
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*N,(e.clientY-r.top)/r.height*N]};
-cv.addEventListener('pointerdown',e=>{if(st!=='play'){start();return}[tx,ty]=pos(e)});cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')[tx,ty]=pos(e)});
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play')start()});addEventListener('keyup',e=>keys[e.code]=0);
-const paint=(p,i)=>{const r=p.big>0?2.6:1.6;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(dx*dx+dy*dy>r*r)continue;const X=Math.floor(p.x+dx),Y=Math.floor(p.y+dy);if(X>=0&&Y>=0&&X<N&&Y<N)grid[Y*N+X]=i}};
-const update=dt=>{time-=dt;if(time<=0){st='over';beep(880,.5);return}
- const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);if(kx||ky){tx=P[0].x+kx*5;ty=P[0].y+ky*5}
- P.forEach((p,i)=>{p.big-=dt;if(i===0){if(tx!=null){const dx=tx-p.x,dy=ty-p.y;if(Math.hypot(dx,dy)>.3)p.a=Math.atan2(dy,dx);else return paint(p,i)}}
+cv.addEventListener('pointerdown',e=>{if(st!=='play'){if(!on)start();return}[tx,ty]=pos(e)});cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')[tx,ty]=pos(e)});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'&&st!=='play'&&!on)start()});addEventListener('keyup',e=>keys[e.code]=0);
+const disc=(x,y,r,i,sv)=>{for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(dx*dx+dy*dy>r*r)continue;const X=Math.floor(x+dx),Y=Math.floor(y+dy);if(X>=0&&Y>=0&&X<N&&Y<N){const g=Y*N+X;if(sv==null){grid[g]=i}else if(sv>stamp[g]){stamp[g]=sv;grid[g]=i}}}};
+const paint=(p,i)=>disc(p.x,p.y,p.big>0?2.6:1.6,i);
+// 届いた1ティック分の位置で、前の位置から線を引いてぬる
+const sample=(i,v)=>{const L=last[i];if(!L)return;const k=L.k+1,big=v>=Q*Q,c=v%(Q*Q),x=(c%Q+.5)/Q*N,y=(Math.floor(c/Q)+.5)/Q*N,r=big?2.6:1.6,sv=k*4+pl[i].s;
+ const n=Math.max(1,Math.ceil(Math.hypot(x-L.x,y-L.y)/.5));for(let j=1;j<=n;j++)disc(L.x+(x-L.x)*j/n,L.y+(y-L.y)*j/n,r,i,sv);
+ last[i]={k,x,y,big};cnt2[i]=k;for(const it of items)if(!it.got&&k>=it.at&&Math.hypot(it.x-x,it.y-y)<1.8)it.got=1;
+ if(i!==me){P[i].gx=x;P[i].gy=y;P[i].big=big?1:0}};
+const enc=p=>{const qx=Math.max(0,Math.min(Q-1,Math.floor(p.x/N*Q))),qy=Math.max(0,Math.min(Q-1,Math.floor(p.y/N*Q)));return(p.big>0?Q*Q:0)+qy*Q+qx};
+const steer=(p,i)=>{if(tx!=null){const dx=tx-p.x,dy=ty-p.y;if(Math.hypot(dx,dy)>.3){p.a=Math.atan2(dy,dx);return true}return false}return true};
+const update=dt=>{const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
+ if(on){const p=P[me];if(kx||ky){tx=p.x+kx*5;ty=p.y+ky*5}p.big-=dt;
+  if(tick<TICKS){if(steer(p)){const sp=p.sp*(p.big>0?1.2:1);p.x=Math.max(.5,Math.min(N-.5,p.x+Math.cos(p.a)*sp*dt));p.y=Math.max(.5,Math.min(N-.5,p.y+Math.sin(p.a)*sp*dt))}
+   for(const it of items)if(!it.got&&tick>=it.at&&Math.hypot(it.x-p.x,it.y-p.y)<1.5){it.got=1;p.big=4;beep(1200,.15)}
+   tAcc+=dt;while(tAcc>=TK&&tick<TICKS){tAcc-=TK;tick++;Party.send(enc(p))}}
+  P.forEach((q,i)=>{if(i!==me){q.x+=(q.gx-q.x)*Math.min(1,dt*12);q.y+=(q.gy-q.y)*Math.min(1,dt*12)}});
+  time=Math.max(0,(TICKS-tick)*TK);if(tick>=TICKS&&P.every((q,i)=>cnt2[i]>=TICKS||pl[i].gone)){st='over';beep(880,.5);Party.end()}return}
+ time-=dt;if(time<=0){st='over';beep(880,.5);return}
+ if(kx||ky){tx=P[0].x+kx*5;ty=P[0].y+ky*5}
+ P.forEach((p,i)=>{p.big-=dt;if(i===0){if(!steer(p))return paint(p,i)}
   else{p.t-=dt;if(p.t<=0){p.t=.4+Math.random()*.8;let best=p.a,bv=-1;for(let k=0;k<8;k++){const a=k/8*6.283,X=Math.floor(p.x+Math.cos(a)*6),Y=Math.floor(p.y+Math.sin(a)*6);if(X<1||Y<1||X>=N-1||Y>=N-1)continue;let v=0;for(let s=-2;s<=2;s++){const g=grid[Math.min(N-1,Math.max(0,Y+s))*N+X];v+=g!==i?(g>=0?1.5:1):0}v+=Math.random();if(v>bv){bv=v;best=a}}p.a=best}}
   const sp=p.sp*(p.big>0?1.2:1);p.x=Math.max(.5,Math.min(N-.5,p.x+Math.cos(p.a)*sp*dt));p.y=Math.max(.5,Math.min(N-.5,p.y+Math.sin(p.a)*sp*dt));paint(p,i);
   for(const it of items)if(!it.got&&Math.hypot(it.x-p.x,it.y-p.y)<1.5){it.got=1;p.big=4;if(i===0)beep(1200,.15)}});
  if(Math.random()<dt*.25&&items.filter(i=>!i.got).length<2)items.push({x:4+Math.random()*(N-8),y:4+Math.random()*(N-8)})};
 const draw=()=>{if(!S){requestAnimationFrame(draw);return}cx.fillStyle='#f4f4f0';cx.fillRect(0,0,S,S);const c=S/N;
- if(grid){for(let i=0;i<N*N;i++)if(grid[i]>=0){cx.fillStyle=C[grid[i]];cx.fillRect((i%N)*c,(i/N|0)*c,c+.5,c+.5)}
-  for(const it of items)if(!it.got){cx.fillStyle='#fff';cx.beginPath();cx.arc(it.x*c,it.y*c,c*1.2,0,7);cx.fill();cx.fillStyle='#222';cx.font=`${c*1.6}px "Dela Gothic One"`;cx.textAlign='center';cx.fillText('★',it.x*c,it.y*c+c*.55)}
-  P.forEach((p,i)=>{cx.fillStyle='#222';cx.beginPath();cx.arc(p.x*c,p.y*c,c*1.3,0,7);cx.fill();cx.fillStyle=C[i];cx.beginPath();cx.arc(p.x*c,p.y*c,c*1,0,7);cx.fill();if(i===0){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(p.x*c,p.y*c,c*1.6,0,7);cx.stroke()}});
-  const cnt=[0,0,0,0];for(const v of grid)if(v>=0)cnt[v]++;document.getElementById('bar').innerHTML=cnt.map((n,i)=>`<div style="width:${n/(N*N)*100}%;background:${C[i]}"></div>`).join('');
-  cx.fillStyle='#222';cx.font=`${S/20}px "Dela Gothic One"`;cx.textAlign='center';if(st==='play')cx.fillText(Math.ceil(time),S/2,S/14);
-  if(st==='over'){const w=cnt.indexOf(Math.max(...cnt));cx.fillStyle='#000a';cx.fillRect(0,0,S,S);cx.fillStyle='#fff';cx.font=`${S/12}px "Dela Gothic One"`;cx.fillText(w===0?'あなたの勝ち！':NM[w]+'の勝ち…',S/2,S*.42);cx.font=`${S/28}px "Dela Gothic One"`;cnt.forEach((n,i)=>{cx.fillStyle=C[i];cx.fillText(`${NM[i]} ${(n/(N*N)*100).toFixed(1)}%`,S/2,S*.52+i*S*.05)});cx.fillStyle='#fff';cx.fillText('タップでもう一回',S/2,S*.78)}}
+ if(grid){for(let i=0;i<N*N;i++)if(grid[i]>=0){cx.fillStyle=C[col(grid[i])];cx.fillRect((i%N)*c,(i/N|0)*c,c+.5,c+.5)}
+  for(const it of items)if(!it.got&&(!on||tick>=it.at)){cx.fillStyle='#fff';cx.beginPath();cx.arc(it.x*c,it.y*c,c*1.2,0,7);cx.fill();cx.fillStyle='#222';cx.font=`${c*1.6}px "Dela Gothic One"`;cx.textAlign='center';cx.fillText('★',it.x*c,it.y*c+c*.55)}
+  P.forEach((p,i)=>{if(on&&pl[i].gone)return;cx.fillStyle='#222';cx.beginPath();cx.arc(p.x*c,p.y*c,c*1.3,0,7);cx.fill();cx.fillStyle=C[col(i)];cx.beginPath();cx.arc(p.x*c,p.y*c,c*1,0,7);cx.fill();if(i===(on?me:0)){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(p.x*c,p.y*c,c*1.6,0,7);cx.stroke()}});
+  const cnt=P.map(()=>0);for(const v of grid)if(v>=0)cnt[v]++;document.getElementById('bar').innerHTML=cnt.map((n,i)=>`<div style="width:${n/(N*N)*100}%;background:${C[col(i)]}"></div>`).join('');
+  cx.fillStyle='#222';cx.font=`${S/20}px "Dela Gothic One"`;cx.textAlign='center';if(st==='play')cx.fillText(on&&tick>=TICKS?'集計中…':Math.ceil(time),S/2,S/14);
+  if(st==='over'){const w=cnt.indexOf(Math.max(...cnt)),mi=on?me:0;cx.fillStyle='#000a';cx.fillRect(0,0,S,S);cx.fillStyle='#fff';cx.font=`${S/12}px "Dela Gothic One"`;cx.fillText(w===mi?'あなたの勝ち！':nm(w)+'の勝ち…',S/2,S*.42);cx.font=`${S/28}px "Dela Gothic One"`;cnt.forEach((n,i)=>{cx.fillStyle=C[col(i)];cx.fillText(`${nm(i)} ${(n/(N*N)*100).toFixed(1)}%`,S/2,S*.52+i*S*.05)});cx.fillStyle='#fff';cx.fillText(on?'「やめる」で1人用にもどるよ':'タップでもう一回',S/2,S*.78)}}
  if(st==='title'){cx.fillStyle='#222';cx.textAlign='center';cx.font=`${S/12}px "Dela Gothic One"`;cx.fillText('ぬりぬり陣取り',S/2,S*.4);cx.font=`${S/30}px "Dela Gothic One"`;cx.fillText('指／マウスの方へ走って床をぬる。60秒で一番広い人の勝ち',S/2,S*.5);cx.fillText('★を取ると太いペンキに。タップでスタート',S/2,S*.56)}
  requestAnimationFrame(draw)};
-let last=performance.now();const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(st==='play')update(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);requestAnimationFrame(draw);
+let lastT=performance.now();const loop=n=>{const dt=Math.min(.05,(n-lastT)/1000);lastT=n;if(st==='play')update(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);requestAnimationFrame(draw);
+Party.mount({game:'nurinuri',max:4,float:true,onStart:i=>{on=true;me=i.me;pl=i.players.map(p=>({s:p.s,gone:false}));rng=seeded(i.seed||1);tx=ty=null;start()},
+ onMove:(v,seat)=>{if(!on||!last.length)return;const i=pl.findIndex(p=>p.s===seat);if(i<0||last[i].k>=TICKS)return;sample(i,v)},
+ onLeft:seat=>{const i=pl.findIndex(p=>p.s===seat);if(i>=0)pl[i].gone=true},
+ onCpu:()=>{},onExit:()=>{on=false;st='title';grid=null;tx=ty=null}});
 }
 </script><script src="back.js?v=1"></script></body></html>
