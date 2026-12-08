@@ -6,6 +6,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1b2a;font-family:"Dela Gothic One",sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
 </style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="party.js?v=2"></script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),GW=360,GH=600;let W,H,s,ox,oy;
@@ -15,7 +16,7 @@ const GOAL=110,PR=14,MR=24;let me,cp,pk,sc=[0,0],st='title',lvl=1,msgT=0,msg='';
 const reset=dir=>{me={x:GW/2,y:GH-70,px:GW/2,py:GH-70};cp={x:GW/2,y:70,px:GW/2,py:70};pk={x:GW/2,y:GH/2+(dir||1)*60,vx:0,vy:0}};reset();
 let tx=GW/2,ty=GH-70;
 addEventListener('pointermove',e=>{tx=(e.clientX-ox)/s;ty=(e.clientY-oy)/s});
-addEventListener('pointerdown',e=>{tx=(e.clientX-ox)/s;ty=(e.clientY-oy)/s;try{ac=ac||new AudioContext()}catch(x){}if(st!=='play'){sc=[0,0];reset(1);st='play'}});
+addEventListener('pointerdown',e=>{if(e.target!==cv)return;tx=(e.clientX-ox)/s;ty=(e.clientY-oy)/s;try{ac=ac||new AudioContext()}catch(x){}if(st!=='play'&&!on){sc=[0,0];reset(1);st='play'}});
 const hitM=(m,dt)=>{const dx=pk.x-m.x,dy=pk.y-m.y,d=Math.hypot(dx,dy);if(d<PR+MR&&d>0){const nx=dx/d,ny=dy/d;pk.x=m.x+nx*(PR+MR);pk.y=m.y+ny*(PR+MR);
  const mvx=(m.x-m.px)/dt,mvy=(m.y-m.py)/dt,rv=(pk.vx-mvx)*nx+(pk.vy-mvy)*ny;if(rv<0){pk.vx-=1.9*rv*nx;pk.vy-=1.9*rv*ny;beep(300,.03,'triangle',.08)}const sp=Math.hypot(pk.vx,pk.vy);if(sp>1100){pk.vx*=1100/sp;pk.vy*=1100/sp}}};
 const update=dt=>{if(msgT>0){msgT-=dt;return}
@@ -29,8 +30,34 @@ const update=dt=>{if(msgT>0){msgT-=dt;return}
   if(pk.y<PR){if(inG&&pk.y<-PR){goal(0);return}if(!inG){pk.y=PR;pk.vy=Math.abs(pk.vy)*.9;beep(200)}}
   if(pk.y>GH-PR){if(inG&&pk.y>GH+PR){goal(1);return}if(!inG){pk.y=GH-PR;pk.vy=-Math.abs(pk.vy)*.9;beep(200)}}}
  pk.vx*=1-.25*dt;pk.vy*=1-.25*dt};
-const goal=w=>{sc[w]++;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(w?220-i*40:f,.15,'square',.06),i*100));msg=w?'CPUのゴール…':'ゴール！';msgT=1.2;
- if(sc[w]>=7){st='over';msg=w?'CPUの勝ち…':'あなたの勝ち！';if(!w)lvl++;msgT=0}reset(w?1:-1)};
+const goal=w=>{sc[w]++;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(w?220-i*40:f,.15,'square',.06),i*100));msg=w?`${opn()}のゴール…`:'ゴール！';msgT=1.2;
+ if(sc[w]>=7){st='over';msg=w?`${opn()}の勝ち…`:'あなたの勝ち！';if(!w&&!on)lvl++;msgT=0;if(on)Party.end()}reset(w?1:-1);if(on){pk.hold=0;acc=0;cp.gx=cp.x;cp.gy=cp.y;sent=0;gN++;pendP=null;Party.send(9999)}};
+// ── オンライン ── それぞれ「自分が下」の画面で計算する。自分のマレットとの当たりだけ自分で計算し、
+// 打ったらパックの位置と速さを送る（相手は上下左右を反転して受け取る）。自分のゴールに入ったら -1 を送る。
+// ゴールのあとは、相手が「ゴールを受け取った」合図(9999)を送ってくるまで、相手の古いパック情報は使わない
+let gN=0,oppMark=0,on=false,mi=0,pl=[],acc=0,dirty=0,lastSend=0,lastM=-1,lastMT=0,pendP=null,sent=0;const FH=1/240,QM=3111,QP=6832;
+window._hk=()=>[pk.x,pk.y,sc[0],sc[1],pk.hold];const opn=()=>on?Party.nameOf(pl[1-mi].s):'CPU';
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const encM=m=>Math.round(cl(m.x,0,360)/6)*51+Math.round(cl(m.y-300,0,300)/6);
+const encP=()=>{const xq=Math.round(cl(pk.x,0,360)/6),yq=Math.round(cl(pk.y-252,0,360)/6);pk.x=xq*6;pk.y=252+yq*6;return QM+xq*61+yq};
+const encV=()=>{const sp=Math.hypot(pk.vx,pk.vy);let aq=Math.round(Math.atan2(pk.vy,pk.vx)/(Math.PI*2)*60);aq=(aq%60+60)%60;const sq=Math.min(50,Math.round(sp/22));const a=aq/60*Math.PI*2;pk.vx=Math.cos(a)*sq*22;pk.vy=Math.sin(a)*sq*22;return QP+aq*51+sq};
+const hitMe=dt=>{const m=me,dx=pk.x-m.x,dy=pk.y-m.y,d=Math.hypot(dx,dy);if(d<PR+MR&&d>0){const nx=dx/d,ny=dy/d;pk.x=m.x+nx*(PR+MR);pk.y=m.y+ny*(PR+MR);
+ const mvx=(m.x-m.px)/dt,mvy=(m.y-m.py)/dt,rv=(pk.vx-mvx)*nx+(pk.vy-mvy)*ny;if(rv<0){pk.vx-=1.9*rv*nx;pk.vy-=1.9*rv*ny;beep(300,.03,'triangle',.08)}const sp=Math.hypot(pk.vx,pk.vy);if(sp>1100){pk.vx*=1100/sp;pk.vy*=1100/sp}dirty=1;pk.hold=0}};
+const updOn=dt=>{if(msgT>0){msgT-=dt;return}const now=performance.now();
+ me.px=me.x;me.py=me.y;me.x=cl(tx,MR,GW-MR);me.y=cl(ty,GH/2+MR,GH-MR);
+ cp.x+=(cp.gx-cp.x)*Math.min(1,dt*15);cp.y+=(cp.gy-cp.y)*Math.min(1,dt*15);
+ const mq=encM(me);if(mq!==lastM&&now-lastMT>66){lastM=mq;lastMT=now;Party.send(mq)}
+ if(!pk.hold){acc+=dt;while(acc>=FH){acc-=FH;pk.x+=pk.vx*FH;pk.y+=pk.vy*FH;hitMe(dt);
+  if(pk.x<PR){pk.x=PR;pk.vx=Math.abs(pk.vx)*.9;beep(200)}if(pk.x>GW-PR){pk.x=GW-PR;pk.vx=-Math.abs(pk.vx)*.9;beep(200)}
+  const inG=Math.abs(pk.x-GW/2)<GOAL/2;
+  if(pk.y<PR){if(inG&&pk.y<-PR){pk.hold=1;break}if(!inG){pk.y=PR;pk.vy=Math.abs(pk.vy)*.9;beep(200)}}
+  if(pk.y>GH-PR){if(inG&&pk.y>GH+PR){pk.hold=1;if(!sent){sent=1;Party.send(-1)}break}if(!inG){pk.y=GH-PR;pk.vy=-Math.abs(pk.vy)*.9;beep(200)}}
+  pk.vx*=1-.25*FH;pk.vy*=1-.25*FH}}
+ if(dirty&&now-lastSend>50&&!pk.hold){dirty=0;lastSend=now;Party.send(encP());Party.send(encV())}};
+const netMove=(v,mine)=>{if(st!=='play')return;if(mine){if(v===-1)goal(1);return}
+ if(v===-1){goal(0);return}if(v===9999){oppMark++;return}if(v<QM){const x=Math.floor(v/51)*6,y=300+(v%51)*6;cp.gx=GW-x;cp.gy=GH-y;return}
+ if(oppMark<gN)return;if(v<QP){const k=v-QM;pendP=[Math.floor(k/61)*6,252+(k%61)*6];return}
+ if(pendP){const k=v-QP,aq=Math.floor(k/51),sq=k%51,a=aq/60*Math.PI*2;pk.x=GW-pendP[0];pk.y=GH-pendP[1];pk.vx=-Math.cos(a)*sq*22;pk.vy=-Math.sin(a)*sq*22;pk.hold=0;acc=0;pendP=null}};
 const draw=()=>{cx.fillStyle='#0d1b2a';cx.fillRect(0,0,W,H);cx.save();cx.translate(ox,oy);cx.scale(s,s);
  cx.fillStyle='#eaf6ff';cx.beginPath();cx.roundRect(-10,-10,GW+20,GH+20,30);cx.fill();cx.fillStyle='#f8fcff';cx.fillRect(0,0,GW,GH);
  cx.fillStyle='#cfe6f5';for(let y=12;y<GH;y+=24)for(let x=12;x<GW;x+=24)cx.fillRect(x,y,2,2);
@@ -44,8 +71,12 @@ const draw=()=>{cx.fillStyle='#0d1b2a';cx.fillRect(0,0,W,H);cx.save();cx.transla
  cx.fillStyle='#1b263b';cx.font='28px "Dela Gothic One"';
  if(msgT>0||st==='over')cx.fillText(msg,GW/2,GH/2+10);
  if(st==='title'){cx.fillText('エアホッケー',GW/2,GH/2-10);cx.font='15px "Dela Gothic One"';cx.fillText('指／マウスで赤いマレットを動かす',GW/2,GH/2+30);cx.fillText('7点先取！タップでスタート',GW/2,GH/2+56)}
- if(st==='over'){cx.font='15px "Dela Gothic One"';cx.fillText('タップでもう一回（CPUレベル '+lvl+'）',GW/2,GH/2+44)}
+ if(st==='over'){cx.font='15px "Dela Gothic One"';cx.fillText(on?'「やめる」で1人用にもどるよ':'タップでもう一回（CPUレベル '+lvl+'）',GW/2,GH/2+44)}
  cx.restore()};
-let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000)||.016;last=n;if(st==='play')update(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+let last=performance.now();const loop=n=>{const dt=Math.min(.033,(n-last)/1000)||.016;last=n;if(st==='play')(on?updOn:update)(dt);draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+Party.mount({game:'hockey',max:2,float:true,onStart:i=>{on=true;mi=i.me;pl=i.players.map(p=>({s:p.s}));sc=[0,0];gN=0;oppMark=0;reset(mi===0?1:-1);cp.gx=cp.x;cp.gy=cp.y;pk.hold=0;acc=0;sent=0;pendP=null;msgT=0;st='play'},
+ onMove:(v,seat,mine)=>{if(on)netMove(v,mine)},
+ onLeft:()=>{if(on&&st==='play'){st='over';msg='相手がいなくなった…';Party.end()}},
+ onCpu:()=>{},onExit:()=>{on=false;st='title';sc=[0,0];reset(1);msgT=0}});
 }
 </script><script src="back.js?v=1"></script></body></html>
