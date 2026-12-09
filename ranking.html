@@ -20,6 +20,7 @@ li{display:grid;grid-template-columns:3.2em 1fr auto;gap:10px;align-items:center
 li .r{font:400 20px "Dela Gothic One";text-align:center}li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}li .s{font-weight:700}
 li.top1 .r{color:#d4a017}li.top2 .r{color:#9aa3ad}li.top3 .r{color:#b8733a}li.mine{outline:3px solid var(--red)}
 .empty{opacity:.7;text-align:center;padding:30px 0}
+.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;font:700 15px "Zen Maru Gothic";border:2px solid var(--red);background:none;color:var(--ink);border-radius:99px;padding:8px;min-height:44px;cursor:pointer}.tabs button.on{background:var(--red);color:#fff}
 .play{display:inline-block;margin-top:16px;font-weight:700;color:var(--red)}
 .note{font-size:13px;opacity:.7;margin-top:24px}
 footer{border-top:1px solid #8884;margin-top:30px;padding:24px max(5vw,16px);font-size:14px;display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
@@ -28,6 +29,7 @@ footer{border-top:1px solid #8884;margin-top:30px;padding:24px max(5vw,16px);fon
 <main class="wrap">
 <label for="g" style="font-weight:700">ゲームをえらぶ</label>
 <select id="g"></select>
+<div class="tabs" id="tabs"><button data-f="0">🌏 みんな</button><button data-f="1">👫 フレンド</button></div>
 <div class="me" id="me" hidden></div>
 <ol id="list"><li class="empty" style="display:block">読み込み中…</li></ol>
 <a class="play" id="play" href="#">このゲームで遊ぶ →</a>
@@ -41,17 +43,25 @@ const A=window.Account,$=i=>document.getElementById(i),esc=s=>String(s).replace(
 const ids=Object.keys(A.NAMES).sort((a,b)=>A.NAMES[a].localeCompare(A.NAMES[b],'ja'));
 $('g').innerHTML=ids.map(g=>`<option value="${g}">${esc(A.NAMES[g])}</option>`).join('');
 const q=new URLSearchParams(location.search).get('g');if(q&&A.SC[q])$('g').value=q;
-let seq=0;
-const load=async()=>{const g=$('g').value,my=++seq;$('play').href=`games/${g}.html`;history.replaceState(null,'',`?g=${g}`);
+let seq=0,fo=new URLSearchParams(location.search).get('f')==='1';
+const tabs=()=>document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',(b.dataset.f==='1')===fo));tabs();
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;fo=b.dataset.f==='1';tabs();load()};
+// フレンドだけ：自分とフレンドの記録を1人ずつ読んでならべる
+const friendTop=async g=>{const A2=A;if(!A2.user)return null;for(let i=0;i<60&&!(window.Friends&&window.Friends.ready);i++)await new Promise(r=>setTimeout(r,100));
+ const ids=[A2.user.uid,...Object.keys((window.Friends||{}).list||{})],fb=await A2.loadFb();
+ const L=(await Promise.all(ids.map(async id=>{const v=(await fb.get(fb.ref(fb.db,`scores/${g}/${id}`))).val();return v&&typeof v.s==='number'?{uid:id,...v}:null}))).filter(Boolean);
+ L.sort((a,b)=>A2.better(g,a.s,b.s)?-1:A2.better(g,b.s,a.s)?1:0);return L};
+const load=async()=>{const g=$('g').value,my=++seq;$('play').href=`games/${g}.html`;history.replaceState(null,'',`?g=${g}`+(fo?'&f=1':''));
+ if(fo&&!(A.user)){$('me').hidden=true;$('list').innerHTML='<li class="empty" style="display:block">ログインすると、フレンドとの記録をくらべられます</li>';return}
  $('list').innerHTML='<li class="empty" style="display:block">読み込み中…</li>';
- try{const L=await A.top(g,100);if(my!==seq)return;const uid=A.user&&A.user.uid;
+ try{const L=fo?await friendTop(g):await A.top(g,100);if(my!==seq)return;const uid=A.user&&A.user.uid;
   $('list').innerHTML=L.length?L.map((e,i)=>`<li class="${i<3?'top'+(i+1):''} ${e.uid===uid?'mine':''}"><span class="r">${i+1}</span><span class="n">${esc(e.n)}</span><span class="s">${esc(A.fmt(g,e.s))}</span></li>`).join('')
-   :'<li class="empty" style="display:block">まだ記録がありません。一番乗りをねらおう！</li>';
+   :`<li class="empty" style="display:block">${fo?'フレンドの記録はまだありません。<a href="friends.html">フレンドを追加</a>してね':'まだ記録がありません。一番乗りをねらおう！'}</li>`;
   const mine=L.findIndex(e=>e.uid===uid);
-  if(uid){$('me').hidden=false;$('me').textContent=mine>=0?`あなた（${A.name}）：${mine+1}位　${A.fmt(g,L[mine].s)}`:'あなたの記録はまだランキングにありません（100位まで表示）'}else $('me').hidden=true}
+  if(uid){$('me').hidden=false;$('me').textContent=mine>=0?`あなた（${A.name}）：${mine+1}位　${A.fmt(g,L[mine].s)}`:(fo?'あなたの記録はまだありません':'あなたの記録はまだランキングにありません（100位まで表示）')}else $('me').hidden=true}
  catch(e){if(my===seq)$('list').innerHTML='<li class="empty" style="display:block">読み込めませんでした。少し待ってからもう一度開いてね</li>'}};
 $('g').onchange=load;
-A.onChange(a=>{$('acc').innerHTML=a.user?`<button id="am">${esc(a.name||'…')} さん</button>`:'<button id="al">ログインして参加する</button>';
+A.onChange(a=>{$('acc').innerHTML=a.user?`<a href="friends.html">👫 フレンド</a><button id="am">${esc(a.name||'…')} さん</button>`:'<button id="al">ログインして参加する</button>';
  const b=$('am')||$('al');b.onclick=()=>a.user?a.menu():a.login();if(a.ready)load()});
 }
 </script></body></html>
