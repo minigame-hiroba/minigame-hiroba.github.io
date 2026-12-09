@@ -69,7 +69,7 @@ const A=window.Account={user:null,name:null,ready:false,_best:{},SC,NAMES,fmt,be
  async top(g,n=100){const F=await loadFb(),q=F.query(F.ref(F.db,`scores/${g}`),F.orderByChild('s'),SC[g][1]>0?F.limitToLast(n):F.limitToFirst(n));
   const s=await F.get(q),L=[];s.forEach(c=>{L.push({uid:c.key,...c.val()})});if(SC[g][1]>0)L.reverse();return L},
  async rank(g,v){try{const L=await this.top(g);let r=1;for(const e of L){if(better(g,e.s,v))r++;else break}return r<=L.length+1&&r<=100?r:0}catch(e){return 0}},
- async remove(){const F=await loadFb(),u=this.user;if(!u)return;
+ async remove(){const F=await loadFb(),u=this.user;if(!u)return;if(window.Friends)await window.Friends.purge();
   await Promise.all(Object.keys(SC).map(g=>F.remove(F.ref(F.db,`scores/${g}/${u.uid}`)).catch(()=>{})));await F.remove(F.ref(F.db,`users/${u.uid}`)).catch(()=>{});
   try{await u.delete()}catch(e){await F.A.signOut(F.auth)}lsSet('mh_acct','0');toast('会員情報と記録を消しました')},
  askName(first){modal(`<h3>${first?'ようこそ！ ニックネームを決めてね':'ニックネームを変える'}</h3>
@@ -80,7 +80,7 @@ const A=window.Account={user:null,name:null,ready:false,_best:{},SC,NAMES,fmt,be
     m.querySelector('#mhOK').disabled=true;try{await this.setName(n);close();toast(`「${n.trim()}」で登録しました`)}catch(e){m.querySelector('#mhE').textContent='保存できませんでした。もう一度ためしてね';m.querySelector('#mhOK').disabled=false}};
    m.querySelector('#mhOK').onclick=go;m.querySelector('#mhN').onkeydown=e=>{if(e.key==='Enter')go()};const x=m.querySelector('#mhX');if(x)x.onclick=close;m.querySelector('#mhN').focus()},!first)},
  menu(){if(!this.user)return this.login();modal(`<h3>${esc(this.name||'')} さん</h3><p>Googleアカウントでログイン中です。ベスト記録が自動でランキングに送られます。</p>
-  <div class="col"><a class="btn" href="${ROOT}ranking.html">ランキングを見る</a><button id="mhRn">ニックネームを変える</button><button id="mhLo">ログアウト</button><button id="mhDel" class="warn">退会する（記録も消す）</button><button id="mhX">閉じる</button></div>`,
+  <div class="col"><a class="btn" href="${ROOT}ranking.html">ランキングを見る</a><a class="btn" href="${ROOT}friends.html">👫 フレンド</a><button id="mhRn">ニックネームを変える</button><button id="mhLo">ログアウト</button><button id="mhDel" class="warn">退会する（記録も消す）</button><button id="mhX">閉じる</button></div>`,
   m=>{m.querySelector('#mhRn').onclick=()=>{close();this.askName(false)};m.querySelector('#mhLo').onclick=()=>{close();this.logout()};m.querySelector('#mhX').onclick=close;
    m.querySelector('#mhDel').onclick=()=>{close();modal(`<h3>本当に退会しますか？</h3><p>ランキングの記録とニックネームがすべて消えます。元には戻せません（この端末に残っているベスト記録はそのままです）。</p>
     <div class="row"><button class="warn" id="mhY">退会する</button><button id="mhX">やめる</button></div>`,m2=>{m2.querySelector('#mhX').onclick=close;m2.querySelector('#mhY').onclick=()=>{close();this.remove()}},true)}},true)}
@@ -110,6 +110,7 @@ const dT={};if(conf){Storage.prototype.setItem=function(k,v){rawSet.call(this,k,
 const badge=()=>{if(!conf||!cfgOk())return;let b=document.querySelector('.mh-b');if(!b){b=document.createElement('div');b.className='mh-b';document.body.appendChild(b)}
  b.innerHTML=`<a href="${ROOT}ranking.html?g=${gid}">🏆 ランキング</a>`+(A.user?`<button data-a="m">${esc(A.name||'…')}</button>`:'<button data-a="l">ログイン</button>');
  b.onclick=e=>{const a=e.target.closest('button');if(!a)return;a.dataset.a==='l'?A.login():A.menu()}};
-const boot=()=>{A.onChange(()=>{badge()});A.start()};
+const boot=()=>{A.onChange(()=>{badge()});A.start();
+ if(cfgOk()&&!window.Friends){const s=document.createElement('script');s.src=ROOT+'friends.js?v=1';document.head.appendChild(s)}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
