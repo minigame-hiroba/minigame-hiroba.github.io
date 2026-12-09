@@ -34,8 +34,9 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   const d=document.createElement('div');d.className='mhp';const mx=o.max||4;
   d.innerHTML=`<div class="mhp-menu"><div class="mhp-r"><b>オンライン（2〜${mx}人）</b><button data-a="rand">ランダムで参加</button></div>
   <div class="mhp-r"><b>友だちと</b><input maxlength="20" placeholder="合言葉" autocomplete="off"><button data-a="pass">合言葉で集まる</button></div>
+  <div class="mhp-r"><b>フレンドと</b><button data-a="fr">フレンドをさそう</button></div>
   <p class="mhp-note">知らない人とは、決まったスタンプでだけやりとりできます。</p></div>
-  <div class="mhp-room" hidden><div class="mhp-r"><b class="mhp-ttl">部屋</b><button data-a="start" hidden>スタート</button><button data-a="quit">やめる</button></div>
+  <div class="mhp-room" hidden><div class="mhp-r"><b class="mhp-ttl">部屋</b><button data-a="start" hidden>スタート</button><button data-a="inv" hidden>フレンドをさそう</button><button data-a="quit">やめる</button></div>
   <div class="mhp-pl"></div><div class="mhp-r mhp-st" hidden>${STAMPS.map((s,k)=>`<button data-s="${k}">${s}</button>`).join('')}</div><div class="mhp-res"></div></div>
   <p class="mhp-msg"></p>`;
   this.el=d;if(o.float){d.classList.add('mhp-f');d.hidden=true;const t=document.createElement('button');t.className='mhp-tg';t.textContent='👥 オンライン対戦';if(o.pos)t.style.cssText=o.pos;document.body.append(d,t);this.tg=t;
@@ -43,9 +44,22 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   else (o.after||document.body.lastElementChild).insertAdjacentElement('afterend',d);
   d.querySelector('input').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')this.pass()});
   d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
-   if(a==='rand')this.rand();else if(a==='pass')this.pass();else if(a==='quit')this.quit();else if(a==='start')this.start();else if(a==='again')this.again();
+   if(a==='rand')this.rand();else if(a==='pass')this.pass();else if(a==='quit')this.quit();else if(a==='start')this.start();else if(a==='again')this.again();else if(a==='fr')this.friend();else if(a==='inv')this.invite();
    else if(b.dataset.s!=null&&this.net)this.net.push('stamps',{s:+b.dataset.s})});
-  if(!cfgOk())this.msg('※ オンラインは準備中です。いまは1人で遊べます。')},
+  if(!cfgOk())this.msg('※ オンラインは準備中です。いまは1人で遊べます。');
+  // フレンド機能（ログイン・さそい）のため、まだなければ account.js を読み込む
+  if(cfgOk()&&!window.Account){const s=document.createElement('script');s.src='../account.js?v=3';document.head.appendChild(s)}
+  // フレンドからのさそい（#pw=合言葉）で開いたら、その部屋へ自動で入る
+  const m=location.hash.match(/[#&]pw=([^&]+)/);if(m&&cfgOk()){d.querySelector('input').value=decodeURIComponent(m[1]);history.replaceState(null,'',location.pathname+location.search);
+   if(this.tg){d.hidden=false;this.tgText()}setTimeout(()=>this.pass(),400)}},
+ // フレンドをさそう：ランダムな合言葉で部屋を作り、選んだフレンドに知らせる
+ async friend(){const A=window.Account;if(!A){this.msg('少し待ってからもう一度押してね');return}
+  if(!A.user){A.toast('フレンドをさそうには、ログインしてね');A.login();return}
+  if(!window.Friends){this.msg('少し待ってからもう一度押してね');return}
+  const C='abcdefghjkmnpqrstuvwxyz23456789';this.el.querySelector('input').value='f'+Array.from({length:9},()=>C[Math.random()*C.length|0]).join('');
+  await this.pass();if(this.room)this.invite()},
+ invite(){const F=window.Friends,p=this.pw;if(!F||!p)return;const t=(document.title||'').split('｜')[0];
+  F.pick('さそうフレンドをえらんでね',id=>F.invite(id,this.o.game,t,p))},
  msg(t){this.el.querySelector('.mhp-msg').textContent=t;this.tgText(t)},
  tgText(t){if(!this.tg)return;if(!this.el.hidden){this.tg.textContent='✕ とじる';return}this.tg.textContent=t&&!this.active?'👥 '+t:this.active?'👥 対戦中（スタンプ）':this.room?'👥 部屋で待機中':'👥 オンライン対戦'},
  busy(on){this.el.querySelectorAll('.mhp-menu button').forEach(b=>b.disabled=on)},
@@ -69,7 +83,7 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   unsub.push(F.onValue(R,s=>{const v=s.val()||{};if(this.active){this.players.forEach(p=>{if(!v[p.uid]&&!p.gone){p.gone=true;this.o.onLeft&&this.o.onLeft(p.s);this.msg(`${p.n||'プレイヤー'+(p.s+1)}が退出しました`)}});this.renderPlayers();return}
    this.players=Object.entries(v).map(([uid,p])=>({uid,...p})).sort((a,b)=>a.s-b.s);this.renderPlayers();
    if(!v[F.uid]&&this.room){this.msg('部屋から外れました');this.quit(true);return}
-   const sb=this.el.querySelector('[data-a=start]');sb.hidden=!this.isHost;sb.disabled=this.players.length<2;
+   const sb=this.el.querySelector('[data-a=start]');sb.hidden=!this.isHost;sb.disabled=this.players.length<2;this.el.querySelector('[data-a=inv]').hidden=!this.pw||!window.Account||!window.Account.user;
    if(this.isHost&&this.players.length>=(this.o.max||4))this.start()}));
   unsub.push(F.onValue(F.ref(F.db,`parties/${id}/host`),s=>{this.isHost=s.val()===F.uid;const sb=this.el.querySelector('[data-a=start]');sb.hidden=!this.isHost;
    if(!s.val()&&this.room&&!this.active){this.msg('ホストがいなくなったので部屋を閉じました');this.quit(true)}}));
@@ -81,7 +95,7 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   await F.update(F.ref(F.db,`parties/${this.room}`),{seed:Math.floor(Math.random()*1e9),round:0,started:true})},
  async begin(){const F=fb;clearInterval(this.tk);const s=(await F.get(F.ref(F.db,`parties/${this.room}`))).val()||{};
   this.players=Object.entries(s.players||{}).map(([uid,p])=>({uid,...p})).sort((a,b)=>a.s-b.s);if(!this.players.find(p=>p.uid===F.uid))return this.quit(true);
-  this.active=true;if(this.o.float)this.el.hidden=true;this.tgText();this.renderPlayers();this.el.querySelector('[data-a=start]').hidden=true;this.el.querySelector('.mhp-st').hidden=false;
+  this.active=true;if(this.o.float)this.el.hidden=true;this.tgText();this.renderPlayers();this.el.querySelector('[data-a=start]').hidden=true;this.el.querySelector('[data-a=inv]').hidden=true;this.el.querySelector('.mhp-st').hidden=false;
   // 退出を知らせる（ゲーム開始後は players から自分を消す）
   this.unsub.push(F.onChildAdded(F.ref(F.db,`parties/${this.room}/moves`),m=>{const v=m.val();if(!v||!this.active)return;const p=this.players.find(p=>p.uid===v.by);if(p)this.o.onMove&&this.o.onMove(v.i,p.s,v.by===F.uid)}));
   if(this.o.race)this.watchRound();
@@ -98,7 +112,7 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   this.unsub.push(()=>this._ru&&this._ru());
   if(!this._rw){this._rw=1;this.unsub.push(F.onValue(F.ref(F.db,`parties/${this.room}/round`),s=>{const r=s.val()||0;if(r!==this.round&&this.active){this.round=r;this.watchRound();this.msg('もう一回勝負！');this.o.race.onRound&&this.o.race.onRound()}}))}},
  again(){if(this.isHost&&this.net)this.net.set('round',this.round+1)},
- quit(silent){clearInterval(this.tk);if(this.unsub)this.unsub.forEach(u=>u());this.unsub=null;this._rw=0;
+ quit(silent){clearInterval(this.tk);this.pw=null;if(this.unsub)this.unsub.forEach(u=>u());this.unsub=null;this._rw=0;
   if(fb&&this.room){const F=fb;F.remove(F.ref(F.db,`parties/${this.room}/players/${F.uid}`)).catch(()=>{});F.onDisconnect(F.ref(F.db,`parties/${this.room}/players/${F.uid}`)).cancel();
    if(this.isHost&&!this.active)F.set(F.ref(F.db,`parties/${this.room}/host`),null).catch(()=>{})}
   const was=this.active;this.room=null;this.active=false;this.seat=-1;this.players=[];this.net=null;this.isHost=false;
@@ -106,7 +120,7 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
   this.o.onExit&&this.o.onExit(was)},
  async create(id,pub){const F=fb;await F.set(F.ref(F.db,`parties/${id}`),{host:F.uid,t:Date.now(),max:this.o.max||4,started:false});return this.enter(id,true)},
  // ランダム：公開中の部屋に入る。なければ自分で作って30秒待つ（2人以上いれば自動スタート、1人なら1人用へ）
- async rand(){const F=await this.connect();if(!F)return;const game=this.o.game;
+ async rand(){this.pw=null;const F=await this.connect();if(!F)return;const game=this.o.game;
   try{const lobby=F.ref(F.db,`lobby/${game}_p`);const cur=(await F.get(lobby)).val();
    if(cur&&Date.now()-cur.t<40000){const rs=(await F.get(F.ref(F.db,`parties/${cur.room}`))).val();
     if(rs&&!rs.started&&rs.host&&Object.keys(rs.players||{}).length<(rs.max||4)&&await this.enter(cur.room,false))return}
@@ -120,7 +134,7 @@ const P=window.Party={active:false,seat:-1,players:[],STAMPS,COLORS,
  // 合言葉：同じ合言葉の人が同じ部屋へ（合言葉そのものは保存しない）
  async pass(){const p=this.el.querySelector('input').value.trim();if(!p){this.msg('合言葉を入れてね');return}
   const F=await this.connect();if(!F)return;
-  try{const id='q_'+await sha(this.o.game+':'+p);const cur=(await F.get(F.ref(F.db,`parties/${id}`))).val();
+  this.pw=p;try{const id='q_'+await sha(this.o.game+':'+p);const cur=(await F.get(F.ref(F.db,`parties/${id}`))).val();
    const dead=!cur||!cur.host||cur.over||Date.now()-(cur.t||0)>3600000||(cur.started&&!Object.keys(cur.players||{}).length);
    if(dead){await this.create(id,false);this.msg('仲間を待っています…（同じ合言葉を入れてもらってね）');return}
    if(cur.started){this.busy(false);this.msg('その部屋はもう始まっています。別の合言葉にしてね');return}
