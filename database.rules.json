@@ -149,6 +149,89 @@
           ".validate": false
         }
       }
+    },
+    "pub": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 12 && newData.child('c').isString() && newData.child('c').val().length === 6)",
+        "n": {
+          ".validate": true
+        },
+        "c": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "fcode": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && !newData.exists()))",
+        ".validate": "$code.matches(/^[A-Z2-9]{6}$/)"
+      }
+    },
+    "freq": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && ((auth.uid === $from && auth.token.firebase.sign_in_provider !== 'anonymous') || (auth.uid === $to && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.isNumber() && $from !== $to)"
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$fid": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.uid === $uid || (auth.uid === $fid && (!newData.exists() || root.child('freq').child($fid).child($uid).exists())))",
+          ".validate": "!newData.exists() || (newData.val() === true && $uid !== $fid)"
+        }
+      }
+    },
+    "inv": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && ((auth.uid === $from && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('friends').child($to).child($from).exists()) || (auth.uid === $to && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.child('g').isString() && newData.child('g').val().matches(/^[a-z0-9]{2,12}$/) && newData.child('m').isString() && newData.child('m').val().length <= 30 && newData.child('c').isString() && newData.child('c').val().length <= 20 && newData.child('t').isNumber())",
+          "g": {
+            ".validate": true
+          },
+          "m": {
+            ".validate": true
+          },
+          "c": {
+            ".validate": true
+          },
+          "t": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "msg": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && ((auth.uid === $from && auth.token.firebase.sign_in_provider !== 'anonymous' && root.child('friends').child($to).child($from).exists()) || (auth.uid === $to && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.child('k').isNumber() && newData.child('k').val() >= 0 && newData.child('k').val() < 12 && newData.child('t').isNumber())",
+          "k": {
+            ".validate": true
+          },
+          "t": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
