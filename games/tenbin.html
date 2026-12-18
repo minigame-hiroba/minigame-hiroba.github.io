@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>てんびんパズル</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f1e3d3;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// てんびんパズル：左の荷物と同じ重さになるように、おもりを右のお皿にのせる。時間内に何ステージつりあわせられるか
+const {cx,GW,GH}=K,B=K.best('tbB');
+let st='title',stage,target,ws,on,time,tilt,ok,okT,left;
+const gen=()=>{stage++;const n=Math.min(8,4+(stage/2|0)),max=stage<4?10:stage<8?20:50;const set=new Set();while(set.size<n)set.add(1+Math.random()*max|0);ws=[...set].sort((a,b)=>a-b).map(v=>({v,on:0}));
+ const k=2+Math.min(3,stage/3|0);const pick=[...ws].sort(()=>Math.random()-.5).slice(0,Math.min(k,n-1));target=pick.reduce((s,w)=>s+w.v,0);
+ left=[];let r=target;while(r>0){const p=Math.min(r,Math.max(1,Math.round(target/(2+Math.random()*2))));left.push(r-p<3&&r-p>0?r:p);r-=left[left.length-1]}
+ time=Math.max(12,30-stage);ok=false};
+const sum=()=>ws.reduce((s,w)=>s+(w.on?w.v:0),0);
+const reset=()=>{stage=0;tilt=0;gen()};
+const TX=i=>40+(i%4)*94,TY=i=>470+(i/4|0)*76;
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}if(ok)return;const[x,y]=K.pt(e);
+ ws.forEach((w,i)=>{const p=pos(w,i);if(Math.abs(p[0]-x)<34&&Math.abs(p[1]-y)<30){w.on^=1;K.beep(w.on?520:380,.05,'triangle',.05);check()}})});
+addEventListener('keydown',e=>{if(e.code==='Space'&&st!=='play'){K.unlock();reset();st='play'}if(/^[1-8]$/.test(e.key)&&st==='play'&&!ok){const w=ws[+e.key-1];if(w){w.on^=1;check()}}});
+const check=()=>{if(sum()===target){ok=true;okT=1.1;K.fan();if(stage>B.get())B.set(stage)}};
+// てんびんの角度（正なら右が下がる）とお皿の位置
+const pans=()=>{const a=tilt*.6,c=GW/2,y=230;return{lx:c-112,ly:y-Math.sin(a)*112,rx:c+112,ry:y+Math.sin(a)*112,a}};
+const pos=(w,i)=>{if(!w.on)return[TX(i)+30,TY(i)];const{rx,ry}=pans(),k=ws.filter(x=>x.on).indexOf(w);return[rx-30+(k%3)*30,ry+22-(k/3|0)*30]};
+const update=dt=>{const d=Math.max(-1,Math.min(1,((target||0)-(ws?sum():0))/Math.max(4,(target||1)*.5)));tilt+=(-d*.28-tilt)*Math.min(1,dt*6);if(st!=='play')return;
+ if(ok){okT-=dt;if(okT<=0)gen();return}time-=dt;if(time<=0){time=0;st='over';K.t=0;K.beep(150,.6,'sawtooth',.05)}};
+const draw=()=>{K.begin('#f1e3d3');
+ if(ws){const cxp=GW/2,cyp=230,{lx,ly,rx,ry,a}=pans();
+  cx.fillStyle='#8d6e63';cx.fillRect(cxp-8,cyp,16,170);cx.fillRect(cxp-60,cyp+170,120,14);
+  cx.save();cx.translate(cxp,cyp);cx.rotate(a);cx.fillStyle='#5d4037';cx.fillRect(-120,-6,240,12);cx.restore();
+  [[lx,ly],[rx,ry]].forEach(([x,y])=>{cx.strokeStyle='#5d4037';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-36,y+40);cx.moveTo(x,y);cx.lineTo(x+36,y+40);cx.stroke();cx.fillStyle='#bcaaa4';cx.beginPath();cx.ellipse(x,y+42,46,9,0,0,7);cx.fill()});
+  left.forEach((v,k)=>{const x=lx-30+(k%3)*30,y=ly+22-(k/3|0)*28;cx.fillStyle='#c98b4f';cx.fillRect(x-13,y-12,26,26);cx.strokeStyle='#7f5539';cx.strokeRect(x-13,y-12,26,26);K.T('?',y+7,14,'#fff',x)});
+  const onl=ws.filter(w=>w.on);onl.forEach((w,k)=>{const x=rx-30+(k%3)*30,y=ry+22-(k/3|0)*30;wt(x,y,w.v,26)});
+  ws.forEach((w,i)=>{if(!w.on)wt(TX(i)+30,TY(i),w.v,34)});
+  K.T('ステージ '+stage,40,18,'#4e342e',20,'left');K.T('のこり '+Math.ceil(time)+' 秒',40,18,time<6?'#c1121f':'#4e342e',GW-20,'right');
+  K.T('荷物の重さ：'+target+' g',84,22,'#4e342e');K.T('右のお皿：'+sum()+' g',114,18,sum()===target?'#2a9d8f':'#6d4c41');
+  K.T('おもりをタップしてのせる／もどす',445,13,'#6d4c41');
+  if(ok)K.T('つりあった！',190,30,'#2a9d8f')}
+ if(st==='title')K.title('てんびんパズル',['左の荷物と同じ重さになるように','右のお皿におもりをのせよう','時間内につりあわせて次のステージへ'],B.get()?'ベスト ステージ '+B.get():'','rgba(78,52,46,.9)');
+ if(st==='over')K.over('時間切れ！','ステージ '+(stage-1),'ベスト ステージ '+B.get(),'rgba(78,52,46,.9)');
+ K.end()};
+const wt=(x,y,v,s)=>{cx.fillStyle='#455a64';cx.beginPath();cx.moveTo(x-s*.45,y+s*.45);cx.lineTo(x+s*.45,y+s*.45);cx.lineTo(x+s*.3,y-s*.4);cx.lineTo(x-s*.3,y-s*.4);cx.closePath();cx.fill();cx.fillStyle='#90a4ae';cx.fillRect(x-s*.12,y-s*.6,s*.24,s*.2);K.T(String(v),y+s*.25,s*.42,'#fff',x)};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

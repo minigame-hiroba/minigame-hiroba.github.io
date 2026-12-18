@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ことばあて</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fdf0f6;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ことばあて：ヒントを見て、かくれた言葉の文字を1つずつ当てる。6回まちがえると花びらが全部散って負け。何問連続で当てられるか
+const {cx,GW,GH}=K,B=K.best('kaB');
+const W={どうぶつ:'らいおん,きりん,ぱんだ,かんがるー,しまうま,ぺんぎん,らっこ,こあら,ごりら,かば,ひょう,おおかみ,たぬき,きつね,はりねずみ,うさぎ,もぐら,あざらし,いるか,ちーたー',
+ たべもの:'すいか,みかん,ばなな,いちご,めろん,おにぎり,からあげ,てんぷら,すきやき,らーめん,ぎょうざ,おでん,かれーらいす,おこのみやき,たこやき,ぷりん,ぱんけーき,どーなつ,せんべい,だいふく',
+ のりもの:'でんしゃ,ひこうき,しんかんせん,ばす,たくしー,ふね,じてんしゃ,へりこぷたー,ろけっと,きゅうきゅうしゃ,しょうぼうしゃ,ぱとかー,ものれーる,ふうせん,よっと',
+ がっこう:'えんぴつ,けしごむ,じょうぎ,こくばん,きょうかしょ,らんどせる,たいいくかん,きゅうしょく,そうじ,うんどうかい,としょかん,おんがく,さんすう,こくご,ずこう',
+ しぜん:'たいよう,つき,ほし,にじ,かみなり,ゆき,たいふう,やま,かわ,うみ,もり,さばく,かざん,おーろら,ゆうやけ'};
+const CATS=Object.keys(W),KANA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだでどばびぶべぼぱぴぷぺぽゃゅょっー';
+let st='title',cat,word,tiles,got,miss,streak,res,resT,used=[];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const next=()=>{cat=CATS[Math.random()*CATS.length|0];const L=W[cat].split(',').filter(w=>!used.includes(w));word=L[Math.random()*L.length|0]||W[cat].split(',')[0];used.push(word);if(used.length>40)used.shift();
+ const u=[...new Set(word)];const t=new Set(u);while(t.size<Math.max(12,u.length+4))t.add(KANA[Math.random()*KANA.length|0]);tiles=shuffle([...t]).slice(0,16).map(c=>({c,s:0}));
+ if(!u.every(c=>tiles.some(t=>t.c===c)))return next();got=new Set();miss=0;res=null};
+const reset=()=>{streak=0;next()};
+const TP=i=>{const n=tiles.length,cols=4,x=GW/2+((i%cols)-(cols-1)/2)*78,y=420+(i/cols|0)*56;return[x,y]};
+const pick=i=>{const t=tiles[i];if(!t||t.s||res)return;if(word.includes(t.c)){t.s=1;got.add(t.c);K.beep(780,.06,'triangle',.05);if([...word].every(c=>got.has(c))){res='win';resT=1.4;streak++;if(streak>B.get())B.set(streak);K.fan()}}
+ else{t.s=2;miss++;K.beep(200,.15,'sawtooth',.04);if(miss>=6){res='lose';resT=2}}};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);
+ if(res&&resT<.8){if(res==='win')next();else{st='over';K.t=0}return}
+ tiles.forEach((t,i)=>{const[tx,ty]=TP(i);if(Math.abs(tx-x)<36&&Math.abs(ty-y)<25)pick(i)})});
+addEventListener('keydown',e=>{if(e.code==='Space'&&st!=='play'){K.unlock();reset();st='play'}});
+const update=dt=>{if(st!=='play')return;if(res&&resT>0)resT-=dt};
+const flower=(x,y)=>{for(let k=0;k<6;k++){const a=k/6*Math.PI*2-Math.PI/2,fell=k<miss;const px=x+Math.cos(a)*26,py=y+Math.sin(a)*26+(fell?60+k*8:0);cx.globalAlpha=fell?.25:1;cx.fillStyle='#ff8fab';cx.beginPath();cx.ellipse(px,py,15,11,a,0,7);cx.fill()}cx.globalAlpha=1;cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(x,y,13,0,7);cx.fill();cx.strokeStyle='#52b788';cx.lineWidth=5;cx.beginPath();cx.moveTo(x,y+14);cx.lineTo(x,y+90);cx.stroke()};
+const draw=()=>{K.begin('#fdf0f6');
+ if(word){K.T('ヒント：'+cat,48,18,'#9d4edd');K.T(streak+' 問連続',48,14,'#6c757d',GW-16,'right');flower(GW/2,130);
+  const ch=[...word],sz=Math.min(40,300/ch.length);ch.forEach((c,i)=>{const x=GW/2+(i-(ch.length-1)/2)*sz;cx.fillStyle='#fff';cx.fillRect(x-sz/2+2,280,sz-4,sz+6);cx.fillStyle='#9d4edd';cx.fillRect(x-sz/2+2,280+sz+4,sz-4,3);
+   if(got.has(c)||res==='lose')K.T(c,280+sz*.8,sz*.7,got.has(c)?'#3c096c':'#c1121f',x)});
+  K.T('のこり '+(6-miss)+' 回まちがえられる',370,13,'#6c757d');
+  tiles.forEach((t,i)=>{const[x,y]=TP(i);cx.fillStyle=t.s===1?'#80ed99':t.s===2?'#ced4da':'#c77dff';cx.beginPath();cx.roundRect(x-34,y-23,68,46,12);cx.fill();K.T(t.c,y+9,24,t.s===2?'#868e96':'#fff',x)});
+  if(res){K.panel(200,120,'rgba(60,9,108,.88)');K.T(res==='win'?'せいかい！':'ざんねん…',248,26,res==='win'?'#ffd23f':'#fff');K.T('「'+word+'」',284,18);if(resT<.8)K.T('タップで'+(res==='win'?'次へ':'結果へ'),310,12)}}
+ if(st==='title')K.title('ことばあて',['ヒントのなかまの言葉を当てよう','下の文字から、入っていそうなのをタップ','6回まちがえると花びらが全部散るよ'],B.get()?'ベスト '+B.get()+' 問連続':'','rgba(60,9,108,.9)');
+ if(st==='over')K.over('ゲームオーバー',streak+' 問連続','ベスト '+B.get()+' 問','rgba(60,9,108,.9)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

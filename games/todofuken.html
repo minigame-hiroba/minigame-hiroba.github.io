@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>都道府県クイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#e9f5db;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// 都道府県クイズ：県庁所在地・地方・県の形ではなく文字で出題。60秒で何問正解できるか（まちがえると3秒へる）
+const {cx,GW,GH}=K,B=K.best('tdfB');
+const D=`北海道,札幌,北海道|青森県,青森,東北|岩手県,盛岡,東北|宮城県,仙台,東北|秋田県,秋田,東北|山形県,山形,東北|福島県,福島,東北|茨城県,水戸,関東|栃木県,宇都宮,関東|群馬県,前橋,関東|埼玉県,さいたま,関東|千葉県,千葉,関東|東京都,東京(新宿),関東|神奈川県,横浜,関東|新潟県,新潟,中部|富山県,富山,中部|石川県,金沢,中部|福井県,福井,中部|山梨県,甲府,中部|長野県,長野,中部|岐阜県,岐阜,中部|静岡県,静岡,中部|愛知県,名古屋,中部|三重県,津,近畿|滋賀県,大津,近畿|京都府,京都,近畿|大阪府,大阪,近畿|兵庫県,神戸,近畿|奈良県,奈良,近畿|和歌山県,和歌山,近畿|鳥取県,鳥取,中国|島根県,松江,中国|岡山県,岡山,中国|広島県,広島,中国|山口県,山口,中国|徳島県,徳島,四国|香川県,高松,四国|愛媛県,松山,四国|高知県,高知,四国|福岡県,福岡,九州・沖縄|佐賀県,佐賀,九州・沖縄|長崎県,長崎,九州・沖縄|熊本県,熊本,九州・沖縄|大分県,大分,九州・沖縄|宮崎県,宮崎,九州・沖縄|鹿児島県,鹿児島,九州・沖縄|沖縄県,那覇,九州・沖縄`.split('|').map(s=>s.split(','));
+const REG=['北海道','東北','関東','中部','近畿','中国','四国','九州・沖縄'];
+// 県名と県庁所在地の名前がちがう県（むずかしめ）を多めに出す
+const DIFF=D.filter(d=>!d[0].startsWith(d[1]));
+let st='title',time,score,q,res,resT,miss;
+const pick=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const capName=d=>d[1]+(d[1].includes('(')||d[0]==='東京都'?'':'市');
+const make=()=>{const k=Math.random(),d=Math.random()<.55?pick(DIFF):pick(D);
+ if(k<.45){const opts=new Set([capName(d)]);while(opts.size<4)opts.add(capName(pick(D)));return{q:[d[0]+'の','県庁所在地は？'],opts:shuffle([...opts]),ans:capName(d)}}
+ if(k<.75){const opts=new Set([d[0]]);while(opts.size<4)opts.add(pick(D)[0]);return{q:[capName(d)+'が','県庁所在地なのは？'],opts:shuffle([...opts]),ans:d[0]}}
+ const opts=new Set([d[2]]);while(opts.size<4)opts.add(pick(REG));return{q:[d[0]+'は','何地方？'],opts:shuffle([...opts]),ans:d[2]}};
+const reset=()=>{time=60;score=0;miss=0;q=make();res=null};
+const BX=[[95,380],[265,380],[95,480],[265,480]];
+const answer=i=>{if(st!=='play'||res)return;const ok=q.opts[i]===q.ans;res={i,ok};resT=ok?.35:1.1;if(ok){score++;K.beep(880,.08,'triangle',.06);if(score>B.get())B.set(score)}else{miss++;time-=3;K.beep(180,.25,'sawtooth',.05)}};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);const i=BX.findIndex(([bx,by])=>Math.abs(bx-x)<80&&Math.abs(by-y)<42);if(i>=0)answer(i)});
+addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key))answer(+e.key-1);if(e.code==='Space'&&st!=='play'){K.unlock();reset();st='play'}});
+const update=dt=>{if(st!=='play')return;time-=dt;if(res){resT-=dt;if(resT<=0){res=null;q=make()}}if(time<=0){time=0;st='over';K.t=0;K.fan()}};
+const draw=()=>{K.begin('#e9f5db');
+ if(st!=='title'&&q){cx.fillStyle='#c7e9b0';cx.fillRect(0,0,GW,60);cx.fillStyle='#52b788';cx.fillRect(0,54,GW*Math.max(0,time)/60,6);
+  K.T('のこり '+Math.ceil(time)+' 秒',36,18,'#1b4332',20,'left');K.T(score+' 問正解',36,18,'#1b4332',GW-20,'right');
+  cx.fillStyle='#fff';cx.beginPath();cx.roundRect(24,110,GW-48,170,20);cx.fill();
+  K.T(q.q[0],q.q[0].length>9?180:184,q.q[0].length>9?24:30,'#1b4332');K.T(q.q[1],236,22,'#2d6a4f');
+  BX.forEach(([x,y],i)=>{const o=q.opts[i];let c='#40916c';if(res){if(o===q.ans)c='#2a9d8f';else if(res.i===i)c='#c1121f';else c='#95a5a6'}
+   cx.fillStyle=c;cx.beginPath();cx.roundRect(x-78,y-40,156,80,16);cx.fill();K.T(o,y+(o.length>6?6:8),o.length>7?15:o.length>5?18:22,'#fff',x)});
+  if(res&&!res.ok)K.T('正解は '+q.ans,560,18,'#c1121f')}
+ if(st==='title')K.title('都道府県クイズ',['県庁所在地や地方を4択で答えよう','60秒で何問正解できるか','まちがえると3秒へるよ'],B.get()?'ベスト '+B.get()+' 問':'','rgba(27,67,50,.9)');
+ if(st==='over')K.over('タイムアップ！',score+' 問正解','ベスト '+B.get()+' 問','rgba(27,67,50,.9)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

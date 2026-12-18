@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>すいかわり</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe8a3;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// すいかわり：目かくしで、みんなの声をたよりにスイカまで歩いて「わる！」。5回の合計点を競う
+const {cx,GW,GH}=K,B=K.best('swB');
+const FX=20,FY=70,FW=320,FH=380;
+let st='title',round,total,P,S,phase,peekT,timer,voice,voiceT,hold=null,res,resT,swing;
+const newRound=()=>{round++;P={x:FW/2,y:FH-20};const a=Math.random()*Math.PI*2;S={x:FW/2+Math.cos(a)*(60+Math.random()*90),y:150+Math.sin(a)*60+Math.random()*60};
+ S.x=Math.max(30,Math.min(FW-30,S.x));S.y=Math.max(30,Math.min(FH-90,S.y));phase='peek';peekT=1.6;timer=15;voice='';voiceT=0;res=null;swing=0};
+const reset=()=>{round=0;total=0;newRound()};
+const say=()=>{const dx=S.x-P.x,dy=S.y-P.y,d=Math.hypot(dx,dy);
+ if(d<14)return'そこだ！ われ！';if(d<30)return Math.random()<.5?'もうちょい！':'近い近い！';
+ const lies=Math.random()<.12;const h=Math.abs(dx)>Math.abs(dy)?(dx>0!==lies?'みぎ！':'ひだり！'):(dy<0!==lies?'まえ！':'うしろ！');
+ return(d>120?'もっと ':'')+h};
+const smash=()=>{if(phase!=='walk')return;phase='res';const d=Math.hypot(S.x-P.x,S.y-P.y);const pt=d<14?100:d<30?60:d<50?30:d<75?10:0;total+=pt;
+ res={pt,d,txt:pt===100?'まっぷたつ！':pt>=60?'われた！':pt>=30?'ヒビが入った':pt?'かすった…':'スカッ…'};resT=2;swing=.4;pt>=60?K.fan():K.beep(pt?300:150,.3,'triangle',.06);
+ if(round>=5&&total>B.get())B.set(total)};
+const BT={U:[130,516],L:[74,572],R:[186,572],D:[130,616]};
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);
+ if(phase==='res'&&resT<1.2){if(round>=5){st='over';K.t=0}else newRound();return}
+ if(Math.hypot(x-300,y-566)<44){smash();return}const k=Object.keys(BT).find(k=>Math.hypot(BT[k][0]-x,BT[k][1]-y)<32);if(k)hold=k});
+addEventListener('pointerup',()=>hold=null);addEventListener('pointercancel',()=>hold=null);
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(st!=='play'){K.unlock();reset();st='play'}else if(phase==='res'&&resT<1.2){if(round>=5){st='over';K.t=0}else newRound()}else smash()}});addEventListener('keyup',e=>keys[e.code]=0);
+const update=dt=>{if(st!=='play')return;if(swing>0)swing-=dt;
+ if(phase==='peek'){peekT-=dt;if(peekT<=0){phase='walk';voiceT=.3}return}
+ if(phase==='res'){resT-=dt;return}
+ timer-=dt;if(timer<=0){smash();return}
+ const v=70*dt;const k=hold||(keys.ArrowUp?'U':keys.ArrowDown?'D':keys.ArrowLeft?'L':keys.ArrowRight?'R':null);
+ if(k){if(k==='U')P.y-=v;if(k==='D')P.y+=v;if(k==='L')P.x-=v;if(k==='R')P.x+=v;P.x+=(Math.random()-.5)*v*.5;P.y+=(Math.random()-.5)*v*.5;P.x=Math.max(10,Math.min(FW-10,P.x));P.y=Math.max(10,Math.min(FH-10,P.y))}
+ voiceT-=dt;if(voiceT<=0){voice=say();voiceT=1.1;K.beep(700+Math.random()*200,.05,'triangle',.03)}};
+const draw=()=>{K.begin('#ffe8a3');
+ if(P){cx.fillStyle='#f6d58e';cx.fillRect(FX,FY,FW,FH);cx.fillStyle='#4cc9f0';cx.fillRect(FX,FY,FW,30);cx.fillStyle='#ade8f4';cx.fillRect(FX,FY+26,FW,6);
+  const show=phase!=='walk';
+  if(show){const X=FX+S.x,Y=FY+S.y,broken=phase==='res'&&res.pt>=60;cx.fillStyle='#2d6a4f';if(broken){cx.beginPath();cx.arc(X-10,Y,16,Math.PI/2,Math.PI*1.5);cx.fill();cx.beginPath();cx.arc(X+10,Y,16,-Math.PI/2,Math.PI/2);cx.fill();cx.fillStyle='#e63946';cx.fillRect(X-12,Y-14,8,28);cx.fillRect(X+4,Y-14,8,28)}
+   else{cx.beginPath();cx.arc(X,Y,18,0,7);cx.fill();cx.strokeStyle='#081c15';cx.lineWidth=2;for(let k=-1;k<=1;k++){cx.beginPath();cx.moveTo(X+k*7,Y-17);cx.quadraticCurveTo(X+k*12,Y,X+k*7,Y+17);cx.stroke()}}}
+  const X=FX+P.x,Y=FY+P.y;cx.fillStyle='#ffb4a2';cx.beginPath();cx.arc(X,Y,12,0,7);cx.fill();cx.fillStyle='#e63946';cx.fillRect(X-12,Y-4,24,6);
+  cx.strokeStyle='#8d5524';cx.lineWidth=4;cx.beginPath();const a=swing>0?-1.2+swing*3:-.6;cx.moveTo(X+8,Y);cx.lineTo(X+8+Math.cos(a)*26,Y+Math.sin(a)*26);cx.stroke();
+  if(phase==='walk'){cx.fillStyle='rgba(0,0,0,.5)';cx.fillRect(FX,FY,FW,FH);cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.arc(X,Y,FW,0,7);cx.arc(X,Y,40,0,7,true);cx.fill();
+   if(voice){cx.fillStyle='#fff';cx.beginPath();cx.roundRect(GW/2-110,FY+FH-60,220,44,14);cx.fill();K.T('「'+voice+'」',FY+FH-30,18,'#e63946')}}
+  if(phase==='peek')K.T('スイカの場所をおぼえて！',FY+FH/2,20,'#6a040f');
+  if(phase==='res'){K.panel(FY+110,150,'rgba(0,0,0,.78)');K.T(res.txt,FY+165,26,'#ffd23f');K.T('+'+res.pt+' 点',FY+205,22);if(resT<1.2)K.T(round>=5?'タップで結果へ':'タップで次へ',FY+240,14)}
+  K.T(`${round}/5 回目`,44,16,'#6a040f',20,'left');K.T('合計 '+total+' 点',44,16,'#6a040f',GW-20,'right');if(phase==='walk')K.T('のこり '+Math.ceil(timer)+' 秒',44,16,'#e63946');
+  Object.entries(BT).forEach(([k,[x,y]])=>{cx.fillStyle='#e09f3e';cx.beginPath();cx.arc(x,y,26,0,7);cx.fill();K.T({U:'▲',D:'▼',L:'◀',R:'▶'}[k],y+8,20,'#fff',x)});
+  cx.fillStyle='#e63946';cx.beginPath();cx.arc(300,566,40,0,7);cx.fill();K.T('わる！',573,18,'#fff',300)}
+ if(st==='title')K.title('すいかわり',['はじめにスイカの場所をおぼえよう','目かくししたら、声をたよりに歩く','（たまにウソをつく声もあるよ）','近くで「わる！」 5回の合計点で勝負'],B.get()?'ベスト '+B.get()+' 点':'','rgba(106,4,15,.88)');
+ if(st==='over')K.over('おしまい！',total+' 点','ベスト '+B.get()+' 点','rgba(106,4,15,.88)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>おちブロック</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d1b3a;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// おちブロック：落ちてくるブロックを回して横一列をそろえて消す。10列消すごとにレベルアップで速くなる
+const {cx,GW,GH}=K,B=K.best('obB');
+const W=10,H=20,C=24,BX=20,BY=58;
+const SH=[[[0,1],[1,1],[2,1],[3,1]],[[0,0],[1,0],[0,1],[1,1]],[[1,0],[0,1],[1,1],[2,1]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]],[[0,0],[0,1],[1,1],[2,1]],[[2,0],[0,1],[1,1],[2,1]]];
+const CL=['#4cc9f0','#ffd23f','#b5179e','#80ed99','#f94144','#4361ee','#f3722c'];
+let st='title',g,cur,nxt,bag=[],score,lines,lvl,fall,lock,flash=[],soft;
+const draw7=()=>{if(!bag.length){bag=[0,1,2,3,4,5,6];for(let i=6;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()};
+const cells=p=>p.c.map(([x,y])=>{let a=x,b=y;for(let r=0;r<p.r;r++){const s=p.t===0?4:p.t===1?2:3;[a,b]=[s-1-b,a]}return[a+p.x,b+p.y]});
+const fits=p=>cells(p).every(([x,y])=>x>=0&&x<W&&y<H&&(y<0||!g[y][x]));
+const spawn=()=>{cur={t:nxt,c:SH[nxt],r:0,x:3,y:-1};nxt=draw7();lock=0;if(!fits(cur)){st='over';K.t=0;if(score>B.get())B.set(score);K.beep(120,.6,'sawtooth',.06)}};
+const reset=()=>{g=Array.from({length:H},()=>Array(W).fill(0));bag=[];nxt=draw7();score=0;lines=0;lvl=1;fall=0;flash=[];spawn()};
+const move=(dx,dy)=>{const p={...cur,x:cur.x+dx,y:cur.y+dy};if(fits(p)){cur=p;return true}return false};
+const rot=()=>{for(const k of[0,-1,1,-2,2]){const p={...cur,r:(cur.r+1)%4,x:cur.x+k};if(fits(p)){cur=p;K.beep(500,.03);return}}};
+const land=()=>{for(const[x,y]of cells(cur)){if(y<0){st='over';K.t=0;if(score>B.get())B.set(score);return}g[y][x]=cur.t+1}
+ const full=[];g.forEach((r,y)=>{if(r.every(v=>v))full.push(y)});
+ if(full.length){for(const y of full){g.splice(y,1);g.unshift(Array(W).fill(0))}score+=[0,100,300,500,800][full.length]*lvl;lines+=full.length;lvl=1+(lines/10|0);flash=full.map(y=>({y,t:.25}));full.length>=4?K.fan():K.beep(700+full.length*100,.12,'triangle')}
+ else K.beep(200,.04);spawn()};
+const hard=()=>{let n=0;while(move(0,1))n++;score+=n*2;land()};
+const act=k=>{if(st!=='play')return;if(k==='L')move(-1,0);if(k==='R')move(1,0);if(k==='U')rot();if(k==='D'){if(move(0,1))score++;else land()}if(k==='S')hard()};
+const BT=[['L','◀',44],['U','↻',112],['R','▶',180],['D','▼',248],['S','⤓',316]];
+let hold=null,holdT=0;
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);
+ if(y>548){const b=BT.find(b=>Math.abs(b[2]-x)<32);if(b){act(b[0]);hold=b[0];holdT=.25}}else if(y>BY&&y<BY+H*C){act(x<BX+W*C/3?'L':x>BX+W*C*2/3?'R':'U')}});
+addEventListener('pointerup',()=>hold=null);addEventListener('pointercancel',()=>hold=null);
+addEventListener('keydown',e=>{const m={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',Space:'S',KeyZ:'U',KeyX:'U'}[e.code];if(m){e.preventDefault();if(st!=='play'){if(e.code==='Space'){K.unlock();reset();st='play'}return}act(m)}});
+const update=dt=>{flash=flash.filter(f=>(f.t-=dt)>0);if(st!=='play')return;
+ if(hold&&hold!=='U'&&hold!=='S'){holdT-=dt;if(holdT<=0){holdT=.06;act(hold)}}
+ fall+=dt;const sp=Math.max(.06,.8*Math.pow(.85,lvl-1));if(fall>=sp){fall=0;if(!move(0,1)){lock+=sp;if(lock>=.4)land()}else lock=0}};
+const blk=(x,y,c,a=1)=>{cx.globalAlpha=a;cx.fillStyle=c;cx.fillRect(x+1,y+1,C-2,C-2);cx.fillStyle='rgba(255,255,255,.35)';cx.fillRect(x+1,y+1,C-2,4);cx.globalAlpha=1};
+const draw=()=>{K.begin('#1d1b3a');
+ cx.fillStyle='#0d0c22';cx.fillRect(BX,BY,W*C,H*C);cx.strokeStyle='#ffffff10';for(let x=1;x<W;x++){cx.beginPath();cx.moveTo(BX+x*C,BY);cx.lineTo(BX+x*C,BY+H*C);cx.stroke()}
+ if(g){g.forEach((r,y)=>r.forEach((v,x)=>{if(v)blk(BX+x*C,BY+y*C,CL[v-1])}));
+  flash.forEach(f=>{cx.fillStyle=`rgba(255,255,255,${f.t*3})`;cx.fillRect(BX,BY+f.y*C,W*C,C)});
+  if(st==='play'&&cur){let gh={...cur};while(fits({...gh,y:gh.y+1}))gh.y++;for(const[x,y]of cells(gh))if(y>=0)blk(BX+x*C,BY+y*C,CL[cur.t],.2);for(const[x,y]of cells(cur))if(y>=0)blk(BX+x*C,BY+y*C,CL[cur.t])}
+  K.T('つぎ',BY+14,13,'#fff',308);cx.fillStyle='#0d0c22';cx.fillRect(272,BY+22,74,60);if(nxt!=null)SH[nxt].forEach(([x,y])=>blk(278+x*16,BY+34+y*16,CL[nxt]));
+  K.T('スコア',BY+120,13,'#aaa',308);K.T(String(score),BY+146,18,'#fff',308);K.T('レベル',BY+190,13,'#aaa',308);K.T(String(lvl),BY+216,20,'#ffd23f',308);K.T('ライン',BY+260,13,'#aaa',308);K.T(String(lines),BY+286,18,'#fff',308);
+  K.T('ベスト',BY+330,12,'#aaa',308);K.T(String(B.get()),BY+352,14,'#fff',308)}
+ K.T('おちブロック',36,20,'#fff');
+ BT.forEach(([k,l,x])=>{cx.fillStyle='#3a3670';cx.beginPath();cx.roundRect(x-30,560,60,64,14);cx.fill();K.T(l,603,26,'#fff',x)});
+ if(st==='title')K.title('おちブロック',['横一列そろえると消える','左右・回転・▼・⤓(一気に落とす)','盤の左/右/まん中タップでも操作OK'],B.get()?'ベスト '+B.get()+' 点':'','rgba(13,12,34,.92)');
+ if(st==='over')K.over('ゲームオーバー',score+' 点','ベスト '+B.get()+' 点','rgba(13,12,34,.92)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

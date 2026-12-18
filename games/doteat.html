@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ドットイーター</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0b1e;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// ドットイーター：めいろのドットを全部食べたらステージクリア。おばけにつかまるとミス。大きい●を食べるとおばけを食べられる
+const {cx,GW,GH}=K,B=K.best('deB');
+const MAP=['###################','#........#........#','#o##.###.#.###.##o#','#.................#','#.##.#.#####.#.##.#','#....#...#...#....#','####.###.#.###.####','   #.#.......#.#   ','####.#.##-##.#.####','    ...#   #...    ','####.#.#####.#.####','   #.#.......#.#   ','####.#.#####.#.####','#........#........#','#.##.###.#.###.##.#','#o.#.....P.....#.o#','##.#.#.#####.#.#.##','#....#...#...#....#','#.######.#.######.#','#.................#','###################'];
+const MW=19,MH=21,T=18,MX=(GW-MW*T)/2,MY=64;
+const D=[[0,0],[0,-1],[1,0],[0,1],[-1,0]],OPP=[0,3,4,1,2];
+const GC=['#ff4d6d','#4cc9f0','#ffb703'];
+let st='title',grid,dots,P,G,score,lives,lvl,fright,msgT,msg,combo,want=0,anim=0;
+const wall=(x,y,gh,d)=>{if(y===9&&(x<0||x>=MW))return false;const c=(MAP[y]||'')[x];if(c==null||c==='#')return true;if(c==='-')return!(gh&&d===1);return false};
+const wrapX=x=>x<0?MW-1:x>=MW?0:x;
+const initLevel=()=>{grid=MAP.map(r=>r.split(''));dots=0;grid.forEach(r=>r.forEach(c=>{if(c==='.'||c==='o')dots++}));placeAll()};
+const placeAll=()=>{P={x:9,y:15,p:0,d:0};want=0;G=GC.map((c,i)=>({x:8+i,y:9,p:0,d:0,c,home:1.5+i*2.5,dead:0}));fright=0};
+const reset=()=>{score=0;lives=3;lvl=1;initLevel();msg='READY';msgT=1.5};
+const open=(e,d,gh)=>{const[dx,dy]=D[d];return!wall(wrapX(e.x+dx),e.y+dy,gh,d)};
+const eat=()=>{const c=grid[P.y][P.x];if(c==='.'||c==='o'){grid[P.y][P.x]=' ';dots--;score+=c==='o'?50:10;if(c==='o'){fright=Math.max(2,7-lvl);combo=0;K.beep(300,.25,'triangle',.06,400)}else K.beep(anim%2?880:660,.03,'square',.03);anim++;
+ if(!dots){lvl++;msg='クリア！';msgT=1.8;K.fan();setTimeout(()=>{if(st==='play')initLevel()},900)}}};
+const choosePlayer=e=>{if(want&&open(e,want))e.d=want;else if(e.d&&!open(e,e.d))e.d=0};
+const chooseGhost=(g,i)=>{if(g.home>0){g.d=0;return}
+ const inHouse=g.y===9&&g.x>=8&&g.x<=10;if(inHouse){g.d=g.x<9?2:g.x>9?4:1;return}if(g.y===8&&g.x===9){g.d=1;return}
+ let opts=[1,2,3,4].filter(d=>open(g,d,true)&&d!==OPP[g.d]);if(!opts.length)opts=[OPP[g.d]];
+ if(fright>0||(i===2&&Math.random()<.5)){g.d=opts[Math.random()*opts.length|0];return}
+ let tx=P.x,ty=P.y;if(i===1){tx+=D[P.d][0]*4;ty+=D[P.d][1]*4}
+ g.d=opts.sort((a,b)=>Math.hypot(g.x+D[a][0]-tx,g.y+D[a][1]-ty)-Math.hypot(g.x+D[b][0]-tx,g.y+D[b][1]-ty))[0]};
+const step=(e,amt,choose)=>{let n=0;while(amt>0&&n++<8){if(e.p===0){choose(e);if(!e.d)return}
+ const r=1-e.p;if(amt<r){e.p+=amt;return}amt-=r;e.x=wrapX(e.x+D[e.d][0]);e.y+=D[e.d][1];e.p=0;if(e===P)eat()}};
+const turn=d=>{want=d;if(P.d&&d===OPP[P.d]&&P.p>0){P.x=wrapX(P.x+D[P.d][0]);P.y+=D[P.d][1];P.p=1-P.p;P.d=d}};
+const pos=e=>[e.x+D[e.d][0]*e.p,e.y+D[e.d][1]*e.p];
+const die=()=>{lives--;K.beep(400,.6,'sawtooth',.06,-350);if(lives<=0){st='over';K.t=0;if(score>B.get())B.set(score);return}msg='ミス！';msgT=1.5;placeAll()};
+let sx=0,sy=0;
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}const[x,y]=K.pt(e);sx=x;sy=y;
+ const b=PAD.find(b=>Math.hypot(b[1]-x,b[2]-y)<34);if(b)turn(b[0])});
+K.on('pointerup',e=>{if(st!=='play')return;const[x,y]=K.pt(e),dx=x-sx,dy=y-sy;if(Math.hypot(dx,dy)<24||sy>470)return;turn(Math.abs(dx)>Math.abs(dy)?(dx>0?2:4):(dy>0?3:1))});
+addEventListener('keydown',e=>{const m={ArrowUp:1,ArrowRight:2,ArrowDown:3,ArrowLeft:4,KeyW:1,KeyD:2,KeyS:3,KeyA:4}[e.code];if(m){e.preventDefault();if(st==='play')turn(m)}if(e.code==='Space'&&st!=='play'){K.unlock();reset();st='play'}});
+const PAD=[[1,180,500],[4,120,556],[2,240,556],[3,180,610]];
+const update=dt=>{if(st!=='play')return;if(msgT>0){msgT-=dt;return}
+ const sp=5+Math.min(3,lvl*.4);step(P,sp*dt,choosePlayer);
+ if(fright>0)fright-=dt;
+ G.forEach((g,i)=>{if(g.home>0){g.home-=dt;if(g.home<=0)g.home=0;return}const gs=(fright>0?2.6:3.6+Math.min(2.4,lvl*.35))*(g.y===9&&(g.x<4||g.x>14)?.6:1);step(g,gs*dt,e=>chooseGhost(e,i));
+  const[a,b]=pos(P),[c,d]=pos(g);if(Math.hypot(a-c,b-d)<.7){if(fright>0){combo++;score+=200*Math.pow(2,combo-1);K.beep(900,.15,'triangle',.06,500);g.x=9;g.y=9;g.p=0;g.d=0;g.home=3}else die()}})};
+const draw=()=>{K.begin('#0b0b1e');if(!grid){initLevel()}
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=grid[y][x],X=MX+x*T,Y=MY+y*T;
+  if(c==='#'){cx.fillStyle='#2b2fd6';cx.fillRect(X+2,Y+2,T-4,T-4);cx.fillStyle='#1a1d8f';cx.fillRect(X+5,Y+5,T-10,T-10)}
+  else if(c==='-'){cx.fillStyle='#ffb3c6';cx.fillRect(X,Y+T/2-2,T,4)}
+  else if(c==='.'){cx.fillStyle='#ffe5b4';cx.fillRect(X+T/2-2,Y+T/2-2,4,4)}
+  else if(c==='o'&&(K.t*4|0)%2){cx.fillStyle='#ffe5b4';cx.beginPath();cx.arc(X+T/2,Y+T/2,6,0,7);cx.fill()}}
+ const[px,py]=pos(P);const m=(st==='play'&&P.d?Math.abs(Math.sin(K.t*14)):.3)*.7,ang=[0,-Math.PI/2,0,Math.PI/2,Math.PI][P.d||2];
+ cx.fillStyle='#ffd23f';cx.beginPath();cx.moveTo(MX+px*T+T/2,MY+py*T+T/2);cx.arc(MX+px*T+T/2,MY+py*T+T/2,T*.48,ang+m/2,ang-m/2+Math.PI*2);cx.fill();
+ G.forEach(g=>{const[a,b]=pos(g),X=MX+a*T+T/2,Y=MY+b*T+T/2;const blink=fright>0&&fright<1.5&&(K.t*8|0)%2;cx.fillStyle=fright>0&&!g.home?(blink?'#fff':'#3a56ff'):g.c;
+  cx.beginPath();cx.arc(X,Y-1,T*.45,Math.PI,0);cx.lineTo(X+T*.45,Y+T*.42);for(let k=0;k<3;k++){cx.lineTo(X+T*.45-T*.3*(k+.5),Y+T*.28);cx.lineTo(X+T*.45-T*.3*(k+1),Y+T*.42)}cx.fill();
+  cx.fillStyle='#fff';cx.fillRect(X-6,Y-5,5,5);cx.fillRect(X+1,Y-5,5,5)});
+ K.T('スコア '+score,40,16,'#fff',20,'left');K.T('ステージ '+lvl,40,16,'#ffd23f',GW/2);K.T('❤'.repeat(Math.max(0,lives||0)),40,16,'#ff4d6d',GW-20,'right');
+ if(st==='play'&&msgT>0)K.T(msg,MY+11.7*T,20,'#ffd23f');
+ PAD.forEach(([d,x,y])=>{cx.fillStyle='#262a6b';cx.beginPath();cx.arc(x,y,28,0,7);cx.fill();K.T(['','▲','▶','▼','◀'][d],y+8,22,'#fff',x)});
+ if(st==='title')K.title('ドットイーター',['めいろのドットを全部食べよう','おばけにさわるとミス（3回まで）','●を食べるとおばけを食べられる','スワイプ・下のボタン・矢印キーで操作'],B.get()?'ベスト '+B.get()+' 点':'','rgba(11,11,30,.92)');
+ if(st==='over')K.over('ゲームオーバー',score+' 点','ベスト '+B.get()+' 点','rgba(11,11,30,.92)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>

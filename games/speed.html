@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>スピード</title>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2d6a4f;font-family:"Mochiy Pop One",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+</style></head><body><canvas id="cv"></canvas>
+<script src="../firebase-config.js?v=2"></script><script src="../account.js?v=2"></script><script src="kit.js?v=1"></script>
+<script>
+{
+// スピード：となりの数（±1、KとAもつながる）のカードを、真ん中の山にどんどん出す。先に全部出したら勝ち。勝つほどCPUが速くなる
+const {cx,GW,GH}=K,B=K.best('spB');
+const RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],SU=['♥','♦','♠','♣'];
+let st='title',me,cp,pile,cpuT,stuckT,wins,msg,msgT,result,fly=[];
+const deck=s=>{const d=[];for(const su of s)for(let r=1;r<=13;r++)d.push({r,s:su});for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d};
+const ok=(c,p)=>c&&p&&(Math.abs(c.r-p.r)===1||Math.abs(c.r-p.r)===12);
+const deal=()=>{me={d:deck([0,1]),f:[]};cp={d:deck([2,3]),f:[]};for(let i=0;i<4;i++){me.f.push(me.d.pop());cp.f.push(cp.d.pop())}pile=[me.d.pop(),cp.d.pop()];cpuT=1;stuckT=0;result=null;msg='スタート！';msgT=.8};
+const left=p=>p.d.length+p.f.filter(Boolean).length;
+const canAny=p=>p.f.some(c=>ok(c,pile[0])||ok(c,pile[1]));
+const play=(p,i,who)=>{const c=p.f[i];const k=ok(c,pile[0])&&(who===0||!ok(c,pile[1])||Math.random()<.5)?0:ok(c,pile[1])?1:-1;if(k<0)return false;
+ pile[k]=c;p.f[i]=p.d.length?p.d.pop():null;fly.push({c,from:who,i,k,t:0});K.beep(who?420:660,.05,'triangle',.05);stuckT=0;
+ if(!left(p)){result=who===0?'win':'lose';msgT=0;K.t=0;if(who===0){wins++;if(wins>B.get())B.set(wins);K.fan()}else K.beep(160,.5,'sawtooth',.05)}return true};
+const cpuInt=()=>Math.max(.45,1.5-wins*.12);
+const reset=()=>{wins=0;deal()};
+const CX=i=>44+i*91,MY=500,CY=110,PX=[115,245],PY=300;
+K.on('pointerdown',e=>{K.unlock();if(st!=='play'){if(st==='over'&&K.t<.6)return;reset();st='play';return}
+ if(result){if(K.t<.5)return;if(result==='win'){deal()}else{st='over';K.t=0}return}
+ const[x,y]=K.pt(e);if(y<MY-60||y>MY+60)return;const i=[0,1,2,3].find(i=>Math.abs(CX(i)-x)<42);if(i==null||!me.f[i])return;if(!play(me,i,0))K.beep(150,.06,'square',.03)});
+addEventListener('keydown',e=>{if(/^[1-4]$/.test(e.key)&&st==='play'&&!result&&me.f[+e.key-1])play(me,+e.key-1,0);if(e.code==='Space'&&st!=='play'){K.unlock();reset();st='play'}});
+const update=dt=>{fly=fly.filter(f=>(f.t+=dt*5)<1);if(st!=='play'||result)return;if(msgT>0){msgT-=dt;return}
+ cpuT-=dt;if(cpuT<=0){cpuT=cpuInt()*(.7+Math.random()*.6);const i=cp.f.findIndex(c=>ok(c,pile[0])||ok(c,pile[1]));if(i>=0)play(cp,i,1)}
+ if(!canAny(me)&&!canAny(cp)){stuckT+=dt;if(stuckT>1.2){stuckT=0;
+  if(!me.d.length&&!cp.d.length){const a=left(me),b=left(cp);result=a<b?'win':a>b?'lose':'draw';if(result==='win'){wins++;if(wins>B.get())B.set(wins);K.fan()}K.t=0;return}
+  if(me.d.length)pile[0]=me.d.pop();if(cp.d.length)pile[1]=cp.d.pop();msg='せーの！';msgT=.6;K.beep(330,.15,'triangle',.06)}}else stuckT=0};
+const card=(x,y,c,hl)=>{cx.fillStyle='#fff';cx.beginPath();cx.roundRect(x-38,y-54,76,108,10);cx.fill();cx.lineWidth=hl?4:1.5;cx.strokeStyle=hl?'#ffd23f':'#999';cx.stroke();
+ if(!c)return;const red=c.s<2;K.T(RK[c.r],y+2,30,red?'#d62828':'#222',x);K.T(SU[c.s],y+34,20,red?'#d62828':'#222',x);K.T(RK[c.r],y-34,13,red?'#d62828':'#222',x-24)};
+const back=(x,y,n)=>{cx.fillStyle='#3a5a98';cx.beginPath();cx.roundRect(x-26,y-36,52,72,8);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();K.T(String(n),y+8,18,'#fff',x)};
+const draw=()=>{K.begin('#2d6a4f');
+ if(me){cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(0,CY-66,GW,132);cx.fillRect(0,MY-66,GW,132);
+  cp.f.forEach((c,i)=>c&&!fly.some(f=>f.from===1&&f.i===i&&f.c===c)&&card(CX(i),CY,c));
+  me.f.forEach((c,i)=>{if(!c)return;card(CX(i),MY,c,!result&&(ok(c,pile[0])||ok(c,pile[1])))});
+  PX.forEach((x,k)=>card(x,PY,pile[k]));
+  fly.forEach(f=>{const sx=CX(f.i),sy=f.from?CY:MY,t=f.t;card(sx+(PX[f.k]-sx)*t,sy+(PY-sy)*t,f.c)});
+  back(320,PY-50,cp.d.length);back(320,PY+50,me.d.length);K.T('CPU',PY-94,11,'#cfe',320);K.T('あなた',PY+100,11,'#cfe',320);
+  K.T('CPU（レベル'+(wins+1)+'） のこり '+left(cp),CY-74,13,'#d8f3dc',GW/2);K.T('あなた のこり '+left(me),MY+80,14,'#d8f3dc');
+  K.T('連勝 '+wins+'　ベスト '+B.get(),GH-24,14,'#d8f3dc');
+  if(msgT>0&&!result)K.T(msg,PY+6,30,'#ffd23f',GW/2-60);
+  if(result){K.panel(220,180,'rgba(0,0,0,.8)');K.T(result==='win'?'あなたの勝ち！':result==='lose'?'CPUの勝ち…':'引き分け',290,26,result==='win'?'#ffd23f':'#fff');
+   K.T(result==='win'?'タップで次へ（CPUがもっと速くなる）':'タップで結果へ',345,14)}}
+ if(st==='title')K.title('スピード',['真ん中のカードと±1ちがうカードを出す','（KとAもつながるよ）','光ったカードをタップ。先に全部出せば勝ち','出せなくなったら自動で「せーの！」'],B.get()?'ベスト '+B.get()+' 連勝':'','rgba(8,28,21,.92)');
+ if(st==='over')K.over('ゲームオーバー',wins+' 連勝','ベスト '+B.get()+' 連勝','rgba(8,28,21,.92)');
+ K.end()};
+K.loop(update,draw);
+}
+</script><script src="back.js?v=1"></script></body></html>
